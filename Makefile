@@ -67,6 +67,7 @@ lint: ensure-hatch
 .PHONY: lint-workflows
 lint-workflows: ensure-hatch
 	@$(HATCH) run python tools/lint_hatch_matrix.py
+	@$(HATCH) run python tools/lint_workflow_pins.py
 .PHONY: security
 security: ensure-hatch
 	@$(HATCH) run security
@@ -96,15 +97,24 @@ security-host: ensure-hatch
 
 .PHONY: recipe-tests docs-strict
 recipe-tests: ensure-hatch
-	@UV_PYTHON=3.11 $(HATCH) run python scripts/run_recipe_tests.py
+	@$(HATCH) run python scripts/run_recipe_tests.py
 
 docs-strict: ensure-hatch
 	@$(HATCH) run mkdocs build --strict
 
 # `lint` already runs the type check (hatch script `lint` = style + typecheck), so mypy runs once.
+.PHONY: generated-check
+generated-check: ensure-hatch
+	@$(HATCH) run python scripts/gen_recipe_index.py --check
+	@$(HATCH) run python scripts/gen_recipe_table.py --check
+	@$(HATCH) run python scripts/gen_requirements.py --check
+	@$(HATCH) run python scripts/gen_recipe_snippets.py --check
+	@$(HATCH) run python scripts/check_ecosystem_counts.py
+	@$(HATCH) run python scripts/gen_compat_table.py --check
+
 .PHONY: check
-check: lint lint-workflows
-	@echo "Lint and type check passed."
+check: lint lint-workflows generated-check
+	@echo "Lint, type check, workflow lints and generated-file checks passed."
 
 .PHONY: check-all
 check-all: ensure-hatch
@@ -125,6 +135,19 @@ precommit-install: ensure-hatch
 test: ensure-hatch
 	@echo "Running tests..."
 	@$(HATCH) run test
+
+# Default fast loop: shipped-library and recipe behavior only (no `repo_infra` tests). `make test` is
+# still the full suite and is what `check-all` and `verify` run, so no check is dropped.
+.PHONY: test-library
+test-library: ensure-hatch
+	@echo "Running library tests..."
+	@$(HATCH) run test-library
+
+# Repository tooling, CI/workflow contract, packaging and generated-artifact tests, reported apart.
+.PHONY: test-infra
+test-infra: ensure-hatch
+	@echo "Running repository infrastructure tests..."
+	@$(HATCH) run test-infra
 
 # Full local verification. A required lane fails on a skipped or xfailed test
 # (tools/pytest_fail_on_skip.py) and pytest exits 5 when a lane selects nothing. PYTEST_ADDOPTS is
@@ -149,12 +172,19 @@ bicep: ensure-hatch
 worker-registration: ensure-hatch
 	@PYTEST_ADDOPTS="$(FAIL_ON_SKIP)" $(HATCH) run worker:registration
 
+# The test part of `verify`: the offline suite plus the opt-in real-host tests (Core Tools and
+# Azurite, checked by `make doctor`), with a skipped or xfailed test failing the run. `make test`
+# stays the offline, skip-tolerant everyday lane.
+.PHONY: test-required
+test-required: ensure-hatch
+	@COOKBOOK_RUN_PAID_AI_HOST=true PYTEST_ADDOPTS="$(FAIL_ON_SKIP)" $(HATCH) run test
+
 # Each part runs once and the first failure stops the run. Serial even under `make -j`: the lanes
 # share Azurite's fixed ports and the Hatch environments. `check-all` is the narrower everyday gate
 # and keeps its meaning.
 .NOTPARALLEL: verify
 .PHONY: verify
-verify: check test recipe-tests bicep worker-registration integration build docs-strict
+verify: check test-required recipe-tests bicep worker-registration integration build docs-strict
 	@echo "Full local verification passed."
 
 .PHONY: new-recipe

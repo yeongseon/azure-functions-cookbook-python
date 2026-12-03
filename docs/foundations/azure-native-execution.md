@@ -48,7 +48,7 @@ Use this matrix to identify the appropriate trigger, binding, and recipe startin
 
 | Workload Shape | Optimal Trigger / Model | Connected Azure Service | Declarative Binding vs. SDK | Representative Recipe |
 | --- | --- | --- | --- | --- |
-| Synchronous API / Webhook | HTTP Trigger | API Management / Front Door | HTTP Input / Output | [Hello HTTP Minimal](../patterns/apis-and-ingress/hello-http-minimal.md), [Webhook GitHub](../patterns/apis-and-ingress/webhook-github.md) |
+| Synchronous API / Webhook | HTTP Trigger | Direct HTTP ingress (API Management / Front Door optional) | HTTP Input / Output | [Hello HTTP Minimal](../patterns/apis-and-ingress/hello-http-minimal.md), [Webhook GitHub](../patterns/apis-and-ingress/webhook-github.md) |
 | Async Job Handoff | HTTP Trigger $\rightarrow$ Queue Output | Storage Queue / Service Bus | Output Binding | [Queue-Backed Job](../patterns/async-apis-and-jobs/queue-backed-job.md), [Async HTTP 202 Polling](../patterns/async-apis-and-jobs/async-http-202-polling.md) |
 | Decoupled Worker Task | Queue / Service Bus Trigger | Storage Queue / Service Bus | Trigger + Output Binding | [Service Bus Worker](../patterns/messaging-and-pubsub/servicebus-worker.md), [Queue Consumer](../patterns/messaging-and-pubsub/queue-consumer.md) |
 | Strict FIFO Messaging | Service Bus Sessions Trigger | Service Bus Queue/Topic | Trigger Binding | [Service Bus Sessions](../patterns/messaging-and-pubsub/servicebus-sessions.md) |
@@ -81,7 +81,7 @@ flowchart TD
 
 ### Choose Declarative Bindings When:
 - The target queue, blob path, or database collection is static or resolved via route/binding data tokens (e.g. `path="uploads/{name}"`).
-- You want the Azure Functions scale controller to automatically manage connection pooling, batching, message settlement (auto-complete), and scaling.
+- You want the Azure Functions host and trigger/binding extensions (where supported) to manage client connections, batching, and message settlement (subject to trigger semantics and configuration), while the scale controller monitors demand to scale instances.
 - You want clean, minimal function signatures without client initialization boilerplate.
 
 ### Choose Direct SDKs When:
@@ -115,10 +115,10 @@ graph LR
 3. **Thread Memory & Restart-Safe Checkpoints**: Add per-conversation memory backed by Azure Blob Storage checkpointers ([Personal LangGraph Agent](../patterns/ai-and-agents/personal-langgraph-agent.md)).
    > [!NOTE]
    > `thread_id` manages conversation state partition; it does not replace authenticated user authorization. Always validate tenant and caller identity.
-4. **Knowledge Retrieval (RAG)**: Connect vector search to ground responses with external knowledge ([RAG Knowledge API](../patterns/ai-and-agents/rag-knowledge-api.md) and [Embedding Vector Search](../patterns/ai-and-agents/embedding-vector-search.md)).
-5. **Event-Driven Agent Processing**: When agent execution time is variable or backgrounded, ingest requests via Service Bus queues instead of holding HTTP connections open ([Service Bus Worker](../patterns/messaging-and-pubsub/servicebus-worker.md)).
-6. **Durable Agent Workflow with Approval**: Wrap multi-step LLM operations in Durable Functions activities, using external events for human approval and built-in timers for bounded timeouts ([Durable AI Pipeline](../patterns/ai-and-agents/durable-ai-pipeline.md) and [Durable Human Interaction](../patterns/orchestration-and-workflows/durable-human-interaction.md)).
-7. **Production Edge, Identity & Observability**: Layer APIM at the edge ([APIM Function Backend](../patterns/apis-and-ingress/apim-function-backend.md)), Entra ID identity ([EasyAuth Claims Extraction](../patterns/apis-and-ingress/auth-easyauth-claims.md)), Keyless Managed Identity ([Managed Identity Storage](../patterns/security-and-tenancy/managed-identity-storage.md)), and OpenTelemetry tracing ([Observability Tracing](../patterns/runtime-and-ops/observability-tracing.md)).
+4. **Knowledge Retrieval (RAG)**: Connect vector search to ground responses with external knowledge ([RAG Knowledge API](../patterns/ai-and-agents/rag-knowledge-api.md), [Embedding Vector Search](../patterns/ai-and-agents/embedding-vector-search.md), and the [Azure RAG Path](../patterns/ai-and-agents/azure-rag-path.md)).
+5. **Event-Driven Agent Processing (Building Blocks & #349)**: Use [Service Bus Worker](../patterns/messaging-and-pubsub/servicebus-worker.md) as a standalone messaging building block when agent work should be queued instead of holding HTTP connections open. For event-driven LangGraph composition, see the unit-verified [Service Bus LangGraph Agent](../patterns/ai-and-agents/servicebus-langgraph-agent.md) recipe (full Functions-host/integration proof remains tracked in [#349](https://github.com/yeongseon/azure-functions-cookbook-python/issues/349)).
+6. **Durable Agent Workflow with Approval (Building Blocks & #350)**: [Durable AI Pipeline](../patterns/ai-and-agents/durable-ai-pipeline.md) and [Durable Human Interaction](../patterns/orchestration-and-workflows/durable-human-interaction.md) are standalone building blocks; the integrated Durable agent workflow with human approval and bounded long-running work remains tracked in [#350](https://github.com/yeongseon/azure-functions-cookbook-python/issues/350).
+7. **Optional Production Upgrades (By Concern)**: Add only the layers your workload needs—APIM at the edge ([APIM Function Backend](../patterns/apis-and-ingress/apim-function-backend.md)), Entra ID identity ([EasyAuth Claims Extraction](../patterns/apis-and-ingress/auth-easyauth-claims.md)), Keyless Managed Identity ([Managed Identity Storage](../patterns/security-and-tenancy/managed-identity-storage.md)), and OpenTelemetry tracing ([Observability Tracing](../patterns/runtime-and-ops/observability-tracing.md)). See [Production Upgrade Path](production-upgrade-path.md) and [Agent Learning Path](../patterns/ai-and-agents/learning-path.md).
 
 ---
 
@@ -159,29 +159,19 @@ Decouple client request handling from long-running backend compute:
 
 ### 5. Production Operations & Hardening Path
 
-Layer enterprise capabilities onto a working function baseline:
+Choose production upgrades **by concern** rather than treating them as a sequential mandatory checklist—a minimal Function App with only the baseline controls can be a valid production workload (see [Production Upgrade Path](production-upgrade-path.md) for the full baseline-vs-optional matrix):
 
 ```
-[ Working Function App ]
-           │
-           ▼
-[ Layer 1: Edge & Gateway ] ───────► API Management (APIM Function Backend)
-           │
-           ▼
-[ Layer 2: Caller Authentication ] ──► EasyAuth / JWT Bearer Validation
-           │
-           ▼
-[ Layer 3: Resource Identity ] ────► Managed Identity & Secretless Key Vault
-           │
-           ▼
-[ Layer 4: Observability & Audit ] ─► OpenTelemetry & Application Insights Tracing
-           │
-           ▼
-[ Layer 5: Fault Tolerance ] ──────► host.json Tuning & Circuit Breakers
+[ Working Function App Baseline ]
+           ├──► Edge & Gateway (optional)      ──► APIM Function Backend (rate limiting, policy/version gateway)
+           ├──► Caller Authentication (optional) ──► EasyAuth / JWT Bearer Validation (Entra ID or token claims)
+           ├──► Resource Identity (preferred)   ──► Managed Identity & Secretless Key Vault (avoid static keys)
+           ├──► Observability & Audit (baseline) ─► OpenTelemetry & Application Insights Tracing
+           └──► Fault Tolerance (optional)      ──► host.json Tuning & Circuit Breakers (high concurrency/backpressure)
 ```
 
-- **Edge Gateway**: Isolate function backends behind APIM for rate limiting and policy enforcement ([APIM Function Backend](../patterns/apis-and-ingress/apim-function-backend.md)).
-- **Caller Authentication**: Enforce token validation and extract identity claims ([EasyAuth Claims Extraction](../patterns/apis-and-ingress/auth-easyauth-claims.md) and [JWT Bearer Validation](../patterns/apis-and-ingress/auth-jwt-validation.md)).
-- **Resource Identity**: Eliminate connection strings using Managed Identity ([Managed Identity Storage](../patterns/security-and-tenancy/managed-identity-storage.md), [Managed Identity Service Bus](../patterns/security-and-tenancy/managed-identity-servicebus.md), and [Secretless Key Vault](../patterns/security-and-tenancy/secretless-keyvault.md)).
-- **Observability**: Implement distributed request and correlation tracking ([Observability Tracing](../patterns/runtime-and-ops/observability-tracing.md)).
-- **Host Tuning**: Tune concurrency, worker processes, and cold-start parameters ([host.json Tuning](../patterns/runtime-and-ops/host-json-tuning.md) and [Concurrency Tuning](../patterns/runtime-and-ops/concurrency-tuning.md)).
+- **Edge Gateway** ([APIM Function Backend](../patterns/apis-and-ingress/apim-function-backend.md)): *Use when* multiple APIs share gateway policies (throttling, versioning, centralized JWT checks). *Skip when* exposing a single minimal HTTP endpoint or internal caller where Function keys or EasyAuth suffice.
+- **Caller Authentication** ([EasyAuth Claims Extraction](../patterns/apis-and-ingress/auth-easyauth-claims.md) and [JWT Bearer Validation](../patterns/apis-and-ingress/auth-jwt-validation.md)): *Use when* callers are Entra ID interactive users or custom OAuth/JWT clients. *Skip when* private network isolation or Function/system keys cover your trust boundary.
+- **Resource Identity** ([Managed Identity Storage](../patterns/security-and-tenancy/managed-identity-storage.md), [Managed Identity Service Bus](../patterns/security-and-tenancy/managed-identity-servicebus.md), and [Secretless Key Vault](../patterns/security-and-tenancy/secretless-keyvault.md)): *Use when* connecting to Azure Storage, Service Bus, or external secrets in production so connection strings stay out of config; Key Vault references are optional when all dependencies support Managed Identity directly.
+- **Observability** ([Observability Tracing](../patterns/runtime-and-ops/observability-tracing.md)): *Use when* distributed trace correlation across triggers and dependencies is required. *Skip extra wrappers when* Python's root `logging` integration with Application Insights already meets your needs.
+- **Host Tuning** ([host.json Tuning](../patterns/runtime-and-ops/host-json-tuning.md) and [Concurrency Tuning](../patterns/runtime-and-ops/concurrency-tuning.md)): *Use when* queue/Service Bus throughput, prefetching, or worker process count needs tuning under load. *Skip when* default host concurrency and scaling settings already satisfy SLA bounds.

@@ -5,9 +5,16 @@ Python v2 programming model.
 
 !!! info "What this project is"
     This cookbook is the **dogfood** of the **Azure Functions Python DX Toolkit**.
-    Every example is a real, runnable Azure Function that uses the toolkit libraries
-    in production-realistic scenarios. It is not a runtime library you install as
-    an application dependency — it is proof that the toolkit works end-to-end.
+    Every example is a real, runnable Azure Function. Many opt in to the toolkit
+    libraries in production-realistic scenarios; others are plain Azure Functions
+    examples with no toolkit package (see [Toolkit usage by recipe](toolkit-usage.md)).
+    It is not a runtime library you install as an application dependency.
+
+    Reading `main` or a released snapshot? See [Versions, snapshots, and verification](snapshots-and-verification.md).
+
+!!! question "I have a working Function. What should I add before production?"
+    Start with the [Production upgrade path](foundations/production-upgrade-path.md): a short
+    decision guide that separates the baseline from upgrades you only add when needed.
 
 ## Why this cookbook exists
 
@@ -18,8 +25,8 @@ the toolkit libraries the way a real application would.
 
 ## What you get
 
-- **82 patterns** across 14 categories covering APIs, messaging, orchestration, AI, and more
-- **82 runnable example projects** under `examples/`, organized by category
+- **84 patterns** across 14 categories covering APIs, messaging, orchestration, AI, and more
+- **84 runnable example projects** under `examples/`, organized by category
 - Dogfood coverage: 45 examples use `azure-functions-logging`, 28 use `azure-functions-openapi`, 26 use `azure-functions-validation`, 9 use `azure-functions-db`
 - Production considerations in every pattern
 - Mermaid architecture and behavior diagrams
@@ -28,7 +35,7 @@ the toolkit libraries the way a real application would.
 
 The cookbook follows a **Functions-first, Azure-native execution model**: choose the trigger that best matches your workload rather than treating Functions as a generic web server:
 
-- **Interactive APIs**: [APIs & Ingress](patterns/apis-and-ingress/index.md) (HTTP trigger, APIM backend)
+- **Interactive APIs**: [APIs & Ingress](patterns/apis-and-ingress/index.md) (HTTP trigger; optional APIM backend)
 - **Background Tasks**: [Messaging & Pub/Sub](patterns/messaging-and-pubsub/index.md) (Service Bus, Storage Queue)
 - **File Ingestion**: [Blob & File Triggers](patterns/blob-and-file-triggers/index.md) (Event Grid-backed blob processing)
 - **Database Streams**: [Data & Pipelines](patterns/data-and-pipelines/index.md) (Cosmos DB change feed, CQRS)
@@ -140,6 +147,8 @@ For detailed decision rules, binding vs. SDK analysis, and guided learning paths
 - [Streaming AI Response](patterns/ai-and-agents/streaming-ai-response.md) — SSE streaming from Azure OpenAI
 - [AI Image Generation](patterns/ai-and-agents/ai-image-generation.md) — DALL-E 3 image generation
 - [Embedding Vector Search](patterns/ai-and-agents/embedding-vector-search.md) — embeddings + vector search
+- [Azure RAG Path](patterns/ai-and-agents/azure-rag-path.md) — Blob events to Azure AI Search to an agent, composed from existing recipes
+- [Blob RAG Ingestion](patterns/ai-and-agents/blob-rag-ingestion.md) — Event Grid blob trigger that chunks, embeds and indexes documents
 
 ### Guides
 
@@ -212,6 +221,7 @@ If you want to improve patterns or examples:
 ## Additional references
 
 - Core concepts: [Foundations](foundations/index.md)
+- I have a working Function. What should I add before production? [Production upgrade path](foundations/production-upgrade-path.md)
 - Planned expansion: [Roadmap](roadmap.md)
 - Common failures and fixes: [Troubleshooting](troubleshooting.md)
 - Frequently asked questions: [FAQ](faq.md)

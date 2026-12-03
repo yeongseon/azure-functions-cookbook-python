@@ -40,8 +40,26 @@ pip install -e ".[dev,docs]"
 | `make test` | Run test suite |
 | `make security` | Run Bandit security checks |
 | `make check-all` | Lint + type + test + security |
+| `make doctor` | Read-only check that every tool `make verify` needs is installed (installs and runs nothing) |
+| `make check` | Non-mutating lint, format check, mypy, workflow lints and generated-file checks |
+| `make integration` | Smoke and e2e suites against emulators the fixtures start (needs `func` and `azurite`; a skipped or empty lane fails) |
+| `make verify` | Full local gate: check, tests (skips fail), per-recipe suites, Bicep, worker registration, integration, build, strict docs |
 | `make docs` | Build MkDocs site |
 | `make docs-serve` | Serve docs locally |
+
+## Repeated recipe files
+
+Recipes are copied and run on their own, so each one keeps its own `Makefile`, `.funcignore`,
+`.gitignore` and `app/core/logging.py` instead of importing shared code. To keep those copies from
+drifting, the canonical versions live in `scripts/recipe_snippets/`:
+
+```bash
+python scripts/gen_recipe_snippets.py          # apply a canonical change to every standard copy
+python scripts/gen_recipe_snippets.py --check  # verify (also run by make check and CI)
+```
+
+A recipe whose copy must differ is listed in `scripts/gen_recipe_snippets.py` with the reason;
+anything else that differs from the canonical copy fails the check.
 
 ## Running examples during development
 

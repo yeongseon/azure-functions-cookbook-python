@@ -19,6 +19,8 @@ import tomllib
 import pytest
 import yaml
 
+pytestmark = pytest.mark.repo_infra
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MAKE = shutil.which("make") or "make"
 FAIL_ON_SKIP = "-p tools.pytest_fail_on_skip"
@@ -144,7 +146,22 @@ def test_check_runs_every_check_exactly_once() -> None:
     assert plan.count("ruff check src tests") == 1
     assert plan.count("ruff format --check src tests") == 1
     assert plan.count("mypy src tests") == 1
-    assert plan.count("tools/lint_hatch_matrix.py") == 1
+    for part in (
+        "tools/lint_hatch_matrix.py",
+        "tools/lint_workflow_pins.py",
+        "scripts/gen_recipe_index.py --check",
+        "scripts/gen_recipe_table.py --check",
+        "scripts/gen_requirements.py --check",
+        "scripts/gen_recipe_snippets.py --check",
+        "scripts/check_ecosystem_counts.py",
+        "scripts/gen_compat_table.py --check",
+    ):
+        assert plan.count(part) == 1, part
+
+
+def test_recipe_tests_do_not_force_an_interpreter() -> None:
+    """Offline: the runner passes ``sys.executable`` to uv, so the target must not pin UV_PYTHON."""
+    assert "UV_PYTHON" not in _plan("recipe-tests")
 
 
 @pytest.mark.parametrize("target", ["test", "check", "check-all", "verify", "integration", "bicep"])
@@ -173,6 +190,8 @@ def test_verify_runs_each_lane_once_in_dependency_order() -> None:
     lanes = [
         "mypy src tests",
         "tools/lint_hatch_matrix.py",
+        "tools/lint_workflow_pins.py",
+        "scripts/gen_requirements.py --check",
         "pytest -v tests",
         *VERIFY_ONLY_LANES[:2],
         "-m worker_registration",
@@ -191,6 +210,27 @@ def test_verify_runs_each_lane_once_in_dependency_order() -> None:
 def test_emulator_and_worker_lanes_fail_on_skips(target: str, lanes: int) -> None:
     """Offline: every pytest lane of these targets loads the fail-on-skip plugin."""
     assert _plan(target).count(f'PYTEST_ADDOPTS="{FAIL_ON_SKIP}"') == lanes
+
+
+def test_verify_test_lane_fails_on_skips_while_make_test_stays_offline() -> None:
+    """Offline: verify runs the opt-in real-host tests and rejects skips; `make test` does not."""
+    strict = 'COOKBOOK_RUN_PAID_AI_HOST=true PYTEST_ADDOPTS="' + FAIL_ON_SKIP + '"'
+
+    assert _plan("verify").count(strict) == 1
+    for target in ("test", "check-all"):
+        plan = _plan(target)
+        assert "COOKBOOK_RUN_PAID_AI_HOST" not in plan
+        assert "pytest_fail_on_skip" not in plan
+
+
+def test_test_required_runs_the_suite_once_with_the_fail_on_skip_plugin(project: Project) -> None:
+    """Offline: the strict lane replaces a stray PYTEST_ADDOPTS and opts the host tests in."""
+    result = project.make("test-required", PYTEST_ADDOPTS="-k nothing")
+
+    assert result.returncode == 0
+    assert [row for row in project.rows() if row[0] == "hatch"] == [
+        ("hatch", "run test", FAIL_ON_SKIP)
+    ]
 
 
 def test_install_ci_installs_into_the_selected_interpreter_and_not_through_hatch() -> None:
@@ -426,7 +466,7 @@ def test_verify_stays_serial_under_make_jobs(project: Project) -> None:
     assert result.returncode == 0
     tools = [tool for tool, _, _ in project.rows()]
     assert tools == ["hatch", "end"] * (len(tools) // 2)
-    assert len(project.calls("hatch")) == 10
+    assert len(project.calls("hatch")) == 17
 
 
 @pytest.mark.parametrize("target", ["clean", "clean-all"])

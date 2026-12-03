@@ -16,19 +16,57 @@ Recommended branch prefixes:
 
 ## Pull Request Review and Merge Policy
 
-Every contribution follows the same review and merge process regardless
-of human or AI implementation (OpenCode, Codex, Claude Code, ChatGPT,
-Copilot, etc.). No reviewer tool is a prerequisite.
+This section is the single source of truth for review and merge expectations.
+`AGENTS.md`, the pull request template, and `docs/review-evidence-policy.md`
+point here instead of restating it. Every contribution follows the same
+process regardless of human or AI implementation (OpenCode, Codex, Claude
+Code, ChatGPT, Copilot, etc.). No reviewer tool is a prerequisite.
 
-- Explain scope, relevant issue, tests, affected docs, and any checks not run.
-- Treat **required GitHub CI checks** at the final PR head as authoritative.
-  Local `make check-all` is recommended but not a separate mandatory gate;
-  no assumption is made about CI runner hosting.
-- Review correctness, tests, compatibility, safety and maintainability.
-  Oracle, Copilot and agent-review outputs are advisory only.
-- Address blocking findings and have the responsible maintainer decide on
-  merge after verifying CI and relevant Azure integration/release evidence.
-  Keep independent review of secrets, write permissions and publishing.
+**Routine PRs** (recipes, docs, tests, tooling): submit one focused,
+issue-linked PR and check it against this list.
+
+- Behavior: does the change do what the linked issue asks, and is the
+  recipe or doc still accurate against the code and tests?
+- Tests and docs: updated together with the behavior; coverage stays at 95% or above.
+- Compatibility: supported Python range, dependency ranges, and documented
+  invocations are not changed unintentionally.
+- Safety: no secrets, no new anonymous endpoints, no unreviewed dependency or
+  workflow changes.
+- Description: explains scope, tests, affected docs, and checks not run.
+
+Treat **required GitHub CI checks** at the final PR head as authoritative.
+Local `make check-all` is recommended but not a separate mandatory gate; no
+assumption is made about CI runner hosting. Branch protection, coverage,
+security and docs gates are unchanged by this policy. Oracle, Copilot and
+agent-review outputs are advisory only. Resolve or disposition findings, then
+the responsible maintainer decides on merge after verifying CI.
+
+**High-risk PRs** (workflow permissions or secrets, release or publishing
+configuration, the recipe-metadata guards, and policy files themselves) need
+independent review tied to the reviewed commit. The scope list and what to
+record are in [docs/review-evidence-policy.md](docs/review-evidence-policy.md).
+Routine PRs do not need review transcripts or empty evidence fields.
+
+## Documentation and Translations
+
+- The English documentation (`README.md` and `docs/`) is **canonical**. A PR
+  that changes documented behavior updates the English text and tests only.
+- `README.ko.md`, `README.ja.md` and `README.zh-CN.md` are community-maintained
+  **translation snapshots**. Each carries a machine-readable
+  `translation-snapshot` comment and a visible banner naming the release of
+  the English README it was last aligned with. A snapshot may lag behind
+  `main`; readers are told to treat the English README as authoritative.
+- Refresh the snapshots when a release changes user-facing documentation, or
+  sooner for an important user-facing change. Update the banner version and
+  date whenever you do; a refresh is its own PR and never blocks other work.
+- Security and correctness warnings are the exception: when a change adds,
+  removes or corrects one in the English README (for example an authentication
+  default, an unsafe example, or a supported-version statement), update the
+  same warning in each translation in the same PR, or replace the stale
+  sentence in the translation with a link to the English text.
+- CI enforces generated content (recipe tables, ecosystem counts) against the
+  English README only. `tests/test_translation_policy.py` checks that every
+  translation keeps its snapshot banner.
 
 ## Development Workflow
 
@@ -56,6 +94,30 @@ Before creating or editing an issue (through the forms, API, or CLI), see
 repository, search for duplicates, review every project name and link in the
 title and body, and fetch the saved issue afterward to verify its title, body,
 and labels.
+
+### Contributor-reserved issues
+
+Request assignment by commenting on the task and wait for the maintainer to
+confirm ownership. Do not open duplicate PRs without coordination. Issues labeled
+`good first issue` or `help wanted`, or assigned to or claimed by an external
+contributor, are reserved for human contributors; other unassigned issues are not
+automatically reserved.
+
+Before automated implementation, check the task and related issues and PRs for
+overlap with reserved work. Stop implementation in the overlapping scope and
+report the concrete overlap without commenting on, implementing, opening duplicate
+PRs for, closing, relabeling, or silently re-scoping reserved work. Only explicit
+maintainer authorization naming that particular issue in the current task overrides
+the reservation; a generic instruction to clear the backlog does not. For example,
+an unrelated refactor that touches a contributor's assigned recipe must stop in
+that scope and report the conflict rather than include the contributor's changes.
+
+To reclaim inactive work, the maintainer contacts the contributor first and
+explicitly confirms the ownership change; do not automatically unassign or close
+stale issues. CI bots and routine issue triage retain their existing checks and
+metadata duties, but do not authorize autonomous implementation or ownership
+changes. Existing issue-first, PR-title, and tool-independent review rules remain
+authoritative.
 
 ## Local development quickstart
 
@@ -86,10 +148,21 @@ make build
 make format      # Format code with ruff
 make lint        # Lint with ruff
 make typecheck   # Type check with mypy
-make test        # Run tests
+make test        # Run the full suite (library + repository infrastructure)
+make test-library  # Library lane: shipped-library and recipe behavior only
+make test-infra    # Infrastructure lane: tools, scripts, workflows, Makefile, packaging
 make cov         # Run tests with coverage
 make check-all   # Run the full local gate
 ```
+
+Tests that exercise repository tooling (`tools/`, `scripts/`, workflows, the
+Makefile, packaging, generated artifacts) carry the `repo_infra` pytest marker
+(module-level `pytestmark = pytest.mark.repo_infra`, or per test); everything
+else is a library or recipe test. CI runs the library lane and the
+infrastructure lane as separate steps of the `test` job with their own
+coverage gates (`src` and `tools`, each 95%) and then the unchanged combined
+95% gate, so neither lane can hide behind the other. Mark new tests of
+repository machinery with `repo_infra`; unmarked tests count as library tests.
 
 Before opening a PR, run `ruff format --check <changed-python-files>` (or
 `ruff format <changed-python-files>` to fix them). `make format-check` checks
@@ -162,6 +235,24 @@ Examples are part of the supported API experience and should stay verified.
 - Keep one complex example for advanced integration patterns.
 - Add or update smoke tests whenever an example changes.
 - Prefer lightweight smoke coverage over infrastructure-heavy end-to-end tests.
+
+## Comments and Docstrings in Recipes
+
+Recipes under `examples/` are copied and run on their own, so comments should
+explain what the code cannot. Write them in English and keep each recipe
+self-contained (no cross-recipe imports and no boilerplate added just to hold
+comments).
+
+- Comment trigger and configuration caveats, security or privacy assumptions
+  (for example an `ANONYMOUS` auth level), intentionally simplified code
+  (in-memory state, simulated processing), and mock-versus-live limits.
+- Say what the code does at its verification level; do not claim behavior that
+  the recipe's `verification` value in `recipe.yaml` does not back.
+- Skip line-by-line narration and setup steps that belong in the recipe README.
+- Add a short docstring to a public entrypoint when it clarifies behavior; do
+  not add one to every trivial handler.
+- Fix comments that are incorrect or misleading, but do not mass-edit working
+  recipes. This convention does not cover test comments.
 
 ## Example Layout: Flat vs App-Layout
 
@@ -250,15 +341,44 @@ Pull requests are squash-merged and the pull request title becomes the final com
 
 Issue titles are not enforced. Anyone can open an issue without knowing this convention; maintainers adjust the title during triage.
 
+### Breaking-change classification
+
+Use `!` in a Conventional Commit/PR title, or a `BREAKING CHANGE:` footer in the **final squash commit**, only when a change makes an existing supported consumer usage incompatible or changes a supported observable contract incompatibly. Base the decision on verified behavior before and after the change, not on size, risk, security motivation, or which tool authored it. Public APIs, required configuration, authentication defaults, supported runtimes, published output formats, and generated application behavior may all be contracts. A security fix can be breaking if it changes a supported calling pattern; a refactor, dependency bump, CI scan, test change, or performance fix is not automatically breaking. When unsure, verify the affected contract before applying the marker. The existing PR-title check validates **syntax**, not compatibility. A squash commit marker influences Release Please; a Markdown `## BREAKING CHANGE` heading in a PR body alone does **not** guarantee that the final commit is marked breaking.
+
+#### Cookbook examples
+
+- **Breaking:** PR #431 changed existing paid-AI recipe HTTP routes from anonymous access to
+  Function-key authentication for Azure invocations. Existing callers need a key or the
+  explicit public-demo opt-in; the compatible local Core Tools behavior does not remove that
+  deployed calling-contract change.
+- **Not automatically breaking:** adding an exact-inventory security scan without changing
+  a documented recipe invocation or output. Compatible internal refactoring is also not breaking.
+- **Generated applications:** assess consumers of regeneration. A hypothetical generator change
+  that requires a previously optional setting in regenerated apps is incompatible for those
+  consumers, even when already deployed apps remain unchanged.
+- **Uncertain contract:** inspect the documented invocation and its behavior before and after
+  the change; do not classify it from the diff size or PR-title syntax alone.
+
 ## Releases
 
 Merging to `main` does not publish anything. This repository is a collection of
-runnable examples; it is not packaged or published to PyPI, and no workflow is
-triggered by a tag.
+runnable examples; it is not packaged or published to PyPI. The only workflow a
+tag triggers is the read-only tag verification (`tag-verification.yml`: dependency
+policy, build, packaging-metadata and clean-install checks), which uploads nothing.
 
 Contributors never need to bump a version or create a tag. Release Please cuts a
 versioned snapshot when its Release PR is merged, tagging the repository
-for reference only -- no artifact is produced or uploaded.
+for reference only -- no artifact is uploaded or published.
+
+A release is a pinned GitHub recipe snapshot rather than a PyPI
+package. The maintainer normally groups meaningful, verified changes
+into **at most one planned snapshot every two weeks**, skipping quiet
+periods. Urgent safety or broken-example corrections can be released
+earlier with the reason documented in the Release PR. Contributors
+do not need to schedule releases or bump versions.
+
+See [recipe snapshot cadence](docs/release_process.md#recipe-snapshot-cadence)
+for the verification and release decision procedure.
 
 ## Code of Conduct
 

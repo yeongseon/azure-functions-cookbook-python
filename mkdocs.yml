@@ -14,13 +14,20 @@ theme:
 
 nav:
   - Home: index.md
+  - Toolkit usage by recipe: toolkit-usage.md
+  - Versions and verification: snapshots-and-verification.md
+  - Compatibility evidence: compatibility.md
+  - Stability and compatibility: stability-and-compatibility.md
+  - Early snapshot tags: early-snapshot-tags.md
   - Paid AI security: paid-ai-security.md
+  - Anonymous endpoint classification: anonymous-endpoints.md
   - Foundations:
       - Overview: foundations/index.md
       - Execution Model: foundations/execution-model.md
       - Azure-Native Execution: foundations/azure-native-execution.md
       - Triggers & Bindings: foundations/triggers-bindings-overview.md
       - Pattern Chooser: foundations/pattern-chooser.md
+      - Production Upgrade Path: foundations/production-upgrade-path.md
       - Delivery Guarantees: foundations/delivery-guarantees.md
       - Hosting & Scale: foundations/hosting-and-scale.md
   - Patterns:
@@ -120,17 +127,21 @@ nav:
           - WebSocket Proxy: patterns/realtime/websocket-proxy.md
       - AI & Agents:
           - Overview: patterns/ai-and-agents/index.md
+          - Agent Learning Path: patterns/ai-and-agents/learning-path.md
           - MCP Server Example: patterns/ai-and-agents/mcp-server-example.md
           - LangGraph Agent: patterns/ai-and-agents/langgraph-agent.md
           - RAG Knowledge API: patterns/ai-and-agents/rag-knowledge-api.md
           - LangGraph RAG Agent: patterns/ai-and-agents/langgraph-rag-agent.md
           - LangGraph Tool Use: patterns/ai-and-agents/langgraph-tool-use.md
           - Personal LangGraph Agent: patterns/ai-and-agents/personal-langgraph-agent.md
+          - Service Bus LangGraph Agent: patterns/ai-and-agents/servicebus-langgraph-agent.md
           - Azure OpenAI Direct Chat: patterns/ai-and-agents/openai-direct-chat.md
           - Durable AI Pipeline: patterns/ai-and-agents/durable-ai-pipeline.md
           - Streaming AI Response: patterns/ai-and-agents/streaming-ai-response.md
           - AI Image Generation: patterns/ai-and-agents/ai-image-generation.md
           - Embedding Vector Search: patterns/ai-and-agents/embedding-vector-search.md
+          - Azure RAG Path: patterns/ai-and-agents/azure-rag-path.md
+          - Blob RAG Ingestion: patterns/ai-and-agents/blob-rag-ingestion.md
   - Reference:
       - Overview: reference/index.md
       - HTTP: reference/http.md
@@ -157,6 +168,7 @@ nav:
       - Package Runtime Gates: package-runtime-gates.md
       - Sibling Cross-validation: sibling-cross-validation.md
       - Scheduled Trigger Smoke: scheduled-trigger-smoke.md
+      - CI Package Downloads: ci-package-downloads.md
       - Guidelines: contributing.md
   - FAQ: faq.md
   - Changelog: changelog.md

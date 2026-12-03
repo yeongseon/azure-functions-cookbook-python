@@ -1,12 +1,15 @@
 # Azure Functions Python Cookbook
+<!-- translation-snapshot: v0.5.0 2026-11-12 -->
 > [!NOTE]
 > このドキュメントは[英語の原文](README.md)の翻訳であり、コミュニティが管理しています。
 > 英語の原文が更新された後は、内容が少し遅れることがあります。
 > 唯一の情報源（Single Source of Truth）は英語の [README.md](README.md) です。
 >
-> 翻訳保留中: スケジュールされたトリガースモークの運用メモ（[docs/scheduled-trigger-smoke.md](docs/scheduled-trigger-smoke.md)）が英語の原文で変更されており、翻訳は保留中です。追跡: https://github.com/yeongseon/azure-functions-cookbook-python/issues/443
+> 翻訳スナップショット: 英語 README [v0.5.0](https://github.com/yeongseon/azure-functions-cookbook-python/releases/tag/v0.5.0) 時点（最終整合日 2026-11-12）。それ以降の変更は反映されていない場合があります。セキュリティ／正確性に関する警告は必ず英語の [README.md](README.md) を確認してください。ポリシー: [CONTRIBUTING](CONTRIBUTING.md#documentation-and-translations)。
 >
-> 翻訳保留中: パーソナルエージェントの Azurite テストの実行方法（[docs/patterns/ai-and-agents/personal-langgraph-agent.md](docs/patterns/ai-and-agents/personal-langgraph-agent.md) と[サンプルの README](examples/ai-and-agents/personal_langgraph_agent/README.md)）が英語の原文で変更されており、翻訳は保留中です。追跡: https://github.com/yeongseon/azure-functions-cookbook-python/issues/444
+> スケジュールされたトリガースモーク: worker-registration 検査は固定された Python worker の実行時依存関係（`grpcio`、`protobuf`、`python-dateutil`）をインストールし、実際の `Registry.add_indexed_function()` でハンドラーを登録します。クローン失敗、依存関係の不足、レジストリの読み込み失敗、スキップされたテストは成功扱いにせず、ジョブを失敗させます。このネットワーク依存の検査は定期実行と手動実行で行われ、Durable スモークは実際のオーケストレーション実行ではなくインポート検査です。詳細は[運用メモ](docs/scheduled-trigger-smoke.md)を参照してください。
+>
+> パーソナルエージェントの Azurite 永続化検査: `hatch run pytest -m e2e tests/e2e/test_personal_agent_azurite.py --no-cov` を実行してください。テストが Azurite を起動するため、`azurite` が `PATH` に必要です。起動できなければスキップせず失敗します。一意のコンテナーでアプリとチェックポインターを再作成し、以前の会話が残ることを確認します。実際の Functions ホスト再起動や Azure クラウドの検証ではありません。`recipe.yaml` の `verification` は必須のレシピ別ジョブとホストスモーク行列が実証するレベルだけを示します。詳細: [パターン文書](docs/patterns/ai-and-agents/personal-langgraph-agent.md)、[サンプル README](examples/ai-and-agents/personal_langgraph_agent/README.md)、[検証レベル](DESIGN.md#verification-levels)。
 
 [![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](https://github.com/yeongseon/azure-functions-cookbook-python)
 [![CI](https://github.com/yeongseon/azure-functions-cookbook-python/actions/workflows/ci-smoke.yml/badge.svg)](https://github.com/yeongseon/azure-functions-cookbook-python/actions/workflows/ci-smoke.yml)
@@ -20,6 +23,8 @@
 Python で実運用レベルの Azure Functions を構築するための実践的なレシピ集です。
 
 > **サポート対象の Python: 3.11、3.12、3.13、3.14。** 正式な範囲は [`pyproject.toml`](pyproject.toml) の `requires-python` です。4 つのバージョンはいずれも Azure Functions Python ランタイムで一般提供されているため、依存関係が許す範囲で最も新しいバージョンを選んでください。ランタイムのサポート終了日は [Azure Functions のサポート対象言語](https://learn.microsoft.com/azure/azure-functions/supported-languages) を参照してください。
+
+> **安定性と検証。** このクックブックは `0.x` スナップショットとしてリリースされ、使用するツールキットのパッケージも `<1` であるため、レシピのルートや設定に SemVer の保証はありません。「検証済み」は `recipe.yaml` の `verification` レベル（`docs`、`unit`、`func-host`）が示す範囲のみを意味し、デプロイ済みの Azure 環境で検証されたレシピはありません。詳細: [安定性と互換性](docs/stability-and-compatibility.md)。
 
 ## Why Use It
 
@@ -39,13 +44,26 @@ Python で実運用レベルの Azure Functions を構築するための実践�
 
 このリポジトリはコンテンツ中心です。CLI ツールではありません。
 
+`main` は進行中の開発コンテンツであり、タグ付きの [GitHub Releases](https://github.com/yeongseon/azure-functions-cookbook-python/releases) は再現可能なスナップショットです（このクックブックは PyPI には公開されていません）。各 CI レベルが何を検証し、何を検証しないかについては、[バージョン、スナップショット、検証](docs/snapshots-and-verification.md) を参照してください。
+
+## Choose Another Option When...
+
+これらのレシピは Azure Functions Python v2 のパターンを扱います。次の場合は別の選択肢のほうが適しています。
+
+- **本格的な Web フレームワークが必要なとき。** HTTP レシピはルートごとに通常の `@app.route` ハンドラーを 1 つ使います。既存の FastAPI/Starlette 系アプリがある場合や、そのミドルウェアとルーティングが必要な場合は、ASGI アプリを [`AsgiFunctionApp`](https://learn.microsoft.com/python/api/azure-functions/azure.functions.asgifunctionapp) でラップするか、コンテナーで実行してください。HTTP トリガーの関数は、関数のタイムアウト設定にかかわらず [230 秒](https://learn.microsoft.com/azure/azure-functions/functions-scale#function-app-timeout-duration)以内に応答する必要があります。
+- **厳密なデータベース変更のセマンティクスが必要なとき。** `azure-functions-db`（複数のレシピで使用）にはポーリングベースの疑似トリガーが含まれます。Azure SQL には、SQL 変更追跡に基づく組み込みの [SQL トリガー](https://learn.microsoft.com/azure/azure-functions/functions-bindings-azure-sql-trigger)があります。Cosmos DB では、[Cosmos DB トリガー](https://learn.microsoft.com/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger)が変更フィードを読み取ります。変更フィードは挿入と更新を公開しますが削除は公開せず、Cosmos DB は変更フィードプロセッサについて[少なくとも 1 回（at-least-once）の配信](https://learn.microsoft.com/azure/cosmos-db/change-feed-processor)を文書化しています。[Outbox Pattern](examples/reliability/outbox_pattern/) レシピはこの変更フィードからリレーし、exactly-once ではないと明記しています。exactly-once が必要な場合は、コンシューマーを冪等にするか、それを提供するプラットフォーム機能を選んでください。
+- **組み込みのテレメトリで十分なとき。** Azure で実行されるアプリでは、Python の `logging` ルートロガーが既に Application Insights に送られ、Functions は Azure Monitor と組み合わせた [OpenTelemetry](https://learn.microsoft.com/azure/azure-functions/opentelemetry-howto) もサポートします。[Observability Tracing](examples/runtime-and-ops/observability_tracing/) レシピの相関 ID の規約が不要なら、追加の構造化ログ層は省略できます。
+- **公式ツールで足りるとき。** プロジェクトの開始には [`func init`/`func new`](https://learn.microsoft.com/azure/azure-functions/functions-core-tools-reference#func-init) または [`azd init`](https://learn.microsoft.com/azure/developer/azure-developer-cli/reference#azd-init)、デプロイ済みアプリの診断にはポータルの[問題の診断と解決](https://learn.microsoft.com/azure/azure-functions/functions-diagnostics)を先に使い、その後で scaffold や doctor のレシピを検討してください。
+- **LangGraph エージェントが Functions の範囲を超えるとき。** LangGraph レシピは短いリクエスト/レスポンスのグラフを実行し、ストリーミングを示すものはありません。また、[Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) の永続 Blob メモリはツール効果の exactly-once を保証しません。上記の HTTP 制限より長い実行、ストリーミング、インスタンスをまたぐ耐久実行が必要な場合は、[LangSmith Deployment](https://docs.langchain.com/langsmith/deployments)（耐久実行、リアルタイムストリーミング、水平スケーリングをうたっています）を検討するか、[Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview) でエージェントをホストしてください。
+- **通常の Functions レシピで十分なとき。** 多くのレシピは `azure-functions` だけを使います（[レシピ別ツールキット利用状況](docs/toolkit-usage.md)を参照）。トリガーやバインディングのパターンだけが必要なら、そうしたレシピから始め、実際に必要になったときだけ任意のツールキットパッケージを追加してください。
+
 ## Azure-Native & Functions-First
 
 このクックブックは **Functions-First、Azure-Native な実行モデル** に従っています。Functions を単なる HTTP Web フレームワークとして扱うのではなく、ワークロードの特性に最も適したトリガーとバインディングを選択してください。
 
 | ワークロード | 推奨モデル | 連携 Azure サービス | 開始レシピ |
 | --- | --- | --- | --- |
-| **インタラクティブ API** | HTTP トリガー | API Management | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
+| **インタラクティブ API** | HTTP トリガー | 直接 HTTP エンドポイント（API Management は任意） | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
 | **バックグラウンド処理** | Service Bus / Queue トリガー | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
 | **FIFO 順序保証** | Service Bus Sessions トリガー | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
 | **ファイル到着イベント** | Event Grid Blob トリガー | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
@@ -321,9 +339,31 @@ PR を作成する前に、変更した Python ファイルで `ruff format --ch
 
 ## Documentation
 
+タスクにコメントして担当の割り当てを依頼してください。メンテナーが担当者を確定し、
+事前の調整なしに重複する PR を開いてはいけません。`good first issue` または `help wanted`
+ラベルが付いたイシューや外部コントリビューターに割り当てられたイシューは、メンテナーが
+その特定のイシューを明示的に許可しない限り、人間のコントリビューター向けに予約されています。
+[コントリビューター向け予約イシューの案内](CONTRIBUTING.md#contributor-reserved-issues)を参照してください。
+
+互換性変更の分類は [CONTRIBUTING.md の共通ルール](CONTRIBUTING.md#breaking-change-classification)に
+従います。サポート対象の呼び出し・設定・出力の契約を非互換に変更するときだけ、タイトルの `!`
+または最終 squash コミットの `BREAKING CHANGE:` を使ってください。セキュリティ強化や内部
+リファクタリングだけで破壊的変更とはなりません。生成アプリの変更は再生成する利用者への影響を
+確認し、契約が不明なら先に動作を検証します。該当 PR には旧動作、新動作、影響範囲と移行方法を
+記録してください。PR タイトル検査は構文だけを確認し、本文の見出しだけではリリースの印は保証されません。
+
+PR の説明は [AGENTS.md](AGENTS.md#pull-request-writing) に従い、`Summary`、`Changes`、
+`Validation`、`Related Issues` で簡潔にまとめてください。実行した検査と結果を記録し、
+保留中の CI を成功済みと記載しないでください。重要な互換性・セキュリティへの影響や
+未解決事項は残し、エージェントの実行記録や空のレビュー項目は省きます。高リスクの変更は
+[レビュー証拠ポリシー](docs/review-evidence-policy.md) に従い、評価したコミット、
+指摘への対応、明示的なメンテナー承認を記録してください。必須 CI やリリースの保護は変わりません。
+
 - 製品要件: `PRD.md`
 - 設計原則: `DESIGN.md`
 - コントリビューションガイド: `CONTRIBUTING.md`
+- AI & エージェント学習パス: [`docs/patterns/ai-and-agents/learning-path.md`](docs/patterns/ai-and-agents/learning-path.md)
+- 互換性の根拠（宣言済み・インストール済み・ホストテスト済みの組み合わせと CI 実行の参照）: [`docs/compatibility.md`](docs/compatibility.md)
 
 ## Ecosystem
 
@@ -333,13 +373,13 @@ PR を作成する前に、変更した Python ファイルで `ruff format --ch
 
 | パッケージ | 役割 | Status |
 |---------|------|--------|
-| [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | OpenAPI スペック生成と Swagger UI | Dogfooded ([24 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_openapi+path%3Aexamples&type=code)) |
-| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | リクエスト/レスポンスの検証とシリアライズ | Dogfooded ([23 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
-| [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | 構造化ロギングと可観測性 | Dogfooded ([41 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_logging+path%3Aexamples&type=code)) |
+| [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | OpenAPI スペック生成と Swagger UI | Dogfooded ([28 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_openapi+path%3Aexamples&type=code)) |
+| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | リクエスト/レスポンスの検証とシリアライズ | Dogfooded ([26 例、うち 1 件は CLI 生成](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
+| [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | 構造化ロギングと可観測性 | Dogfooded ([45 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_logging+path%3Aexamples&type=code)) |
 | [azure-functions-db-python](https://github.com/yeongseon/azure-functions-db-python) | SQLAlchemy を活用した DB 統合ヘルパー(ポーリングベースの疑似トリガー、入力/出力/クライアント注入) | Dogfooded ([9 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_db+path%3Aexamples&type=code)) |
 | [azure-functions-langgraph-python](https://github.com/yeongseon/azure-functions-langgraph-python) | Azure Functions 向け LangGraph デプロイアダプター | Dogfooded ([4 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_langgraph+path%3Aexamples&type=code)) |
 | [azure-functions-scaffold-python](https://github.com/yeongseon/azure-functions-scaffold-python) | プロジェクトスキャフォールディング CLI | Dogfooded ([1 例、CLI 生成](examples/apis-and-ingress/scaffold_walkthrough_app/)) |
-| [azure-functions-doctor-python](https://github.com/yeongseon/azure-functions-doctor-python) | デプロイ前診断 CLI | Dogfooded ([1 例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_doctor+path%3Aexamples&type=code)) |
+| [azure-functions-doctor-python](https://github.com/yeongseon/azure-functions-doctor-python) | デプロイ前診断 CLI | Dogfooded ([2 例、うち 1 件は CLI 生成](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_doctor+path%3Aexamples&type=code)) |
 | **azure-functions-cookbook-python** *(このリポジトリ)* | 全ツールキットのドッグフード例 | 82 例 |
 
 ## For AI Coding Assistants

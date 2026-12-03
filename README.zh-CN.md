@@ -1,11 +1,14 @@
 # Azure Functions Python Cookbook
+<!-- translation-snapshot: v0.5.0 2026-11-12 -->
 > [!NOTE]
 > 本文档是[英文原版](README.md)的翻译，由社区维护。英文原版更新后，译文内容可能会有所滞后。
 > 唯一的信息源（Single Source of Truth）是英文 [README.md](README.md)。
 >
-> 翻译待更新：计划触发器冒烟测试运维说明（[docs/scheduled-trigger-smoke.md](docs/scheduled-trigger-smoke.md)）的英文原文已更改，译文待更新。跟踪：https://github.com/yeongseon/azure-functions-cookbook-python/issues/443
+> 翻译快照：对应英文 README [v0.5.0](https://github.com/yeongseon/azure-functions-cookbook-python/releases/tag/v0.5.0)，最后对齐日期 2026-11-12。此后的更改可能尚未反映；安全/正确性警告请始终以英文 [README.md](README.md) 为准。政策：[CONTRIBUTING](CONTRIBUTING.md#documentation-and-translations)。
 >
-> 翻译待更新：个人智能体 Azurite 测试运行方法（[docs/patterns/ai-and-agents/personal-langgraph-agent.md](docs/patterns/ai-and-agents/personal-langgraph-agent.md) 和[示例 README](examples/ai-and-agents/personal_langgraph_agent/README.md)）的英文原文已更改，译文待更新。跟踪：https://github.com/yeongseon/azure-functions-cookbook-python/issues/444
+> 计划触发器冒烟测试：worker-registration 检查会安装固定版本 Python worker 的运行时依赖（`grpcio`、`protobuf`、`python-dateutil`），并通过真实的 `Registry.add_indexed_function()` 注册处理函数。克隆失败、缺少依赖、无法加载注册表或任何测试被跳过都会使作业失败，而不会被视为成功。这项需要网络的检查在定时和手动运行中执行；Durable 冒烟测试只检查导入，不执行真实编排。详见[运维说明](docs/scheduled-trigger-smoke.md)。
+>
+> 个人智能体 Azurite 持久化检查：运行 `hatch run pytest -m e2e tests/e2e/test_personal_agent_azurite.py --no-cov`。测试会自行启动 Azurite，因此 `azurite` 必须在 `PATH` 中；无法启动时测试会失败，而不是跳过。测试使用唯一容器，重建应用和检查点保存器后确认先前对话仍然存在。这不等于真实 Functions 主机重启或 Azure 云端验证。`recipe.yaml` 的 `verification` 只表示必需的逐配方作业和主机冒烟矩阵实际证明的级别。详见[模式文档](docs/patterns/ai-and-agents/personal-langgraph-agent.md)、[示例 README](examples/ai-and-agents/personal_langgraph_agent/README.md)和[验证级别](DESIGN.md#verification-levels)。
 
 [![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](https://github.com/yeongseon/azure-functions-cookbook-python)
 [![CI](https://github.com/yeongseon/azure-functions-cookbook-python/actions/workflows/ci-smoke.yml/badge.svg)](https://github.com/yeongseon/azure-functions-cookbook-python/actions/workflows/ci-smoke.yml)
@@ -19,6 +22,8 @@
 用于使用 Python 构建真实生产级 Azure Functions 的实用配方集。
 
 > **支持的 Python 版本：3.11、3.12、3.13、3.14。** 权威范围以 [`pyproject.toml`](pyproject.toml) 中的 `requires-python` 为准。这四个版本在 Azure Functions Python 运行时均已正式发布，请在依赖允许的前提下选择最新版本。运行时支持终止日期请参阅 [Azure Functions 支持的语言](https://learn.microsoft.com/azure/azure-functions/supported-languages)。
+
+> **稳定性与验证。** 本 Cookbook 以 `0.x` 快照形式发布，所用工具包的版本也是 `<1`，因此配方的路由和设置不提供 SemVer 保证。“已验证”仅指配方 `recipe.yaml` 中 `verification` 级别（`docs`、`unit`、`func-host`）所表示的范围；没有任何配方在已部署的 Azure 环境中验证过。详见：[稳定性与兼容性](docs/stability-and-compatibility.md)。
 
 ## Why Use It
 
@@ -38,13 +43,26 @@
 
 本仓库以内容为先。它不是一个 CLI 工具。
 
+`main` 是持续演进的开发内容；带标签的 [GitHub Releases](https://github.com/yeongseon/azure-functions-cookbook-python/releases) 是可复现的快照（本 Cookbook 不会发布到 PyPI）。各级 CI 分别验证什么、不验证什么，请参见[版本、快照与验证](docs/snapshots-and-verification.md)。
+
+## Choose Another Option When...
+
+这些配方讲解 Azure Functions Python v2 的模式。在以下情况下，其他选择可能更合适：
+
+- **需要完整的 Web 框架时。** HTTP 配方为每个路由使用一个普通的 `@app.route` 处理函数。如果已有 FastAPI/Starlette 一类的应用，或需要其中间件和路由，请用 [`AsgiFunctionApp`](https://learn.microsoft.com/python/api/azure-functions/azure.functions.asgifunctionapp) 包装 ASGI 应用，或在容器中运行。无论函数超时如何设置，HTTP 触发的函数都必须在 [230 秒](https://learn.microsoft.com/azure/azure-functions/functions-scale#function-app-timeout-duration)内响应。
+- **需要精确的数据库变更语义时。** `azure-functions-db`（多个配方使用）包含基于轮询的伪触发器。对于 Azure SQL，内置的 [SQL 触发器](https://learn.microsoft.com/azure/azure-functions/functions-bindings-azure-sql-trigger)基于 SQL 更改跟踪。对于 Cosmos DB，[Cosmos DB 触发器](https://learn.microsoft.com/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger)读取更改源，更改源会发布插入和更新，但不发布删除；Cosmos DB 为其更改源处理器记录了[至少一次（at-least-once）投递](https://learn.microsoft.com/azure/cosmos-db/change-feed-processor)。[Outbox Pattern](examples/reliability/outbox_pattern/) 配方从该更改源中继，并明确说明它不是 exactly-once；如果需要 exactly-once，请让消费者具备幂等性，或选择能提供该语义的平台功能。
+- **原生遥测已经足够时。** 应用在 Azure 中运行时，Python `logging` 根记录器的输出已会发送到 Application Insights，Functions 还支持结合 Azure Monitor 使用 [OpenTelemetry](https://learn.microsoft.com/azure/azure-functions/opentelemetry-howto)。除非需要 [Observability Tracing](examples/runtime-and-ops/observability_tracing/) 配方中的关联 ID 约定，否则可以不使用额外的结构化日志层。
+- **官方工具已能完成任务时。** 启动项目请先用 [`func init`/`func new`](https://learn.microsoft.com/azure/azure-functions/functions-core-tools-reference#func-init) 或 [`azd init`](https://learn.microsoft.com/azure/developer/azure-developer-cli/reference#azd-init)，诊断已部署的应用请先用门户中的[诊断并解决问题](https://learn.microsoft.com/azure/azure-functions/functions-diagnostics)，然后再考虑 scaffold 和 doctor 配方。
+- **LangGraph 智能体超出 Functions 的能力时。** LangGraph 配方运行的是简短的请求/响应图，没有一个演示流式传输；并且 [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) 的持久化 Blob 记忆不保证工具效果恰好执行一次。如果需要超过上述 HTTP 限制的运行时长、流式传输或跨实例的持久执行，可以了解 [LangSmith Deployment](https://docs.langchain.com/langsmith/deployments)（其宣称提供持久执行、实时流式传输和水平扩展），或把智能体托管在 [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview) 上。
+- **普通的 Functions 配方就够用时。** 许多配方只使用 `azure-functions`（参见[按配方划分的工具包使用情况](docs/toolkit-usage.md)）。如果只需要触发器或绑定模式，请从这些配方开始，只在确有需要时才添加可选的工具包。
+
 ## Azure-Native & Functions-First
 
 本指南遵循 **Functions-First、Azure 原生执行模型**：根据实际工作负载特征选择最合适的触发器与绑定，而非将 Functions 简单视为 HTTP Web 框架。
 
 | 工作负载 | 推荐执行模型 | 连接 Azure 服务 | 起始配方 |
 | --- | --- | --- | --- |
-| **交互式 API** | HTTP 触发器 | API Management | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
+| **交互式 API** | HTTP 触发器 | 直接 HTTP 端点（API Management 可选） | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
 | **后台异步作业** | Service Bus / Queue 触发器 | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
 | **FIFO 严格保序** | Service Bus Sessions 触发器 | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
 | **文件到达事件** | Event Grid Blob 触发器 | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
@@ -320,9 +338,29 @@ Python 文件的格式问题。
 
 ## Documentation
 
+请在任务下评论以申请分配。维护者确认负责人，未经协调不得创建重复 PR。
+带有 `good first issue` 或 `help wanted` 标签，或已分配给外部贡献者的议题，
+均为人类贡献者保留，除非维护者明确授权处理该特定议题。
+请参阅[贡献者保留议题指南](CONTRIBUTING.md#contributor-reserved-issues)。
+
+兼容性变更分类遵循 [CONTRIBUTING.md 的统一规则](CONTRIBUTING.md#breaking-change-classification)。
+只有在不兼容地改变受支持的调用、配置或输出契约时，才使用标题中的 `!` 或最终 squash 提交中的
+`BREAKING CHANGE:`。安全加固或内部重构本身并不意味着破坏兼容性。生成应用的变化应评估重新生成
+项目的用户所受影响；契约不确定时先验证行为。相关 PR 应说明旧行为、新行为、影响范围和迁移方式。
+PR 标题检查只验证语法，正文中的标题本身不能保证最终提交带有破坏性变更标记。
+
+请按照 [AGENTS.md](AGENTS.md#pull-request-writing)，用 `Summary`、`Changes`、
+`Validation` 和 `Related Issues` 简洁地说明 PR。只记录实际执行的检查及其结果，
+不要把待完成的 CI 写成已通过。保留重要的兼容性、安全影响和未解决的问题，
+省略智能体执行日志和空白审查字段。高风险变更应按照
+[审查证据政策](docs/review-evidence-policy.md)，记录被审查的提交、问题处理情况和
+明确的维护者批准。这些写作规则不会放宽必需的 CI 或发布保护措施。
+
 - 产品需求: `PRD.md`
 - 设计原则: `DESIGN.md`
 - 贡献指南: `CONTRIBUTING.md`
+- AI 与智能体学习路径: [`docs/patterns/ai-and-agents/learning-path.md`](docs/patterns/ai-and-agents/learning-path.md)
+- 兼容性证据（声明、已安装、主机测试的组合及 CI 运行引用）: [`docs/compatibility.md`](docs/compatibility.md)
 
 ## Ecosystem
 
@@ -332,13 +370,13 @@ Python 文件的格式问题。
 
 | 包 | 作用 | Status |
 |---------|------|--------|
-| [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | OpenAPI 规范生成与 Swagger UI | Dogfooded ([24 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_openapi+path%3Aexamples&type=code)) |
-| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | 请求/响应校验与序列化 | Dogfooded ([23 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
-| [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | 结构化日志与可观测性 | Dogfooded ([41 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_logging+path%3Aexamples&type=code)) |
+| [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | OpenAPI 规范生成与 Swagger UI | Dogfooded ([28 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_openapi+path%3Aexamples&type=code)) |
+| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | 请求/响应校验与序列化 | Dogfooded ([26 个示例，其中 1 个由 CLI 生成](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
+| [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | 结构化日志与可观测性 | Dogfooded ([45 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_logging+path%3Aexamples&type=code)) |
 | [azure-functions-db-python](https://github.com/yeongseon/azure-functions-db-python) | 基于 SQLAlchemy 的 DB 集成助手（基于轮询的伪触发器，输入/输出/客户端注入） | Dogfooded ([9 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_db+path%3Aexamples&type=code)) |
 | [azure-functions-langgraph-python](https://github.com/yeongseon/azure-functions-langgraph-python) | 面向 Azure Functions 的 LangGraph 部署适配器 | Dogfooded ([4 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_langgraph+path%3Aexamples&type=code)) |
 | [azure-functions-scaffold-python](https://github.com/yeongseon/azure-functions-scaffold-python) | 项目脚手架 CLI | Dogfooded ([1 个示例，CLI 生成](examples/apis-and-ingress/scaffold_walkthrough_app/)) |
-| [azure-functions-doctor-python](https://github.com/yeongseon/azure-functions-doctor-python) | 部署前诊断 CLI | Dogfooded ([1 个示例](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_doctor+path%3Aexamples&type=code)) |
+| [azure-functions-doctor-python](https://github.com/yeongseon/azure-functions-doctor-python) | 部署前诊断 CLI | Dogfooded ([2 个示例，其中 1 个由 CLI 生成](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_doctor+path%3Aexamples&type=code)) |
 | **azure-functions-cookbook-python** *(本仓库)* | 面向整个工具包的 dogfood 示例 | 82 个示例 |
 
 ## For AI Coding Assistants

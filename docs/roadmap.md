@@ -4,9 +4,9 @@ The Azure Functions Python Cookbook is a mission-driven project aimed at providi
 
 ## Current Status
 
-The project has reached **v0.6.0+** with **82 production-ready recipes** covering all major Azure Functions trigger types, Durable Functions orchestration patterns, and cross-cutting concerns like managed identity, retry/idempotency, authentication, and performance tuning. The documentation site is live and auto-deployed via GitHub Pages.
+Snapshot releases are published via [GitHub Releases](https://github.com/yeongseon/azure-functions-cookbook-python/releases) rather than a fixed version string. The catalog covers 84 production-ready recipes (catalog coverage across 14 categories, not blanket production certification) spanning major Azure Functions trigger types, Durable Functions orchestration patterns, and cross-cutting concerns.
 
----
+> **Verification scope:** Each recipe declares its highest CI-backed level in `recipe.yaml`—distinguishing `docs` (documentation/import only), `unit` (per-recipe pytest checks), Azurite storage integration tests where applicable, and `func-host` (representative Functions host smoke tests). No recipe is verified against a deployed Azure environment (`azure`); see [Stability and compatibility](stability-and-compatibility.md) and [Snapshots and verification](snapshots-and-verification.md).
 
 ## Phase 1: Foundation (COMPLETE)
 
@@ -23,13 +23,13 @@ The primary goal of this phase was to build the infrastructure required to suppo
 
 ## Phase 2: Recipe Content (COMPLETE)
 
-This phase delivered comprehensive recipes across all major Azure Functions trigger types.
+This phase established the baseline recipe catalog across all major Azure Functions trigger types.
 
-- ✅ **82 recipes** written with production-ready content across the current catalog categories.
-- ✅ **82 runnable example projects** with `pyproject.toml`, `function_app.py`, and local run instructions.
+- ✅ **84 recipes** documented as catalog coverage across the 14 categories (scoped by each recipe's declared `verification` level: `docs`, `unit`, or `func-host`).
+- ✅ **84 runnable example projects** with `pyproject.toml`, `function_app.py`, and local run instructions.
 - ✅ Deep-dive production notes covering performance, scaling, retries, and security.
 - ✅ Mermaid architectural diagrams for pattern visualization.
-- ✅ All example code passes security and quality checks (lint, type-check, tests).
+- ✅ Repository lint, type-check, and structural smoke validation.
 - ✅ Comprehensive trigger coverage: HTTP, Timer, Queue, Blob, Service Bus, Event Hub, Cosmos DB.
 - ✅ Durable Functions coverage: chaining, fan-out/fan-in, human interaction, entities, retry, determinism, testing.
 - ✅ Advanced patterns: Blueprint modular apps, managed identity, host.json tuning, concurrency tuning.
@@ -37,16 +37,17 @@ This phase delivered comprehensive recipes across all major Azure Functions trig
 
 ---
 
-## Phase 3: Production Depth & Foundational Quality (COMPLETE)
+## Phase 3: Production Depth (IN PROGRESS)
 
-Now that trigger coverage is comprehensive, this phase hardened recipes for production operations.
+Now that catalog coverage is broad, this phase continues hardening recipes and verification depth for teams moving from local development to production:
 
-- ✅ **Authentication & Authorization**: HTTP auth with Entra ID / Easy Auth / JWT patterns.
-- ✅ **Observability**: Application Insights integration, structured logging, and distributed tracing.
-- ✅ **Advanced Messaging**: Service Bus topics, dead-letter queues, sessions, and replay-safe patterns.
-- ✅ **Event Grid & Storage**: Blob event-grid triggers, event routers, and domain events.
-- ✅ **End-to-End Validation**: Representative recipe suite and Azurite integration testing.
-- ✅ **Foundational Quality**: Repaired replay-safe writes, worker context registration, and local settings preservation.
+- [x] **Authentication & Authorization**: HTTP auth with Entra ID / Easy Auth / JWT patterns.
+- [x] **Observability & Messaging Patterns**: Application Insights/tracing patterns, Service Bus topics/sessions/DLQ replay, and Event Grid blob patterns delivered as catalog recipes (host/Azure validation varies per `recipe.yaml`).
+- [x] **Functions-Host Smoke Subset**: Representative HTTP/host smoke lane running in CI (`func-host` level).
+- [ ] **Deployment Recipes**: Deployment slots, app settings management, and dedicated IaC deployment walkthroughs (Bicep/Terraform).
+- [ ] **Event Grid Custom Events**: Beyond blob triggers — custom event publishing and subscribing.
+- [ ] **Expanded End-to-End CI & Azurite Validation**: Broaden Azurite integration and `func-host` execution coverage across more recipes beyond unit/import checks (live Azure deployment remains out of CI scope).
+- [ ] **Per-recipe quick-start improvements**: Prerequisites matrix, required env vars, and expected output for every example.
 
 ---
 
@@ -54,27 +55,22 @@ Now that trigger coverage is comprehensive, this phase hardened recipes for prod
 
 Tracked under umbrella issue **[#347](https://github.com/yeongseon/azure-functions-cookbook-python/issues/347)** (*chore(roadmap): make the cookbook Azure-native and Functions-first*).
 
-The problem is discoverability and composition: a learner can find the individual pieces, but the repository must make the Azure-native execution model the primary way to choose and combine them.
+The goal is discoverability and concern-driven composition: help learners choose the right Azure-native trigger, binding, or orchestration model rather than defaulting to monolithic HTTP wrappers.
 
 ### Guiding Principles
 1. **Functions-first, not HTTP-first**: Choose the trigger/binding/orchestration model that best fits the workload rather than treating Functions as an HTTP web framework.
 2. **Azure-native, not Azure-maximalist**: Prefer Managed Identity/Entra ID, Key Vault references, and Application Insights; avoid adding cloud services purely for diagram complexity.
 3. **Composition over duplication**: Reuse existing recipes and link them directly instead of creating monolithic sample apps.
 4. **Toolkit packages keep their boundaries**: `azure-functions-langgraph` is a deployment runtime adapter; agent logic lives in application recipes.
-5. **Explicit production path with minimal first-run**: Credential-free local baselines with explicit production hardening paths.
+5. **Explicit production path with minimal first-run**: Credential-free local baselines with explicit, concern-driven production upgrades.
 
-### Active Child Issues
+### Child Issues Under #347
 
-- [ ] **[#348: docs(ai): add an Azure-native agent learning path across existing recipes](https://github.com/yeongseon/azure-functions-cookbook-python/issues/348)** (`priority: medium`, `size: M`)
-  - Canonical progression from HTTP completion to LangGraph agents, persistent Blob checkpoints, Azure AI Search RAG, event-driven Service Bus invocation, and Durable approval workflows.
-- [ ] **[#349: feat(recipes): add an event-driven LangGraph agent with Azure Service Bus](https://github.com/yeongseon/azure-functions-cookbook-python/issues/349)** (`priority: medium`, `size: L`)
-  - Integration recipe under `examples/ai-and-agents/` using Service Bus queues/sessions to trigger a compiled LangGraph agent.
-- [ ] **[#350: feat(recipes): add a Durable Functions agent workflow with approval and bounded long-running work](https://github.com/yeongseon/azure-functions-cookbook-python/issues/350)** (`priority: medium`, `size: XL`)
-  - Runnable Durable orchestrator coordinating model activity execution, external approval events, timeouts, and bounded lifecycle management.
-- [ ] **[#351: docs(ai): compose an end-to-end Azure RAG path from Blob events to Azure AI Search and an agent](https://github.com/yeongseon/azure-functions-cookbook-python/issues/351)** (`priority: medium`, `size: M`)
-  - Architecture and operational guide composing Blob ingestion, vector indexing, and agent retrieval across existing recipes.
-- [ ] **[#352: docs(architecture): add a production Azure Functions reference path for identity, edge, and observability](https://github.com/yeongseon/azure-functions-cookbook-python/issues/352)** (`priority: medium`, `size: M`)
-  - Comprehensive reference guide for layering APIM, EasyAuth/JWT, Managed Identity, and telemetry onto any baseline function app.
+- [x] **[#348: docs(ai): add an Azure-native agent learning path across existing recipes](https://github.com/yeongseon/azure-functions-cookbook-python/issues/348)** — Landed in [Agent Learning Path](patterns/ai-and-agents/learning-path.md).
+- [ ] **[#349: feat(recipes): add an event-driven LangGraph agent with Azure Service Bus](https://github.com/yeongseon/azure-functions-cookbook-python/issues/349)** — Initial `unit`-verified recipe landed in [Service Bus LangGraph Agent](patterns/ai-and-agents/servicebus-langgraph-agent.md); issue remains open pending Functions-host/integration proof.
+- [ ] **[#350: feat(recipes): add a Durable Functions agent workflow with approval and bounded long-running work](https://github.com/yeongseon/azure-functions-cookbook-python/issues/350)** (`priority: medium`, `size: XL`) — Remaining open child integration.
+- [x] **[#351: docs(ai): compose an end-to-end Azure RAG path from Blob events to Azure AI Search and an agent](https://github.com/yeongseon/azure-functions-cookbook-python/issues/351)** — Landed in [Azure RAG Path](patterns/ai-and-agents/azure-rag-path.md) and [Blob RAG Ingestion](patterns/ai-and-agents/blob-rag-ingestion.md).
+- [x] **[#352: docs(architecture): add a production Azure Functions reference path for identity, edge, and observability](https://github.com/yeongseon/azure-functions-cookbook-python/issues/352)** — Landed in [Production Upgrade Path](foundations/production-upgrade-path.md).
 
 ---
 
@@ -100,7 +96,11 @@ To maintain focus and ensure high quality, we have explicitly defined what this 
 
 ## How We Prioritize
 
-1. Production-readiness gaps (auth, observability, deployment) before niche triggers.
-2. Stability and longevity of the underlying Azure services and Python SDKs.
-3. Completeness of the existing collection to ensure we cover the most important use cases.
-4. Community demand and common developer friction points.
+1. Community demand and common pain points reported by developers.
+2. Production-readiness gaps (auth, observability, deployment) before niche triggers.
+3. Stability and longevity of the underlying Azure services and Python SDKs.
+4. Completeness of the existing collection to ensure we cover the most important use cases.
+
+Download statistics are not a priority signal on their own. PyPI counts include scheduled and release-triggered CI runs; read them as downloads, not users, and see [CI package downloads and adoption signals](ci-package-downloads.md) for what this repository's automation contributes and what remains uncertain.
+
+The roadmap is a living document and will be updated as the project evolves and we receive more feedback from the community.

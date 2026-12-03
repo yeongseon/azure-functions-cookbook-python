@@ -26,6 +26,25 @@ Use `make security-manifest`, `make security-static`, `make security-semgrep`,
 `make security-dependencies-report`, `make security-dependencies` (blocking), and
 `make security-host` (opt-in real host). `make security` includes the expanded scan.
 
+### Contributor-reserved issues
+
+- Issues labeled `good first issue` or `help wanted`, or assigned to or claimed by
+  an external contributor, are reserved for human contributors. Unassigned issues
+  without these signals are not automatically reserved.
+- Before automated implementation, check the task and related issues and PRs for
+  reserved work. On concrete overlap, stop implementation in that scope and report
+  the overlap; do not comment on, implement, open duplicate PRs for, close, relabel,
+  or silently re-scope reserved work.
+- Only explicit maintainer authorization naming that particular issue in the
+  current task overrides the reservation. A generic instruction to clear the
+  backlog does not. See [contributor guidance](CONTRIBUTING.md#contributor-reserved-issues).
+- Contributors request assignment by commenting on the task; the maintainer
+  confirms ownership. Reclaiming inactive work requires contacting the contributor
+  and explicit maintainer confirmation, not automatic unassignment or stale closure.
+- CI bots and routine issue triage may continue their existing checks and metadata
+  duties; they do not authorize autonomous implementation or ownership changes.
+  Existing issue-first and tool-independent review rules remain unchanged.
+
 ### Test Coverage
 - Maintain test coverage at **95% or above** for committed changes and PRs.
 - For optional local verification, run `hatch run pytest --cov --cov-report=term-missing -q`; required GitHub CI remains authoritative.
@@ -37,9 +56,9 @@ Use `make security-manifest`, `make security-static`, `make security-semgrep`,
 - When adding a new recipe, add a corresponding test and documentation entry.
 
 ### Documentation & Translations
-- When a change touches `README.md` or any English documentation, update the translated READMEs (`README.ko.md`, `README.ja.md`, `README.zh-CN.md`) **in the same PR** so translations never drift from the English source.
-- This applies to any code change that alters documented behavior, CLI output, or the ecosystem/package table — not just direct edits to prose.
-- If a full translation cannot land in the same PR, add a short "translation pending" note to the affected translated file and open a tracking issue before merging.
+- English documentation (`README.md`, `docs/`) is canonical. Translated READMEs are labeled snapshots that may lag; they are refreshed at releases or important user-facing changes, and a PR is not blocked by translation drift.
+- Exception: keep security/correctness warnings current in the translations in the same PR.
+- Full policy: [CONTRIBUTING.md](CONTRIBUTING.md#documentation-and-translations).
 
 ### Recipe Quality Bar
 - Treat recipe quality as the primary product surface.
@@ -60,22 +79,12 @@ Use `make security-manifest`, `make security-static`, `make security-semgrep`,
 
 ## Unified PR Review and Merge Policy
 
-Apply the same review standards to human-authored changes and code produced
-with OpenCode, Codex, Claude Code, ChatGPT, Copilot or any other agent.
-There is **no required AI-specific design, code review or approval route**.
-
-1. Submit a focused, issue-linked PR with appropriate tests, docs and risks.
-2. Use **GitHub CI** required checks on the final relevant PR head as the
-   authoritative validation record; local checks are useful but optional.
-   Preserve coverage thresholds, documentation, security, Azure integration
-   and release/publishing safeguards. Do not assume a specific CI runner.
-3. Evaluate behavior, security, regressions and maintainability. Oracle,
-   Copilot and `agent-review` may provide optional **advisory** observations,
-   but do not substitute for human review or actual test execution.
-4. Resolve or disposition findings and let the responsible maintainer
-   make the merge decision after confirming final CI. High-impact
-   security, credential, workflow and release changes need explicit
-   independent scrutiny.
+The same standards apply to human-authored and AI-assisted changes. There is
+no required AI-specific design, code review or approval route. The review
+checklist, the CI-authoritative rule and the high-risk escalation live in
+[CONTRIBUTING.md](CONTRIBUTING.md#pull-request-review-and-merge-policy);
+do not restate them here. Required CI, branch protection (see "Merge Policy"
+below), coverage, security and docs gates are unchanged.
 
 ## PR Workflow
 
@@ -189,6 +198,27 @@ This repository is **issue-based, not milestone-based**. Track and group work us
 1. Merge Conventional-Commit PRs into `main`. Release Please keeps an open **Release PR** with the next version and the changelog.
 2. Merging that Release PR tags the release commit and publishes the GitHub Release.
 
+### Recipe snapshot cadence
+
+- This repository publishes **tagged GitHub recipe snapshots, not PyPI
+  distributions**. A snapshot should represent a coherent, reproducible,
+  tested collection of recipes, not every merged example or tooling change.
+- **Default:** aim for at most one planned snapshot every **two weeks**,
+  when meaningful tested recipe changes are ready. Skip quiet periods and
+  continue accepting normal documentation/example PRs without cutting tags.
+- **Urgent exception:** a verified insecure example, materially misleading
+  deployment instructions, or a widely broken released snapshot can justify
+  an early correction. Record the impacted recipe and reason in the Release PR;
+  do not impose a timer that blocks urgent repairs.
+- Before a snapshot, verify the latest actual GitHub snapshot, updated recipe
+  metadata and index, reproducible package/runtime constraints, offline tests
+  and appropriate Functions-host/Azure evidence. Do not imply every recipe
+  was tested in Azure when it was not.
+- Release Please retains ownership of versions, tag, GitHub Release and
+  `CHANGELOG.md`. No automatic release PR merge, calendar tag push, PyPI
+  publication or alteration of previous snapshots. See
+  [release process](docs/release_process.md#recipe-snapshot-cadence).
+
 ### Upstream Toolkit Release Gate
 This cookbook is the dogfood verification gate for every toolkit library (`azure-functions-openapi`, `azure-functions-validation`, `azure-functions-logging`, `azure-functions-db`, `azure-functions-langgraph`, `azure-functions-scaffold`, `azure-functions-doctor`). When any of those libraries publishes a new release:
 1. Upgrade to the freshly published version (`hatch run pip install -U "<package>>=X.Y,<1"`) and run `make test`.
@@ -216,6 +246,17 @@ Use Makefile entry points only. Do not bypass the Makefile in CI or contributor 
 ## Commit Rules
 
 Titles for issues, pull requests, and commits follow the **Title Convention** in [`CONTRIBUTING.md`](CONTRIBUTING.md#title-convention), the single source of truth for the format and the allowed types.
+
+## Pull Request Writing
+
+Write issues, pull requests, and commits following the title convention in `CONTRIBUTING.md`. Keep descriptions readable for maintainers, not as agent execution logs.
+
+- Explain the change and its purpose using brief `Summary`, `Changes`, `Validation`, and `Related Issues` sections.
+- Record actual checks and results; distinguish pending GitHub CI from completed local validation. Never claim an unrun test passed.
+- Keep material compatibility and security implications, follow-up work, and stacked PR dependencies when relevant.
+- Exclude routine AI review attempts, canceled tool work, raw provenance traces, empty risk fields, and repeated policy disclaimers. Report real findings and unresolved blockers.
+- Apply the same approach to Codex, Claude, OpenCode, Copilot, and human-authored PRs, and inspect the saved title/body.
+- For high-risk changes, follow the CONTRIBUTING review policy and `docs/review-evidence-policy.md`. This writing rule does not relax existing CI, review or release safeguards.
 
 ## Agent Rules
 

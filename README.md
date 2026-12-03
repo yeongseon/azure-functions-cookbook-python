@@ -9,9 +9,13 @@
 
 Read this in: [Korean](README.ko.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
+> This English README is canonical. Translations are community-maintained snapshots that may lag behind it; each states the release it was last aligned with. See [Documentation and Translations](CONTRIBUTING.md#documentation-and-translations).
+
 Practical recipes for building real-world Azure Functions with Python.
 
 > **Supported Python: 3.11, 3.12, 3.13, and 3.14.** The authoritative range is `requires-python` in [`pyproject.toml`](pyproject.toml). All four minors are generally available on the Azure Functions Python runtime, so pick the newest one your dependencies allow. See [Azure Functions supported languages](https://learn.microsoft.com/azure/azure-functions/supported-languages) for runtime end-of-support dates.
+
+> **Stability and verification.** The Cookbook is released as `0.x` snapshots and the toolkit packages it uses are `<1`, so recipe routes and settings carry no SemVer promise. "Verified" means only what a recipe's `verification` level in `recipe.yaml` says (`docs`, `unit` or `func-host`); no recipe is verified in a deployed Azure environment. See [Stability and compatibility](docs/stability-and-compatibility.md).
 
 ## Why Use It
 
@@ -31,13 +35,26 @@ blog posts, and sample code. This cookbook provides curated, runnable recipes th
 
 This repository is content-first. It is not a CLI tool.
 
+`main` is moving development content; tagged [GitHub Releases](https://github.com/yeongseon/azure-functions-cookbook-python/releases) are reproducible snapshots (the cookbook is not published to PyPI). See [Versions, snapshots, and verification](docs/snapshots-and-verification.md) for what each CI level does and does not verify.
+
+## Choose Another Option When...
+
+These recipes teach Azure Functions Python v2 patterns. Pick something else when:
+
+- **You need a full web framework.** HTTP recipes use one plain `@app.route` handler per route. For an existing FastAPI/Starlette-style app, or when you need its middleware and routing, wrap the ASGI app with [`AsgiFunctionApp`](https://learn.microsoft.com/python/api/azure-functions/azure.functions.asgifunctionapp) or run it in a container. HTTP-triggered functions must respond within [230 seconds](https://learn.microsoft.com/azure/azure-functions/functions-scale#function-app-timeout-duration) whatever the function timeout is.
+- **You need exact database-change semantics.** `azure-functions-db` (used by several recipes) includes a poll-based pseudo trigger. For Azure SQL, the built-in [SQL trigger](https://learn.microsoft.com/azure/azure-functions/functions-bindings-azure-sql-trigger) is based on SQL change tracking. For Cosmos DB, the [Cosmos DB trigger](https://learn.microsoft.com/azure/azure-functions/functions-bindings-cosmosdb-v2-trigger) reads the change feed, which publishes inserts and updates but not deletes, and Cosmos DB documents [at-least-once delivery](https://learn.microsoft.com/azure/cosmos-db/change-feed-processor) for its change feed processor. The [Outbox Pattern](examples/reliability/outbox_pattern/) recipe relays from that change feed and states that it is not exactly-once; if you need exactly-once, make consumers idempotent or choose a platform feature that provides it.
+- **Native telemetry is enough.** The Python `logging` root logger already reaches Application Insights when your app runs in Azure, and Functions supports [OpenTelemetry](https://learn.microsoft.com/azure/azure-functions/opentelemetry-howto) with Azure Monitor. Skip the extra structured-logging layer used in the [Observability Tracing](examples/runtime-and-ops/observability_tracing/) recipe unless you want its correlation-ID conventions.
+- **The official tools already do the job.** Use [`func init`/`func new`](https://learn.microsoft.com/azure/azure-functions/functions-core-tools-reference#func-init) or [`azd init`](https://learn.microsoft.com/azure/developer/azure-developer-cli/reference#azd-init) to start a project, and the portal's [Diagnose and solve problems](https://learn.microsoft.com/azure/azure-functions/functions-diagnostics) for a deployed app, before reaching for the scaffold and doctor recipes.
+- **Your LangGraph agent outgrows Functions.** The LangGraph recipes run short request/response graphs; none demonstrates streaming, and the persistent Blob memory in [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) does not promise exactly-once tool effects. For runs longer than the HTTP limit above, streaming, or durable execution across instances, look at [LangSmith Deployment](https://docs.langchain.com/langsmith/deployments) (it advertises durable execution, real-time streaming and horizontal scaling) or host the agent on [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview).
+- **A plain Functions recipe is enough.** Many recipes use only `azure-functions` ([Toolkit usage by recipe](docs/toolkit-usage.md) lists which). If you only need the trigger or binding pattern, start from those and add an optional toolkit package only for a need you actually have.
+
 ## Azure-Native & Functions-First
 
 This cookbook follows a **Functions-first, Azure-native execution model**: choose the trigger and binding that fits the workload rather than treating Functions merely as an HTTP web framework.
 
 | Workload | Recommended Model | Connected Service | Starting Recipe |
 | --- | --- | --- | --- |
-| **Interactive API** | HTTP trigger | API Management | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
+| **Interactive API** | HTTP trigger | Direct HTTP endpoint (API Management optional) | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
 | **Background Job** | Service Bus / Queue trigger | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
 | **FIFO Processing** | Service Bus Sessions trigger | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
 | **File Arrival** | Event Grid Blob trigger | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
@@ -48,6 +65,8 @@ This cookbook follows a **Functions-first, Azure-native execution model**: choos
 For the complete decision matrix, binding vs. SDK analysis, and 5 guided learning paths (AI & Agents, Event-Driven, Data & File Processing, Async Jobs, and Production Hardening), see the [Azure-Native Execution Guide](docs/foundations/azure-native-execution.md) and [Pattern Chooser](docs/foundations/pattern-chooser.md).
 
 ## Quick Index
+
+> **I have a working Function. What should I add before production?** See the [Production upgrade path](docs/foundations/production-upgrade-path.md), a decision guide with a baseline and optional upgrades.
 
 Jump to a category: [APIs and Ingress](#apis-and-ingress) · [Scheduled and Background](#scheduled-and-background) · [Blob and File Triggers](#blob-and-file-triggers) · [Async APIs and Jobs](#async-apis-and-jobs) · [Messaging and Pub/Sub](#messaging-and-pubsub) · [Streams and Telemetry](#streams-and-telemetry) · [Data and Pipelines](#data-and-pipelines) · [Orchestration and Workflows](#orchestration-and-workflows) · [Reliability](#reliability) · [Security and Tenancy](#security-and-tenancy) · [Runtime and Ops](#runtime-and-ops) · [Realtime](#realtime) · [AI and Agents](#ai-and-agents) · [Guides](#guides)
 
@@ -209,6 +228,7 @@ durable = find_recipe(tag="durable")
 | --- | --- | --- |
 | [AI Image Generation](examples/ai-and-agents/ai_image_generation/) | Intermediate | HTTP-triggered sample that sends a prompt to Azure OpenAI image generation and returns the generated image URL. |
 | [Azure OpenAI Direct Chat](examples/ai-and-agents/openai_direct_chat/) | Beginner | Minimal HTTP-triggered Azure Functions sample that sends one message to Azure OpenAI with the `openai` Python SDK. |
+| [Blob RAG Ingestion](examples/ai-and-agents/blob_rag_ingestion/) | Advanced | Event Grid-sourced blob trigger that chunks, embeds and indexes documents into Azure AI Search with idempotent chunk ids and delete handling. |
 | [Durable AI Pipeline](examples/ai-and-agents/durable_ai_pipeline/) | Advanced | Durable Functions sample that orchestrates three AI steps: embedding, vector search, and answer generation. |
 | [Embedding Vector Search](examples/ai-and-agents/embedding_vector_search/) | Advanced | HTTP-triggered sample that creates Azure OpenAI embeddings and uses them to run a vector query against Azure AI Search. |
 | [LangGraph Agent](examples/ai-and-agents/langgraph_agent/) | Intermediate | Demonstrates `azure-functions-langgraph-python` adapter with `azure-functions-logging-python`, `azure-functions-validation-python`, and `azure-functions-openapi-python`. |
@@ -217,6 +237,7 @@ durable = find_recipe(tag="durable")
 | [MCP Server Example](examples/ai-and-agents/mcp_server_example/) | Advanced | This example hosts a manual Model Context Protocol (MCP) server on Azure Functions using a standard HTTP trigger and JSON-RPC 2.0 messages. |
 | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) | Advanced | Build a tool-calling personal notes agent with deterministic local mode, Azure OpenAI, and restart-safe Blob memory. |
 | [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) | Advanced | Demonstrates a minimal RAG API using Azure AI Search and Azure OpenAI, combined with `azure-functions-validation-python`, `azure-functions-openapi-python`, and `azure-functions-logging-python`. |
+| [Service Bus LangGraph Agent](examples/ai-and-agents/servicebus_langgraph_agent/) | Advanced | Run a compiled LangGraph agent from Azure Service Bus messages with deterministic local mode, session-aware thread mapping, and idempotent results. |
 | [Streaming AI Response](examples/ai-and-agents/streaming_ai_response/) | Intermediate | HTTP-triggered sample that converts Azure OpenAI streaming chat completions into Server-Sent Events. |
 
 ### Guides
@@ -225,7 +246,7 @@ durable = find_recipe(tag="durable")
 | --- | --- | --- |
 | [Local Run and Direct Invoke](examples/guides/local_run_and_direct_invoke/) | Beginner | This example shows two local testing workflows for an Azure Functions Python app: |
 
-_82 recipes._
+_84 recipes._
 
 <!-- END RECIPES -->
 
@@ -316,30 +337,50 @@ make docs
 
 ## Documentation
 
+Request assignment by commenting on the task; the maintainer confirms ownership,
+and duplicate PRs must not be opened without coordination. Issues labeled
+`good first issue` or `help wanted`, or assigned to an external contributor, are
+reserved for human contributors unless the maintainer explicitly authorizes that
+particular issue; see [contributor-reserved issues](CONTRIBUTING.md#contributor-reserved-issues).
+
 - Product requirements: `PRD.md`
 - Design principles: `DESIGN.md`
 - Contributing guide: `CONTRIBUTING.md`
+- Production upgrade path ("I have a working Function. What should I add before production?"): [`docs/foundations/production-upgrade-path.md`](docs/foundations/production-upgrade-path.md)
+- AI & Agent Learning Path: [`docs/patterns/ai-and-agents/learning-path.md`](docs/patterns/ai-and-agents/learning-path.md)
+- Compatibility evidence (declared, installed and host-tested combinations with CI run references): [`docs/compatibility.md`](docs/compatibility.md)
 
 ## Ecosystem
 
-This cookbook is the **dogfood** of the **Azure Functions Python DX Toolkit** — every example is a real, runnable Azure Function that uses the toolkit libraries in production-realistic scenarios. If a library works in the cookbook, it works in the wild.
+This cookbook is the **dogfood** of the **Azure Functions Python DX Toolkit**: many examples are real, runnable Azure Functions that opt in to toolkit libraries in production-realistic scenarios, while others are plain Azure Functions examples that use no toolkit package. 47 of the 84 recipes declare at least one toolkit package and 36 are plain Azure Functions only; [Toolkit usage by recipe](docs/toolkit-usage.md) lists both kinds.
 
-The **Status** column reflects how each package is currently exercised in this repo: **Dogfooded** (imported and run by real examples), **Experimental** (advertised but not yet exercised by any example), or **Planned** (integration tracked but not started). Counts are the number of example projects that import the package, except for CLI tools (e.g. the scaffold generator), where the count reflects examples generated or driven by the CLI rather than direct imports.
+The **Status** column reflects how each package is currently used in this repo: **Dogfooded** (declared as a dependency by example projects), **Experimental** (advertised but not yet used by any example), or **Planned** (integration tracked but not started). Counts are the number of example projects whose `pyproject.toml` declares the package, the same definition the repository tests use for the docs home page; one CLI-generated example (`scaffold_walkthrough_app`) declares the packages its template generates and is called out where it applies. A declared dependency is not evidence that the package was exercised in a Functions host or in Azure; see each recipe's `verification` level and [Stability and compatibility](docs/stability-and-compatibility.md).
 
 | Package | Role | Status |
 |---------|------|--------|
-| [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | OpenAPI spec generation and Swagger UI | Dogfooded ([24 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_openapi+path%3Aexamples&type=code)) |
-| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | Request/response validation and serialization | Dogfooded ([23 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
-| [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | Structured logging and observability | Dogfooded ([41 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_logging+path%3Aexamples&type=code)) |
+| [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | OpenAPI spec generation and Swagger UI | Dogfooded ([28 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_openapi+path%3Aexamples&type=code)) |
+| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | Request/response validation and serialization | Dogfooded ([26 examples, one CLI-generated](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
+| [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | Structured logging and observability | Dogfooded ([45 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_logging+path%3Aexamples&type=code)) |
 | [azure-functions-db-python](https://github.com/yeongseon/azure-functions-db-python) | SQLAlchemy-powered DB integration helpers (poll-based pseudo trigger, input/output/client injection) | Dogfooded ([9 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_db+path%3Aexamples&type=code)) |
-| [azure-functions-langgraph-python](https://github.com/yeongseon/azure-functions-langgraph-python) | LangGraph deployment adapter for Azure Functions | Dogfooded ([4 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_langgraph+path%3Aexamples&type=code)) |
+| [azure-functions-langgraph-python](https://github.com/yeongseon/azure-functions-langgraph-python) | LangGraph deployment adapter for Azure Functions | Dogfooded ([5 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_langgraph+path%3Aexamples&type=code)) |
 | [azure-functions-scaffold-python](https://github.com/yeongseon/azure-functions-scaffold-python) | Project scaffolding CLI | Dogfooded ([1 example, CLI-generated](examples/apis-and-ingress/scaffold_walkthrough_app/)) |
-| [azure-functions-doctor-python](https://github.com/yeongseon/azure-functions-doctor-python) | Pre-deploy diagnostic CLI | Dogfooded ([1 example](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_doctor+path%3Aexamples&type=code)) |
-| **azure-functions-cookbook-python** *(this repo)* | Dogfood examples for the full toolkit | 82 examples |
+| [azure-functions-doctor-python](https://github.com/yeongseon/azure-functions-doctor-python) | Pre-deploy diagnostic CLI | Dogfooded ([2 examples, one CLI-generated](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_doctor+path%3Aexamples&type=code)) |
+| **azure-functions-cookbook-python** *(this repo)* | Dogfood examples for the full toolkit | 84 examples |
 
 ## For AI Coding Assistants
 
 This repository includes `llms.txt` and `llms-full.txt` in the root directory — quick and full references optimized for LLM context windows. Use them for better context when working with these recipes in AI-assisted coding environments.
+
+## Contributing
+
+Contributions are welcome. The [Contributing Guide](CONTRIBUTING.md) covers local setup, the checks to run, and the pull request workflow.
+
+Looking for something to work on?
+
+- [Good first issue](https://github.com/yeongseon/azure-functions-cookbook-python/labels/good%20first%20issue): small, self-contained starter tasks.
+- [Help wanted](https://github.com/yeongseon/azure-functions-cookbook-python/labels/help%20wanted): tasks that may need more familiarity with this codebase or Azure Functions.
+
+Please comment on an issue to request assignment before you open a pull request. Either list can be empty at any time, so bug reports and small documentation suggestions are always welcome too.
 
 ## Disclaimer
 
