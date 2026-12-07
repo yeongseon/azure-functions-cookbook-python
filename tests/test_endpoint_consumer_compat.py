@@ -149,7 +149,14 @@ def _resolved(schema: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
 
 def _transport_member(schema: dict[str, Any], spec: dict[str, Any], member: str) -> dict[str, Any]:
     envelope = _resolved(schema, spec)
-    return _resolved(envelope["properties"][member], spec)
+    member_schema = _resolved(envelope["properties"][member], spec)
+    if "anyOf" in member_schema:
+        # Resume-capable transports allow null input; inspect the model alternative.
+        alternatives = member_schema["anyOf"]
+        assert len(alternatives) == 2 and {"type": "null"} in alternatives
+        (model_schema,) = [choice for choice in alternatives if choice != {"type": "null"}]
+        return _resolved(model_schema, spec)
+    return member_schema
 
 
 def _field_names(schema: dict[str, Any], spec: dict[str, Any]) -> set[str]:
@@ -162,6 +169,26 @@ def _required_names(schema: dict[str, Any], spec: dict[str, Any]) -> set[str]:
 
 def _expected_field_names(model: type[BaseModel]) -> set[str]:
     return {field.alias or name for name, field in model.model_fields.items()}
+
+
+@pytest.mark.parametrize("nullable", [False, True])
+def test_transport_member_resolves_model_fields_when_input_is_nullable(nullable: bool) -> None:
+    model_schema = {"type": "object", "properties": {"name": {"type": "string"}}}
+    spec = {"components": {"schemas": {"Request": model_schema}}}
+    reference = {"$ref": "#/components/schemas/Request"}
+    member = {"anyOf": [{"type": "null"}, reference]} if nullable else reference
+    envelope = {"properties": {"input": member}}
+
+    result = _transport_member(envelope, spec, "input")
+
+    assert result == model_schema
+
+
+def test_transport_member_rejects_ambiguous_model_alternatives() -> None:
+    envelope = {"properties": {"input": {"anyOf": [{"type": "object"}, {"type": "string"}]}}}
+
+    with pytest.raises(AssertionError):
+        _transport_member(envelope, {}, "input")
 
 
 @pytest.mark.parametrize("request_model, response_model", MODEL_CASES)
