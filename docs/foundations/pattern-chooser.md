@@ -48,19 +48,6 @@ flowchart TD
     Q -->|Yes| REL
     Q -->|No| R[Review category indexes and pick the closest starting point]
 
-    style API fill:#d9f2ff,stroke:#0078d4
-    style SCHED fill:#e8f5e9,stroke:#2e7d32
-    style BLOB fill:#fff3e0,stroke:#ef6c00
-    style ASYNC fill:#f3e5f5,stroke:#8e24aa
-    style MSG fill:#e3f2fd,stroke:#1565c0
-    style STREAMS fill:#ede7f6,stroke:#5e35b1
-    style DATA fill:#f1f8e9,stroke:#558b2f
-    style ORCH fill:#fce4ec,stroke:#c2185b
-    style REL fill:#fff8e1,stroke:#f9a825
-    style SEC fill:#fbe9e7,stroke:#d84315
-    style OPS fill:#eceff1,stroke:#455a64
-    style REAL fill:#e0f7fa,stroke:#00838f
-    style AI fill:#ede7f6,stroke:#6a1b9a
 ```
 
 ## Category summary
