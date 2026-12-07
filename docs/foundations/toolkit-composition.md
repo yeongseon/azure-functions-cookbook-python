@@ -37,8 +37,9 @@ not request validation middleware or a required network hop. The example does
 not register a Swagger UI route; in-process discovery verifies its document.
 Scaffold and doctor are development/diagnostic tools, not mandatory request hops.
 
-Diagrams use Material's native palette-aware Mermaid integration and no
-hard-coded light fills. The top-to-bottom flow keeps node labels readable on phones.
+Diagrams follow Material's light/slate palette through the site's Mermaid initializer,
+including when the palette changes, with no hard-coded light fills. The
+top-to-bottom flow keeps node labels readable on phones.
 
 ## Ordering by scenario
 
