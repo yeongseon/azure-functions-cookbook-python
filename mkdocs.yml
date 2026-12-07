@@ -7,6 +7,17 @@ edit_uri: edit/main/docs/
 
 theme:
   name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
   features:
     - navigation.tabs
     - navigation.sections
@@ -14,6 +25,7 @@ theme:
 
 nav:
   - Home: index.md
+  - Getting started: getting-started.md
   - Toolkit usage by recipe: toolkit-usage.md
   - Versions and verification: snapshots-and-verification.md
   - Compatibility evidence: compatibility.md
@@ -23,6 +35,7 @@ nav:
   - Anonymous endpoint classification: anonymous-endpoints.md
   - Foundations:
       - Overview: foundations/index.md
+      - Toolkit composition and decorator order: foundations/toolkit-composition.md
       - Execution Model: foundations/execution-model.md
       - Triggers & Bindings: foundations/triggers-bindings-overview.md
       - Pattern Chooser: foundations/pattern-chooser.md
@@ -31,27 +44,33 @@ nav:
       - Hosting & Scale: foundations/hosting-and-scale.md
   - Patterns:
       - Overview: patterns/index.md
-      - APIs & Ingress:
+      - HTTP APIs:
           - Overview: patterns/apis-and-ingress/index.md
           - Hello HTTP Minimal: patterns/apis-and-ingress/hello-http-minimal.md
           - HTTP Routing Query Body: patterns/apis-and-ingress/http-routing-query-body.md
-          - HTTP Auth Levels: patterns/apis-and-ingress/http-auth-levels.md
           - APIM Function Backend: patterns/apis-and-ingress/apim-function-backend.md
           - Webhook GitHub: patterns/apis-and-ingress/webhook-github.md
-          - EasyAuth Claims Extraction: patterns/apis-and-ingress/auth-easyauth-claims.md
-          - JWT Bearer Validation: patterns/apis-and-ingress/auth-jwt-validation.md
-          - Multi-Tenant Auth: patterns/apis-and-ingress/auth-multitenant.md
           - BFF Facade API: patterns/apis-and-ingress/bff-facade-api.md
           - Full-Stack CRUD API: patterns/apis-and-ingress/full-stack-crud-api.md
           - OpenAPI Return-Type Inference: patterns/apis-and-ingress/openapi-inference.md
           - OpenAPI Return-Type Inference Opt-Out: patterns/apis-and-ingress/openapi-inference-opt-out.md
           - OpenAPI Validation Supersedes Inference: patterns/apis-and-ingress/openapi-supersedes.md
-      - Scheduled & Background:
+      - Auth:
+          - HTTP Auth Levels: patterns/apis-and-ingress/http-auth-levels.md
+          - EasyAuth Claims Extraction: patterns/apis-and-ingress/auth-easyauth-claims.md
+          - JWT Bearer Validation: patterns/apis-and-ingress/auth-jwt-validation.md
+          - Multi-Tenant Auth: patterns/apis-and-ingress/auth-multitenant.md
+          - Overview: patterns/security-and-tenancy/index.md
+          - Managed Identity Storage: patterns/security-and-tenancy/managed-identity-storage.md
+          - Managed Identity Service Bus: patterns/security-and-tenancy/managed-identity-servicebus.md
+          - Secretless Key Vault: patterns/security-and-tenancy/secretless-keyvault.md
+          - Tenant Isolation: patterns/security-and-tenancy/tenant-isolation.md
+      - Scheduled:
           - Overview: patterns/scheduled-and-background/index.md
           - Timer Cron Job: patterns/scheduled-and-background/timer-cron-job.md
           - Durable Timer Reminder: patterns/scheduled-and-background/durable-timer-reminder.md
           - Queue Scheduled Dispatch: patterns/scheduled-and-background/queue-scheduled-dispatch.md
-      - Blob & File Triggers:
+      - Blob/File:
           - Overview: patterns/blob-and-file-triggers/index.md
           - Blob Upload Processor: patterns/blob-and-file-triggers/blob-upload-processor.md
           - Blob Event Grid Trigger: patterns/blob-and-file-triggers/blob-eventgrid-trigger.md
@@ -63,23 +82,23 @@ nav:
           - Queue-Backed Job: patterns/async-apis-and-jobs/queue-backed-job.md
           - Callback Completion: patterns/async-apis-and-jobs/callback-completion.md
           - Async Job Lifecycle: patterns/orchestration-and-workflows/async-job-lifecycle.md
-      - Messaging & Pub/Sub:
+      - Queue/Messaging:
           - Overview: patterns/messaging-and-pubsub/index.md
           - Queue Producer: patterns/messaging-and-pubsub/queue-producer.md
           - Queue Consumer: patterns/messaging-and-pubsub/queue-consumer.md
           - Claim Check Pattern: patterns/messaging-and-pubsub/claim-check-pattern.md
           - Service Bus Worker: patterns/messaging-and-pubsub/servicebus-worker.md
-          - Event Grid Event Router: patterns/messaging-and-pubsub/eventgrid-event-router.md
           - Service Bus Topic Fanout: patterns/messaging-and-pubsub/servicebus-topic-fanout.md
           - Service Bus Sessions: patterns/messaging-and-pubsub/servicebus-sessions.md
           - Service Bus DLQ Replay: patterns/messaging-and-pubsub/servicebus-dlq-replay.md
+      - Event-driven:
+          - Event Grid Event Router: patterns/messaging-and-pubsub/eventgrid-event-router.md
           - Event Grid Domain Events: patterns/messaging-and-pubsub/eventgrid-domain-events.md
-      - Streams & Telemetry:
           - Overview: patterns/streams-and-telemetry/index.md
           - Event Hub Consumer: patterns/streams-and-telemetry/eventhub-consumer.md
           - Event Hub Batch Window: patterns/streams-and-telemetry/eventhub-batch-window.md
           - Event Hub Checkpoint Replay: patterns/streams-and-telemetry/eventhub-checkpoint-replay.md
-      - Data & Pipelines:
+      - Database:
           - Overview: patterns/data-and-pipelines/index.md
           - Change Feed Processor: patterns/data-and-pipelines/change-feed-processor.md
           - DB Input and Output Bindings: patterns/data-and-pipelines/db-input-output.md
@@ -87,7 +106,7 @@ nav:
           - CQRS Read Projection: patterns/data-and-pipelines/cqrs-read-projection.md
           - SQLAlchemy REST Pagination: patterns/data-and-pipelines/sqlalchemy-rest-pagination.md
           - ETL Enrichment: patterns/data-and-pipelines/etl-enrichment.md
-      - Orchestration & Workflows:
+      - Durable:
           - Overview: patterns/orchestration-and-workflows/index.md
           - Durable Hello Sequence: patterns/orchestration-and-workflows/durable-hello-sequence.md
           - Durable Fan-Out Fan-In: patterns/orchestration-and-workflows/durable-fan-out-fan-in.md
@@ -99,27 +118,23 @@ nav:
           - Durable Unit Testing: patterns/orchestration-and-workflows/durable-unit-testing.md
           - Saga Compensation: patterns/orchestration-and-workflows/saga-compensation.md
           - Sub-Orchestration: patterns/orchestration-and-workflows/sub-orchestration.md
-      - Reliability:
+      - Production:
+          - Upgrade path: foundations/production-upgrade-path.md
           - Overview: patterns/reliability/index.md
           - Retry and Idempotency: patterns/reliability/retry-and-idempotency.md
           - Circuit Breaker: patterns/reliability/circuit-breaker.md
           - Poison Message Handling: patterns/reliability/poison-message-handling.md
           - Outbox Pattern: patterns/reliability/outbox-pattern.md
           - Rate Limiting Throttle: patterns/reliability/rate-limiting-throttle.md
-      - Security & Tenancy:
-          - Overview: patterns/security-and-tenancy/index.md
-          - Managed Identity Storage: patterns/security-and-tenancy/managed-identity-storage.md
-          - Managed Identity Service Bus: patterns/security-and-tenancy/managed-identity-servicebus.md
-          - Secretless Key Vault: patterns/security-and-tenancy/secretless-keyvault.md
-          - Tenant Isolation: patterns/security-and-tenancy/tenant-isolation.md
       - Runtime & Ops:
           - Overview: patterns/runtime-and-ops/index.md
           - Blueprint Modular App: patterns/runtime-and-ops/blueprint-modular-app.md
           - Output Binding vs SDK: patterns/runtime-and-ops/output-binding-vs-sdk.md
           - host.json Tuning: patterns/runtime-and-ops/host-json-tuning.md
           - Concurrency Tuning: patterns/runtime-and-ops/concurrency-tuning.md
-          - Observability Tracing: patterns/runtime-and-ops/observability-tracing.md
           - Cold Start Mitigation: patterns/runtime-and-ops/cold-start-mitigation.md
+      - Observability:
+          - Observability Tracing: patterns/runtime-and-ops/observability-tracing.md
           - Doctor Diagnostics Endpoint: patterns/runtime-and-ops/doctor-diagnostics-endpoint.md
       - Realtime:
           - Overview: patterns/realtime/index.md
@@ -143,6 +158,7 @@ nav:
           - Blob RAG Ingestion: patterns/ai-and-agents/blob-rag-ingestion.md
   - Reference:
       - Overview: reference/index.md
+      - Cookbook API scope: api.md
       - HTTP: reference/http.md
       - Timer: reference/timer.md
       - Queue Storage: reference/queue-storage.md
@@ -161,6 +177,7 @@ nav:
       - Deployment Patterns: guides/deployment-patterns.md
       - IaC Snippets: guides/iac-snippets.md
       - Testing Patterns: guides/testing-patterns.md
+      - Troubleshooting: troubleshooting.md
   - Contributing:
       - Development: development.md
       - Testing: testing.md
@@ -204,6 +221,3 @@ extra:
       link: https://github.com/yeongseon/azure-functions-cookbook-python
   copyright: |
     © 2026 Yeongseon Choe – MIT Licensed
-
-extra_javascript:
-  - https://unpkg.com/mermaid@11/dist/mermaid.min.js
