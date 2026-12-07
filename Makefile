@@ -182,7 +182,10 @@ test-required: ensure-hatch
 # Each part runs once and the first failure stops the run. Serial even under `make -j`: the lanes
 # share Azurite's fixed ports and the Hatch environments. `check-all` is the narrower everyday gate
 # and keeps its meaning.
-.NOTPARALLEL: verify
+# Make >= 4.4's `.NOTPARALLEL: verify` leaves nested prerequisites (such as check's) parallel.
+ifneq ($(filter verify,$(MAKECMDGOALS)),)
+.NOTPARALLEL:
+endif
 .PHONY: verify
 verify: check test-required recipe-tests bicep worker-registration integration build docs-strict
 	@echo "Full local verification passed."
