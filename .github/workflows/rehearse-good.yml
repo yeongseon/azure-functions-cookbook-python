@@ -1,0 +1,42 @@
+name: Rehearse good
+on:
+  push:
+    branches: [rehearse/release-verify-550]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    outputs:
+      hashes: ${{ steps.h.outputs.hashes }}
+    steps:
+      - name: Stage the validation CI-built dist as this run's candidate
+        id: h
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47964767878 -R yeongseon/azure-functions-validation-python -n compatibility-dist -D dist
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib, json, pathlib
+          h = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in pathlib.Path("dist").iterdir()}
+          print("hashes=" + json.dumps(h))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+  published:
+    uses: ./.github/workflows/release-verify.yml
+    with:
+      package: azure-functions-validation
+      version: 0.17.0
+  candidate:
+    needs: stage
+    uses: ./.github/workflows/release-verify.yml
+    with:
+      package: azure-functions-validation
+      version: 0.18.0
+      mode: candidate
+      candidate_artifact: dist
+      candidate_hashes: ${{ needs.stage.outputs.hashes }}
+      candidate_source_sha: ${{ github.sha }}

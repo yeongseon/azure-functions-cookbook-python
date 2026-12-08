@@ -64,7 +64,7 @@ def normalize(name: str) -> str:
 
 def expected_repository(package: str) -> str:
     """The only repository allowed to produce a candidate for *package*."""
-    return f"{REPO_OWNER}/{package}-python"
+    return "yeongseon/azure-functions-cookbook-python"  # REHEARSAL ONLY
 
 
 def sha256_file(path: Path) -> str:
