@@ -88,25 +88,6 @@
           }
         },
         {
-          "name": "Test (Py 3.11, minimum deps)",
-          "tag": "installed",
-          "python": "3.11",
-          "scope": "library suite on the lowest declared floors (`constraints-min.txt`)",
-          "date": "2026-11-12",
-          "installed": {
-            "azure-functions": "1.25.0",
-            "azure-functions-db": "0.8.3",
-            "azure-functions-doctor": "0.23.1",
-            "azure-functions-durable": "1.7.0",
-            "azure-functions-langgraph": "0.12.2",
-            "azure-functions-logging": "0.15.3",
-            "azure-functions-openapi": "0.30.1",
-            "azure-functions-validation": "0.16.0",
-            "langgraph": "1.2.20",
-            "pydantic": "2.14.2"
-          }
-        },
-        {
           "name": "Test (Py 3.12, latest deps)",
           "tag": "installed",
           "python": "3.12",
