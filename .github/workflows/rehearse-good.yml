@@ -40,3 +40,13 @@ jobs:
       candidate_artifact: dist
       candidate_hashes: ${{ needs.stage.outputs.hashes }}
       candidate_source_sha: ${{ github.sha }}
+  scaffold:
+    uses: ./.github/workflows/release-verify.yml
+    with:
+      package: azure-functions-scaffold
+      version: 0.8.0
+  doctor:
+    uses: ./.github/workflows/release-verify.yml
+    with:
+      package: azure-functions-doctor
+      version: 0.21.3
