@@ -4,9 +4,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+import azure.functions as func
 from azure_functions_openapi import (
+    OpenAPIRegistry,
     clear_openapi_registry,
     get_openapi_json,
+    openapi,
     scan_endpoint_metadata,
 )
 import pytest
@@ -86,3 +89,51 @@ def test_full_stack_crud_models_are_documented(full_stack_spec: dict[str, Any]) 
     assert get_response == {"$ref": "#/components/schemas/ItemResponse"}
     assert set(update_request["properties"]) == {"name", "description", "price"}
     assert set(update_response["properties"]) >= response_properties
+
+
+def _operations(document: dict[str, Any]) -> set[tuple[str, str, str | None]]:
+    return {
+        (path, method, operation.get("operationId"))
+        for path, methods in document["paths"].items()
+        for method, operation in methods.items()
+    }
+
+
+def test_docs_endpoint_is_scoped_to_its_app_next_to_another_app(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Given: the recipe and an unrelated documented app in the same process
+    monkeypatch.setenv("DB_URL", f"sqlite:///{tmp_path / 'items.db'}")
+    clear_openapi_registry()
+    other = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
+
+    @other.route(route="other", methods=["GET"])
+    @openapi(summary="Unrelated endpoint")
+    def other_endpoint(req: func.HttpRequest) -> func.HttpResponse:
+        return func.HttpResponse("other")
+
+    module = load_example_module(EXAMPLE)
+    handler = {f.get_function_name(): f for f in module.app.get_functions()}[
+        "openapi_json"
+    ].get_user_function()
+    request = func.HttpRequest("GET", "http://x/api/openapi.json", body=b"")
+
+    # When: the docs handler is called repeatedly
+    first = json.loads(handler(request).get_body())
+    second = json.loads(handler(request).get_body())
+
+    # Then: only the recipe's operations are present, with stable IDs, and nothing is added to
+    # the default registry (so the other app's metadata is untouched)
+    reference = OpenAPIRegistry()
+    scan_endpoint_metadata(module.app, registry=reference)
+    expected = json.loads(
+        get_openapi_json(title="Full Stack CRUD API", version="1.0.0", registry=reference)
+    )
+    assert not any("other" in path for path in first["paths"])
+    assert _operations(first) == _operations(expected)
+    assert {m for _, m, _ in _operations(first)} == {"get", "post", "put", "delete"}
+    assert first == second
+    other_view = OpenAPIRegistry()
+    scan_endpoint_metadata(other, registry=other_view)
+    other_doc = json.loads(get_openapi_json(registry=other_view))
+    assert set(other_doc["paths"]) == {"/api/other"}
