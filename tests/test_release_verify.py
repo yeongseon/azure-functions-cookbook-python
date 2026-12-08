@@ -198,3 +198,10 @@ def test_workflow_contract() -> None:
     for job in workflow["jobs"].values():
         for step in job["steps"]:
             assert "${{" not in step.get("run", ""), step["name"]
+
+
+def test_only_https_urls_are_fetched_and_unknown_scripts_fail() -> None:
+    with pytest.raises(rv.ContractError, match="non-https"):
+        rv._get("http://example.invalid/x")
+    with pytest.raises(rv.ContractError, match="not installed"):
+        rv.run_cli("azure-functions-no-such-script", [])
