@@ -12,6 +12,9 @@ for what a snapshot is and what CI verifies.
 The audit was read-only (`git tag`, `git ls-remote --tags`, `git show`, `gh release list`, `gh run list`).
 No tag or GitHub Release was created, moved or deleted, and no version or changelog was edited.
 
+> Snapshot releases are being retired (#550). Every tag and Release listed here is preserved; none is moved,
+> renamed or deleted by that work.
+
 ## Summary
 
 | Tag | Commit | Classification | GitHub Release |
