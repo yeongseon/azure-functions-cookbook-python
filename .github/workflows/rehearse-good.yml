@@ -29,7 +29,7 @@ jobs:
     uses: ./.github/workflows/release-verify.yml
     with:
       package: azure-functions-validation
-      version: 0.17.0
+      version: 0.18.0
   candidate:
     needs: stage
     uses: ./.github/workflows/release-verify.yml
