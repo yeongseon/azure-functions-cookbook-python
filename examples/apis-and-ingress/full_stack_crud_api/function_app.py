@@ -8,8 +8,7 @@ from functools import lru_cache
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import azure.functions as func
-from azure_functions_db import EngineProvider
-from azure_functions_db.core.config import DbConfig
+from azure_functions_db import DbConfig, EngineProvider
 from azure_functions_logging import get_logger, setup_logging
 from azure_functions_openapi import (
     OpenAPIRegistry,
