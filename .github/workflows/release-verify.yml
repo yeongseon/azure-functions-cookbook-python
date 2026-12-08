@@ -1,0 +1,445 @@
+name: Release Verify
+
+# Downstream verification of one toolkit package against this cookbook (#550).
+#
+# Two entry points share one contract:
+#   workflow_call     a package's release workflow verifies its candidate (or published) wheel.
+#                     Pin the caller to a reviewed cookbook commit SHA (see CONTRIBUTING.md).
+#   workflow_dispatch manual verification. `published` needs only package + version
+#                     (+ optional request_id). `candidate` additionally needs a trusted producer
+#                     run (producer_repository + producer_run_id); without one it fails.
+#
+# Modes
+#   published  install exactly package==version from PyPI and compare PyPI's digests.
+#   candidate  install the wheel from the producer run's artifact after checking the exact file
+#              set, every SHA256, the wheel name/version and the producer run's repository/SHA.
+# The overall status is `verified` only when the prepare, offline-smoke and host-smoke jobs all
+# succeeded; the report job fails for every other status, so a caller can never read an
+# unverified package as a success. See CONTRIBUTING.md ("Release verification contract").
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: "Toolkit distribution name, e.g. azure-functions-validation"
+        type: string
+        required: true
+      version:
+        description: "X.Y.Z"
+        type: string
+        required: true
+      mode:
+        description: "published (default) or candidate"
+        type: string
+        required: false
+        default: published
+      request_id:
+        description: "[A-Za-z0-9._-]{8,80}; defaults to <run id>-<attempt>"
+        type: string
+        required: false
+        default: ""
+      candidate_artifact:
+        description: "Candidate mode: artifact name in the calling run"
+        type: string
+        required: false
+        default: ""
+      candidate_hashes:
+        description: 'Candidate mode: JSON {"filename": "sha256"} covering every file in the artifact'
+        type: string
+        required: false
+        default: ""
+      candidate_source_sha:
+        description: "Candidate mode: full commit SHA the producer run built"
+        type: string
+        required: false
+        default: ""
+    outputs:
+      status:
+        description: "verified, failed, cancelled or skipped"
+        value: ${{ jobs.report.outputs.status }}
+      requested_version:
+        value: ${{ jobs.report.outputs.requested_version }}
+      installed_version:
+        value: ${{ jobs.report.outputs.installed_version }}
+      artifact:
+        description: "Wheel filename that was verified"
+        value: ${{ jobs.report.outputs.artifact }}
+      evidence:
+        description: "Compact JSON: tests executed per lane and the package probe"
+        value: ${{ jobs.report.outputs.evidence }}
+      candidate_sha256:
+        description: "Candidate mode: SHA256 of the installed wheel"
+        value: ${{ jobs.report.outputs.candidate_sha256 }}
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Toolkit distribution"
+        type: choice
+        required: true
+        options:
+          - azure-functions-db
+          - azure-functions-doctor
+          - azure-functions-langgraph
+          - azure-functions-logging
+          - azure-functions-openapi
+          - azure-functions-scaffold
+          - azure-functions-validation
+      version:
+        description: "X.Y.Z"
+        type: string
+        required: true
+      mode:
+        description: "published (default) or candidate"
+        type: choice
+        required: false
+        default: published
+        options: [published, candidate]
+      request_id:
+        description: "[A-Za-z0-9._-]{8,80}; defaults to <run id>-<attempt>"
+        type: string
+        required: false
+        default: ""
+      candidate_artifact:
+        description: "Candidate mode: artifact name in the producer run"
+        type: string
+        required: false
+        default: ""
+      candidate_hashes:
+        description: 'Candidate mode: JSON {"filename": "sha256"} covering every file in the artifact'
+        type: string
+        required: false
+        default: ""
+      candidate_source_sha:
+        description: "Candidate mode: full commit SHA the producer run built"
+        type: string
+        required: false
+        default: ""
+      producer_repository:
+        description: "Manual candidate only: owner/azure-functions-<name>-python that produced the run"
+        type: string
+        required: false
+        default: ""
+      producer_run_id:
+        description: "Manual candidate only: producer workflow run ID holding the artifact"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-verify-${{ inputs.package }}-${{ inputs.version }}-${{ inputs.mode }}-${{ inputs.request_id || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  RV_PACKAGE: ${{ inputs.package }}
+  RV_VERSION: ${{ inputs.version }}
+  RV_MODE: ${{ inputs.mode }}
+  RV_REQUEST_ID: ${{ inputs.request_id || format('{0}-{1}', github.run_id, github.run_attempt) }}
+  RV_CANDIDATE_ARTIFACT: ${{ inputs.candidate_artifact }}
+  RV_CANDIDATE_HASHES: ${{ inputs.candidate_hashes }}
+  RV_CANDIDATE_SOURCE_SHA: ${{ inputs.candidate_source_sha }}
+  RV_PRODUCER_REPOSITORY: ${{ inputs.producer_repository }}
+  RV_PRODUCER_RUN_ID: ${{ inputs.producer_run_id }}
+
+jobs:
+  prepare:
+    name: Validate and acquire the artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      wheel: ${{ steps.acquire.outputs.wheel }}
+      wheel_sha256: ${{ steps.acquire.outputs.wheel_sha256 }}
+      published_files: ${{ steps.acquire.outputs.published_files }}
+    steps:
+      - name: Checkout the cookbook at the called workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Validate inputs
+        id: inputs
+        env:
+          # A run whose workflow repository is the checked-out cookbook was started directly;
+          # a run started by another repository's workflow is a call from that package.
+          STANDALONE: ${{ job.workflow_repository == github.repository && 'true' || '' }}
+        run: |
+          args=(--package "$RV_PACKAGE" --version "$RV_VERSION" --mode "$RV_MODE"
+            --request-id "$RV_REQUEST_ID" --candidate-artifact "$RV_CANDIDATE_ARTIFACT"
+            --candidate-hashes "$RV_CANDIDATE_HASHES" --candidate-source-sha "$RV_CANDIDATE_SOURCE_SHA"
+            --producer-run-id "$RV_PRODUCER_RUN_ID" --producer-repository "$RV_PRODUCER_REPOSITORY")
+          if [ -n "$STANDALONE" ]; then args+=(--standalone); fi
+          python3 tools/release_verify.py validate-inputs "${args[@]}"
+
+      - name: Bind the producer run to the candidate (repository, SHA, run)
+        if: env.RV_MODE == 'candidate'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_REPOSITORY: ${{ steps.inputs.outputs.expected_repository }}
+          PRODUCER_REPOSITORY: ${{ inputs.producer_repository || github.repository }}
+          PRODUCER_RUN_ID: ${{ inputs.producer_run_id || github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$PRODUCER_REPOSITORY" != "$EXPECTED_REPOSITORY" ]; then
+            echo "::error::candidate producer $PRODUCER_REPOSITORY is not $EXPECTED_REPOSITORY"; exit 1
+          fi
+          run_sha="$(gh api "repos/$PRODUCER_REPOSITORY/actions/runs/$PRODUCER_RUN_ID" --jq .head_sha)"
+          if [ "$run_sha" != "$RV_CANDIDATE_SOURCE_SHA" ]; then
+            echo "::error::producer run $PRODUCER_RUN_ID built $run_sha, not $RV_CANDIDATE_SOURCE_SHA"; exit 1
+          fi
+
+      - name: Download the candidate artifact
+        if: env.RV_MODE == 'candidate'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.candidate_artifact }}
+          path: candidate
+          repository: ${{ inputs.producer_repository || github.repository }}
+          run-id: ${{ inputs.producer_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Verify the candidate file set and hashes
+        id: candidate
+        if: env.RV_MODE == 'candidate'
+        run: python3 tools/release_verify.py check-artifact --dir candidate --package "$RV_PACKAGE" --version "$RV_VERSION" --hashes "$RV_CANDIDATE_HASHES"
+
+      - name: Fetch the published wheel from PyPI
+        id: published
+        if: env.RV_MODE == 'published'
+        run: |
+          mkdir published
+          python3 tools/release_verify.py fetch-published --dir published --package "$RV_PACKAGE" --version "$RV_VERSION"
+
+      - name: Select the verified wheel
+        id: acquire
+        env:
+          WHEEL: ${{ steps.candidate.outputs.wheel || steps.published.outputs.wheel }}
+          WHEEL_SHA256: ${{ steps.candidate.outputs.wheel_sha256 || steps.published.outputs.wheel_sha256 }}
+          PUBLISHED_FILES: ${{ steps.published.outputs.published_files }}
+        run: |
+          set -euo pipefail
+          src=published
+          if [ "$RV_MODE" = candidate ]; then src=candidate; fi
+          mkdir wheel
+          cp "$src/$WHEEL" "wheel/$WHEEL"
+          {
+            echo "wheel=$WHEEL"
+            echo "wheel_sha256=$WHEEL_SHA256"
+            echo "published_files=$PUBLISHED_FILES"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload the verified wheel for the lanes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rv-wheel-${{ github.run_attempt }}-${{ inputs.mode }}-${{ inputs.package }}
+          path: wheel/
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke:
+    name: Offline smoke on the installed wheel
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      installed_version: ${{ steps.installed.outputs.installed_version }}
+      passed: ${{ steps.executed.outputs.passed }}
+      probe: ${{ steps.probe.outputs.probe }}
+    steps:
+      - name: Checkout the cookbook at the called workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Download the verified wheel
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rv-wheel-${{ github.run_attempt }}-${{ inputs.mode }}-${{ inputs.package }}
+          path: wheel
+
+      - name: Re-verify the wheel hash
+        env:
+          WHEEL: ${{ needs.prepare.outputs.wheel }}
+          WHEEL_SHA256: ${{ needs.prepare.outputs.wheel_sha256 }}
+        run: |
+          hashes="$(printf '{"%s": "%s"}' "$WHEEL" "$WHEEL_SHA256")"
+          python tools/release_verify.py check-artifact --dir wheel --package "$RV_PACKAGE" --version "$RV_VERSION" --hashes "$hashes"
+
+      - name: Create the Hatch test environment with the cookbook dependencies
+        run: |
+          pip install hatch
+          hatch env create default
+
+      - name: Install exactly the validated wheel into the Hatch environment
+        env:
+          WHEEL: ${{ needs.prepare.outputs.wheel }}
+        run: hatch run python -m pip install --force-reinstall --no-deps "wheel/$WHEEL"
+
+      - name: Check the installed distribution is the validated wheel
+        id: installed
+        env:
+          WHEEL_SHA256: ${{ needs.prepare.outputs.wheel_sha256 }}
+        run: |
+          out="$(hatch run python tools/release_verify.py check-installed --package "$RV_PACKAGE" --version "$RV_VERSION" --wheel-sha256 "$WHEEL_SHA256")"
+          echo "$out"
+          echo "installed_version=${out#installed=}" >> "$GITHUB_OUTPUT"
+
+      - name: Run the offline smoke tests (a skip is a failure)
+        run: >-
+          hatch run pytest -v --no-cov -m smoke
+          -p tools.pytest_fail_on_skip -p tools.pytest_outcome_json
+          --outcome-json "$RUNNER_TEMP/smoke.json"
+          tests/e2e/test_smoke_examples.py
+
+      - name: Require executed smoke tests
+        id: executed
+        run: python tools/release_verify.py assert-executed --outcome-json "$RUNNER_TEMP/smoke.json"
+
+      - name: Exercise a package-specific path
+        id: probe
+        run: hatch run python tools/release_verify.py probe --package "$RV_PACKAGE" --version "$RV_VERSION"
+
+  host:
+    name: Core Tools host smoke on the installed wheel
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      installed_version: ${{ steps.installed.outputs.installed_version }}
+      passed: ${{ steps.executed.outputs.passed }}
+    steps:
+      - name: Checkout the cookbook at the called workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js (for Core Tools and Azurite)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+
+      - name: Install Azure Functions Core Tools and Azurite
+        run: |
+          npm install -g azure-functions-core-tools@4 azurite
+          func --version
+
+      - name: Download the verified wheel
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rv-wheel-${{ github.run_attempt }}-${{ inputs.mode }}-${{ inputs.package }}
+          path: wheel
+
+      - name: Re-verify the wheel hash
+        env:
+          WHEEL: ${{ needs.prepare.outputs.wheel }}
+          WHEEL_SHA256: ${{ needs.prepare.outputs.wheel_sha256 }}
+        run: |
+          hashes="$(printf '{"%s": "%s"}' "$WHEEL" "$WHEEL_SHA256")"
+          python tools/release_verify.py check-artifact --dir wheel --package "$RV_PACKAGE" --version "$RV_VERSION" --hashes "$hashes"
+
+      - name: Create the Hatch test environment with the cookbook dependencies
+        run: |
+          pip install hatch
+          hatch env create default
+
+      - name: Install exactly the validated wheel into the Hatch environment
+        env:
+          WHEEL: ${{ needs.prepare.outputs.wheel }}
+        run: hatch run python -m pip install --force-reinstall --no-deps "wheel/$WHEEL"
+
+      - name: Check the installed distribution is the validated wheel
+        id: installed
+        env:
+          WHEEL_SHA256: ${{ needs.prepare.outputs.wheel_sha256 }}
+        run: |
+          out="$(hatch run python tools/release_verify.py check-installed --package "$RV_PACKAGE" --version "$RV_VERSION" --wheel-sha256 "$WHEEL_SHA256")"
+          echo "$out"
+          echo "installed_version=${out#installed=}" >> "$GITHUB_OUTPUT"
+
+      # The Hatch `e2e` script hard-codes `tests/e2e/` and has no {args} placeholder, so extra
+      # arguments would widen the selection instead of narrowing it. Call pytest explicitly.
+      - name: Run the HTTP host smoke (a skip is a failure)
+        run: >-
+          hatch run pytest -v --no-cov -m e2e
+          -p tools.pytest_fail_on_skip -p tools.pytest_outcome_json
+          --outcome-json "$RUNNER_TEMP/host.json"
+          tests/e2e/test_http_examples.py
+
+      - name: Require executed host tests
+        id: executed
+        run: python tools/release_verify.py assert-executed --outcome-json "$RUNNER_TEMP/host.json"
+
+      - name: Run the package-specific host test
+        run: |
+          case "$RV_PACKAGE" in
+            azure-functions-validation) marker=package_validation ;;
+            azure-functions-logging) marker=package_logging ;;
+            azure-functions-openapi) marker=package_openapi ;;
+            azure-functions-db) marker=package_db ;;
+            *) echo "No package-specific host test for $RV_PACKAGE; its path is probed in the smoke job."; exit 0 ;;
+          esac
+          hatch run pytest -v --no-cov -m "e2e and $marker" \
+            -p tools.pytest_fail_on_skip -p tools.pytest_outcome_json \
+            --outcome-json "$RUNNER_TEMP/package-host.json" tests/e2e/test_package_runtime.py
+          python tools/release_verify.py assert-executed --outcome-json "$RUNNER_TEMP/package-host.json"
+
+  report:
+    name: Report
+    needs: [prepare, smoke, host]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      status: ${{ steps.report.outputs.status }}
+      requested_version: ${{ steps.report.outputs.requested_version }}
+      installed_version: ${{ steps.report.outputs.installed_version }}
+      artifact: ${{ steps.report.outputs.artifact }}
+      evidence: ${{ steps.report.outputs.evidence }}
+      candidate_sha256: ${{ steps.report.outputs.candidate_sha256 }}
+    steps:
+      - name: Checkout the cookbook at the called workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Write release-verification.json (fails unless verified)
+        id: report
+        env:
+          RV_NEEDS: ${{ toJSON(needs) }}
+          RV_WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          RV_WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: python3 tools/release_verify.py report --output release-verification.json
+
+      - name: Name the report artifact
+        id: name
+        if: ${{ always() }}
+        run: |
+          safe="$(printf '%s' "$RV_REQUEST_ID" | tr -c 'A-Za-z0-9._-\n' '_' | cut -c1-80)"
+          echo "artifact=release-verification-${RV_MODE//[^a-z]/_}-${safe}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.name.outputs.artifact }}
+          path: release-verification.json
+          if-no-files-found: ignore
