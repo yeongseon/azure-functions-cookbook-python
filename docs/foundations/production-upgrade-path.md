@@ -79,7 +79,7 @@ flowchart LR
     Fn -.-> Dur[Durable Functions]:::opt
     Fn -.->|only if required| Net[Private endpoint /<br/>VNet integration]:::opt
 
-    classDef opt stroke-dasharray: 5 5,fill:#f6f6f6,stroke:#888;
+    classDef opt stroke-dasharray: 5 5;
 ```
 
 ## Edge and API
