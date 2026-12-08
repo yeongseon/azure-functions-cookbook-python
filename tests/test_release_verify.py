@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
+from importlib import metadata
 import json
 from pathlib import Path
 import re
+import time
 
 import pytest
 import yaml
@@ -205,3 +208,237 @@ def test_only_https_urls_are_fetched_and_unknown_scripts_fail() -> None:
         rv._get("http://example.invalid/x")
     with pytest.raises(rv.ContractError, match="not installed"):
         rv.run_cli("azure-functions-no-such-script", [])
+
+
+def test_parse_hashes_requires_a_non_empty_object() -> None:
+    with pytest.raises(rv.ContractError, match="non-empty"):
+        rv.parse_hashes("[]")
+
+
+def test_candidate_must_name_exactly_one_wheel() -> None:
+    hashes = json.dumps({"a.tar.gz": "b" * 64})
+    with pytest.raises(rv.ContractError, match="exactly one wheel"):
+        rv.validate_inputs(**_candidate(candidate_hashes=hashes), standalone=False)
+    with pytest.raises(rv.ContractError, match="not a wheel filename"):
+        rv.check_wheel_name("nonsense.whl", PKG, "0.18.0")
+
+
+def test_artifact_must_be_flat(tmp_path: Path) -> None:
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / WHEEL).write_bytes(b"x")
+    digest = hashlib.sha256(b"x").hexdigest()
+    with pytest.raises(rv.ContractError, match="flat"):
+        rv.check_artifact(tmp_path, PKG, "0.18.0", {WHEEL: digest})
+
+
+def test_artifact_must_have_exactly_one_wheel(tmp_path: Path) -> None:
+    (tmp_path / "a.tar.gz").write_bytes(b"x")
+    digest = hashlib.sha256(b"x").hexdigest()
+    with pytest.raises(rv.ContractError, match="exactly one wheel"):
+        rv.check_artifact(tmp_path, PKG, "0.18.0", {"a.tar.gz": digest})
+
+
+def _pypi_payload(wheel_bytes: bytes, version: str = "0.18.0") -> dict[str, object]:
+    return {
+        "info": {"version": version},
+        "urls": [
+            {
+                "filename": WHEEL,
+                "url": "https://files.example/w.whl",
+                "digests": {"sha256": hashlib.sha256(wheel_bytes).hexdigest()},
+            }
+        ],
+    }
+
+
+def _fake_get(payload: dict[str, object], wheel_bytes: bytes) -> object:
+    def get(url: str) -> bytes:
+        return json.dumps(payload).encode() if url.endswith("/json") else wheel_bytes
+
+    return get
+
+
+def test_published_fetch_verifies_the_pypi_digest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rv, "_get", _fake_get(_pypi_payload(b"good"), b"good"))
+    files = rv.fetch_published(PKG, "0.18.0", tmp_path, attempts=1, delay=0)
+    assert files == {WHEEL: hashlib.sha256(b"good").hexdigest()}
+    monkeypatch.setattr(rv, "_get", _fake_get(_pypi_payload(b"good"), b"tampered"))
+    with pytest.raises(rv.ContractError, match="differs from PyPI digest"):
+        rv.fetch_published(PKG, "0.18.0", tmp_path, attempts=1, delay=0)
+
+
+def test_published_fetch_rejects_other_versions_and_missing_releases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rv, "_get", _fake_get(_pypi_payload(b"x", version="0.19.0"), b"x"))
+    with pytest.raises(rv.ContractError, match="served 0.19.0"):
+        rv.fetch_published(PKG, "0.18.0", tmp_path, attempts=1, delay=0)
+
+    def missing(url: str) -> bytes:
+        raise OSError("HTTP 404")
+
+    monkeypatch.setattr(rv, "_get", missing)
+    monkeypatch.setattr(time, "sleep", lambda _: None)
+    with pytest.raises(rv.ContractError, match="not available from PyPI"):
+        rv.fetch_published(PKG, "0.18.0", tmp_path, attempts=2, delay=0)
+
+
+class _Dist:
+    def __init__(self, version: str, direct_url: str | None) -> None:
+        self.version = version
+        self._direct_url = direct_url
+
+    def read_text(self, name: str) -> str | None:
+        return self._direct_url
+
+
+def _direct(digest: str) -> str:
+    return json.dumps({"archive_info": {"hashes": {"sha256": digest}}})
+
+
+def test_check_installed_binds_version_and_wheel_hash(monkeypatch: pytest.MonkeyPatch) -> None:
+    digest = "c" * 64
+    monkeypatch.setattr(metadata, "distribution", lambda _: _Dist("0.18.0", _direct(digest)))
+    with pytest.raises(rv.ContractError, match="expected 0.19.0"):
+        rv.check_installed(PKG, "0.19.0", digest)
+    with pytest.raises(rv.ContractError, match="installed wheel hash"):
+        rv.check_installed(PKG, "0.18.0", "d" * 64)
+    monkeypatch.setattr(metadata, "distribution", lambda _: _Dist("0.18.0", None))
+    with pytest.raises(rv.ContractError, match="direct_url"):
+        rv.check_installed(PKG, "0.18.0", digest)
+
+
+def test_check_installed_rejects_a_source_checkout(monkeypatch: pytest.MonkeyPatch) -> None:
+    digest = "c" * 64
+    monkeypatch.setattr(metadata, "distribution", lambda _: _Dist("1.0.0", _direct(digest)))
+    # `tests` is importable from a checkout, not from site-packages.
+    with pytest.raises(rv.ContractError, match="not the installed wheel"):
+        rv.check_installed("tests", "1.0.0", digest)
+
+
+def test_run_cli_runs_an_entry_point_in_process(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Entry:
+        def load(self) -> object:
+            def main() -> None:
+                print("hello")
+                raise SystemExit(3)
+
+            return main
+
+    monkeypatch.setattr(metadata, "entry_points", lambda **_: [Entry()])
+    assert rv.run_cli("tool", []) == (3, "hello\n")
+
+
+@pytest.mark.parametrize(
+    ("package", "outputs", "expected"),
+    [
+        ("azure-functions-scaffold", [(0, "")], "compiles"),
+        ("azure-functions-doctor", [(0, "doctor 0.21.3"), (1, "diagnostic")], "diagnosed"),
+        ("azure-functions-validation", [], "imported"),
+    ],
+)
+def test_probe_exercises_a_package_specific_path(
+    package: str,
+    outputs: list[tuple[int, str]],
+    expected: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = iter(outputs)
+
+    def fake(name: str, args: list[str]) -> tuple[int, str]:
+        if name == "afs":
+            target = Path(args[args.index("--destination") + 1]) / "probe-app"
+            target.mkdir()
+            (target / "function_app.py").write_text("x = 1\n")
+        return next(calls)
+
+    monkeypatch.setattr(rv, "run_cli", fake)
+    monkeypatch.setitem(__import__("sys").modules, "azure_functions_validation", rv)
+    assert expected in rv.probe(package, "0.21.3", tmp_path)
+
+
+def test_probe_fails_when_the_cli_does_not_report_the_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rv, "run_cli", lambda *_: (0, "doctor 9.9.9"))
+    with pytest.raises(rv.ContractError, match="did not report"):
+        rv.probe("azure-functions-doctor", "0.21.3", tmp_path)
+    monkeypatch.setattr(rv, "run_cli", lambda *_: (2, "usage"))
+    with pytest.raises(rv.ContractError, match="afs new failed"):
+        rv.probe("azure-functions-scaffold", "0.8.0", tmp_path)
+
+
+def test_report_for_a_candidate_carries_the_provenance() -> None:
+    env = _report_env("0.18.0", {"prepare": "success", "smoke": "success", "host": "success"})
+    env.update(
+        RV_MODE="candidate",
+        RV_CANDIDATE_ARTIFACT="dist",
+        RV_CANDIDATE_SOURCE_SHA=SHA,
+        RV_CANDIDATE_HASHES=json.dumps({WHEEL: "b" * 64}),
+    )
+    report = rv.build_report(env)
+    assert report["candidate"]["source_sha"] == SHA
+    assert report["candidate"]["file_hashes"] == {WHEEL: "b" * 64}
+
+
+def test_main_reports_contract_failures_with_a_nonzero_exit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    args = ["validate-inputs", "--package", PKG, "--version", "0.18.0", "--mode", "published"]
+    assert rv.main([*args, "--request-id", "request-0001"]) == 0
+    assert "mode=published" in out.read_text()
+    assert rv.main([*args, "--request-id", "x"]) == 1
+    assert "contract violated" in capsys.readouterr().err
+
+    (tmp_path / "art").mkdir()
+    directory, hashes = _artifact(tmp_path / "art")
+    ok = ["check-artifact", "--dir", str(directory), "--package", PKG, "--version", "0.18.0"]
+    assert rv.main([*ok, "--hashes", json.dumps(hashes)]) == 0
+    hashes[WHEEL] = "0" * 64
+    assert rv.main([*ok, "--hashes", json.dumps(hashes)]) == 1
+
+    env = _report_env("0.18.0", {"prepare": "success", "smoke": "failure", "host": "success"})
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    report = tmp_path / "report.json"
+    assert rv.main(["report", "--output", str(report)]) == 1
+    assert json.loads(report.read_text())["status"] == "failed"
+
+    outcomes = tmp_path / "o.json"
+    outcomes.write_text(json.dumps({"tests": [{"nodeid": "a", "outcome": "passed"}]}))
+    assert rv.main(["assert-executed", "--outcome-json", str(outcomes)]) == 0
+
+
+def test_get_only_returns_a_200_https_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Response:
+        def __init__(self, status: int) -> None:
+            self.status = status
+
+        def read(self) -> bytes:
+            return b"body"
+
+    class Connection:
+        status = 200
+
+        def __init__(self, host: str, port: int, timeout: int) -> None:
+            assert (host, port) == ("pypi.org", 443)
+
+        def request(self, method: str, path: str) -> None:
+            assert (method, path) == ("GET", "/pypi/x/1.0.0/json?a=b")
+
+        def getresponse(self) -> Response:
+            return Response(Connection.status)
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(http.client, "HTTPSConnection", Connection)
+    assert rv._get("https://pypi.org/pypi/x/1.0.0/json?a=b") == b"body"
+    Connection.status = 404
+    with pytest.raises(OSError, match="HTTP 404"):
+        rv._get("https://pypi.org/pypi/x/1.0.0/json?a=b")
