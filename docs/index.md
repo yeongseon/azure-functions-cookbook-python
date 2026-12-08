@@ -12,6 +12,12 @@ Python v2 programming model.
 
     Reading `main` or a released snapshot? See [Versions, snapshots, and verification](snapshots-and-verification.md).
 
+Start with [Getting Started](getting-started.md), choose a scenario in **Patterns**,
+then inspect [Toolkit composition and decorator order](foundations/toolkit-composition.md)
+when adding validation, logging and persistence together. Compatibility is
+evidence-specific: [declared, installed and host-tested](compatibility.md) do not
+mean deployed Azure verification.
+
 !!! question "I have a working Function. What should I add before production?"
     Start with the [Production upgrade path](foundations/production-upgrade-path.md): a short
     decision guide that separates the baseline from upgrades you only add when needed.
