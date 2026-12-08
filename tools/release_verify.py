@@ -18,18 +18,20 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Mapping, Sequence
+import contextlib
 import hashlib
+import http.client
 from importlib import metadata
+import io
 import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 import tempfile
 import time
 from typing import Any
-from urllib import error, request
+from urllib.parse import urlsplit
 
 PACKAGES = (
     "azure-functions-db",
@@ -185,8 +187,19 @@ def check_artifact(directory: Path, package: str, version: str, hashes: Mapping[
 
 
 def _get(url: str) -> bytes:
-    with request.urlopen(url, timeout=60) as response:  # noqa: S310 - fixed https hosts
-        return bytes(response.read())
+    """GET an https URL (no redirects, no other schemes)."""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        raise ContractError(f"refusing to fetch non-https URL {url!r}")
+    connection = http.client.HTTPSConnection(parts.hostname, parts.port or 443, timeout=60)
+    try:
+        connection.request("GET", parts.path + (f"?{parts.query}" if parts.query else ""))
+        response = connection.getresponse()
+        if response.status != 200:
+            raise OSError(f"HTTP {response.status} for {url}")
+        return response.read()
+    finally:
+        connection.close()
 
 
 def fetch_published(
@@ -215,7 +228,7 @@ def fetch_published(
                     f"downloaded wheel {actual} differs from PyPI digest {published}"
                 )
             return {name: f["digests"]["sha256"] for name, f in files.items()}
-        except (error.URLError, KeyError, json.JSONDecodeError, TimeoutError) as exc:
+        except (OSError, KeyError, json.JSONDecodeError) as exc:
             last = f"{type(exc).__name__}: {exc}"
             print(f"attempt {attempt}/{attempts} failed: {last}", file=sys.stderr)
             if attempt < attempts:
@@ -247,37 +260,48 @@ def check_installed(package: str, version: str, wheel_sha256: str) -> str:
     return dist.version
 
 
-def _run(cmd: Sequence[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False, **kwargs)
+def run_cli(name: str, args: Sequence[str]) -> tuple[int, str]:
+    """Run an installed console script in-process through its entry point; return (code, output)."""
+    found = metadata.entry_points(group="console_scripts", name=name)
+    if not found:
+        raise ContractError(f"console script {name!r} is not installed")
+    entry = next(iter(found)).load()
+    argv, sys.argv = sys.argv, [name, *args]
+    buffer = io.StringIO()
+    code = 0
+    try:
+        with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+            try:
+                entry()
+            except SystemExit as exc:
+                code = exc.code if isinstance(exc.code, int) else int(bool(exc.code))
+    finally:
+        sys.argv = argv
+    return code, buffer.getvalue()
 
 
 def probe(package: str, version: str, examples: Path) -> str:
     """Exercise a package-specific path through the installed distribution."""
-    scripts = Path(sys.executable).parent
     if package == "azure-functions-scaffold":
         with tempfile.TemporaryDirectory() as tmp:
-            done = _run([str(scripts / "afs"), "new", "probe-app", "--destination", tmp])
-            if done.returncode != 0:
-                raise ContractError(f"afs new failed: {done.stdout}{done.stderr}")
+            code, output = run_cli("afs", ["new", "probe-app", "--destination", tmp])
+            if code != 0:
+                raise ContractError(f"afs new failed ({code}): {output}")
             app = Path(tmp) / "probe-app" / "function_app.py"
             if not app.is_file():
                 raise ContractError("scaffold did not generate function_app.py")
             compile(app.read_text(encoding="utf-8"), str(app), "exec")
         return "scaffold generated a project whose function_app.py compiles"
     if package == "azure-functions-doctor":
-        cli = str(scripts / "azure-functions-doctor")
-        shown = _run([cli, "--version"])
-        if shown.returncode != 0 or version not in shown.stdout + shown.stderr:
-            raise ContractError(f"doctor --version did not report {version}: {shown.stdout}")
-        checked = _run(
-            [cli, "check", "--path", str(examples / "apis-and-ingress/hello_http_minimal")]
-        )
-        if checked.returncode not in (0, 1) or not (checked.stdout + checked.stderr).strip():
-            raise ContractError(f"doctor check produced no diagnostic: rc={checked.returncode}")
+        code, output = run_cli("azure-functions-doctor", ["--version"])
+        if code != 0 or version not in output:
+            raise ContractError(f"doctor --version did not report {version}: {output}")
+        target = examples / "apis-and-ingress/hello_http_minimal"
+        code, output = run_cli("azure-functions-doctor", ["doctor", "--path", str(target)])
+        if code not in (0, 1) or not output.strip():
+            raise ContractError(f"doctor produced no diagnostic: rc={code}")
         return "doctor reported its version and diagnosed an example project"
     module = __import__(package.replace("-", "_"))
-    if not hasattr(module, "__name__"):
-        raise ContractError("module import failed")
     return f"{module.__name__} imported from the installed wheel"
 
 
