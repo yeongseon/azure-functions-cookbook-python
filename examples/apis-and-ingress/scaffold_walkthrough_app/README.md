@@ -109,3 +109,12 @@ Once the function app is running, open the following URLs:
 - OpenAPI JSON: `http://localhost:7071/api/openapi.json`
 - OpenAPI YAML: `http://localhost:7071/api/openapi.yaml`
 
+## Regeneration boundary (cookbook note)
+
+This recipe is `afs api new scaffold_walkthrough_app` from `azure-functions-scaffold` 0.9.1 with a few
+documented local edits (Python 3.11 baseline, dependency floors, hardened webhook signature check); see
+[Scaffold Quick Start](https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/).
+`function_app.py` is verbatim 0.9.1 output. In that output the OpenAPI document is built from the global
+registry only, so against `azure-functions-openapi` 0.32.1 `/api/openapi.json` lists `GET /api/receive_webhook`
+instead of `POST /api/webhooks/inbound`. The route itself is unaffected. The fix is tracked in the scaffold
+repository (issues #537 and #539) and is unreleased; this recipe will be regenerated after it ships.
