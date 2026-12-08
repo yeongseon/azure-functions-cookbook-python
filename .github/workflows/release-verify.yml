@@ -234,7 +234,7 @@ jobs:
       - name: Upload the verified wheel for the lanes
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rv-wheel-${{ github.run_attempt }}-${{ inputs.mode }}-${{ inputs.package }}
+          name: rv-wheel-${{ env.RV_REQUEST_ID }}-${{ inputs.mode }}-${{ github.run_attempt }}
           path: wheel/
           if-no-files-found: error
           retention-days: 7
@@ -264,7 +264,7 @@ jobs:
       - name: Download the verified wheel
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rv-wheel-${{ github.run_attempt }}-${{ inputs.mode }}-${{ inputs.package }}
+          name: rv-wheel-${{ env.RV_REQUEST_ID }}-${{ inputs.mode }}-${{ github.run_attempt }}
           path: wheel
 
       - name: Re-verify the wheel hash
@@ -343,7 +343,7 @@ jobs:
       - name: Download the verified wheel
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: rv-wheel-${{ github.run_attempt }}-${{ inputs.mode }}-${{ inputs.package }}
+          name: rv-wheel-${{ env.RV_REQUEST_ID }}-${{ inputs.mode }}-${{ github.run_attempt }}
           path: wheel
 
       - name: Re-verify the wheel hash
@@ -433,7 +433,7 @@ jobs:
         id: name
         if: ${{ always() }}
         run: |
-          safe="$(printf '%s' "$RV_REQUEST_ID" | tr -c 'A-Za-z0-9._-\n' '_' | cut -c1-80)"
+          safe="$(printf '%s' "$RV_REQUEST_ID" | tr -c 'A-Za-z0-9._\n-' '_' | cut -c1-80)"
           echo "artifact=release-verification-${RV_MODE//[^a-z]/_}-${safe}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
       - name: Upload the report
