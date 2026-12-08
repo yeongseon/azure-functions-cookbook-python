@@ -10,7 +10,12 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import azure.functions as func
 from azure_functions_db import DbConfig, EngineProvider
 from azure_functions_logging import get_logger, setup_logging
-from azure_functions_openapi import get_openapi_json, openapi, scan_endpoint_metadata
+from azure_functions_openapi import (
+    OpenAPIRegistry,
+    get_openapi_json,
+    openapi,
+    scan_endpoint_metadata,
+)
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
 from sqlalchemy import func as sql_func
@@ -74,9 +79,12 @@ def SessionLocal() -> Session:  # noqa: N802 - kept as the session-factory name 
 
 @app.route(route="openapi.json", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
 def openapi_json(req: func.HttpRequest) -> func.HttpResponse:
-    scan_endpoint_metadata(app)
+    # A fresh registry per request scopes the document to this app. Relying on `app=` alone
+    # leaks other apps' routes from the default registry before azure-functions-openapi 0.31.
+    registry = OpenAPIRegistry()
+    scan_endpoint_metadata(app, registry=registry)
     return func.HttpResponse(
-        get_openapi_json(title="Full Stack CRUD API", version="1.0.0"),
+        get_openapi_json(title="Full Stack CRUD API", version="1.0.0", registry=registry),
         mimetype="application/json",
     )
 
