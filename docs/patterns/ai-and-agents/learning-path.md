@@ -18,13 +18,6 @@ flowchart TD
     --> S6["6. Durable Workflow<br><i>Durable Functions</i><br>Human approval & timeout"]
     --> S7["7. Production Hardening<br><i>APIM + Managed ID</i><br>Edge security & tracing"]
 
-    style S1 fill:#e1f5fe,stroke:#0288d1
-    style S2 fill:#e8eaf6,stroke:#3f51b5
-    style S3 fill:#ede7f6,stroke:#673ab7
-    style S4 fill:#f3e5f5,stroke:#8e24aa
-    style S5 fill:#e0f2f1,stroke:#00897b
-    style S6 fill:#fbe9e7,stroke:#d84315
-    style S7 fill:#eceff1,stroke:#455a64
 ```
 
 ---
