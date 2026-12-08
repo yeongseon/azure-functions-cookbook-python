@@ -280,6 +280,11 @@ jobs:
           pip install hatch
           hatch env create default
 
+      - name: Install the validated wheel's dependencies into the Hatch environment
+        env:
+          WHEEL: ${{ needs.prepare.outputs.wheel }}
+        run: hatch run python -m pip install "wheel/$WHEEL"
+
       - name: Install exactly the validated wheel into the Hatch environment
         env:
           WHEEL: ${{ needs.prepare.outputs.wheel }}
@@ -358,6 +363,11 @@ jobs:
         run: |
           pip install hatch
           hatch env create default
+
+      - name: Install the validated wheel's dependencies into the Hatch environment
+        env:
+          WHEEL: ${{ needs.prepare.outputs.wheel }}
+        run: hatch run python -m pip install "wheel/$WHEEL"
 
       - name: Install exactly the validated wheel into the Hatch environment
         env:
