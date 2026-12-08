@@ -163,9 +163,9 @@ jobs:
       - name: Validate inputs
         id: inputs
         env:
-          # A run whose workflow repository is the checked-out cookbook was started directly;
-          # a run started by another repository's workflow is a call from that package.
-          STANDALONE: ${{ job.workflow_repository == github.repository && 'true' || '' }}
+          # A manual dispatch of this repository's own workflow is standalone; anything else is a
+          # call from a package's release workflow (the cookbook is never a candidate producer).
+          STANDALONE: ${{ github.event_name == 'workflow_dispatch' && job.workflow_repository == github.repository && 'true' || '' }}
         run: |
           args=(--package "$RV_PACKAGE" --version "$RV_VERSION" --mode "$RV_MODE"
             --request-id "$RV_REQUEST_ID" --candidate-artifact "$RV_CANDIDATE_ARTIFACT"
