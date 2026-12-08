@@ -420,7 +420,7 @@ What it checks, in order, failing closed:
    `candidate_source_sha`; the downloaded artifact contains exactly the files in `candidate_hashes`
    with matching SHA256 values and exactly one wheel. Published: PyPI serves exactly that version, and the
    downloaded wheel matches PyPI's digest (bounded retries for index propagation).
-3. Both lanes re-verify the wheel hash, then install **only that wheel** with
+3. Both lanes re-verify the wheel hash, install the wheel's dependencies, then install **only that wheel** with
    `--force-reinstall --no-deps` inside the Hatch environment that runs the tests, and confirm the
    installed version and the wheel hash recorded by pip.
 4. The offline smoke lane (`tests/e2e/test_smoke_examples.py` plus a package-specific probe: project
