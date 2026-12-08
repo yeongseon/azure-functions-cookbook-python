@@ -49,7 +49,16 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
-The sample uses SQLite by default and auto-creates the `items` table on startup.
+The sample uses SQLite by default. Importing `function_app.py` never touches the database, so function
+indexing does not depend on it. For the default SQLite URL the `items` table is created on the first
+request. Initialise it up front with the explicit step (it reads `DB_URL`):
+
+```bash
+python function_app.py
+```
+
+For any non-SQLite `DB_URL`, nothing is created implicitly: run `python function_app.py` as a deployment
+step (or manage the schema with your own migrations) before the app serves traffic.
 
 ## Example Requests
 

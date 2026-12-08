@@ -95,8 +95,7 @@ The example keeps the app compact while still showing the toolkit integration po
 @app.route(route="items", methods=["GET"])
 @openapi(summary="List items with pagination", responses={200: ItemListResponse}, tags=["items"])
 @validate_http(query=PaginationQuery, response_model=ItemListResponse)
-def list_items(req: func.HttpRequest, query: PaginationQuery) -> func.HttpResponse:
-    ...
+def list_items(req: func.HttpRequest, query: PaginationQuery) -> func.HttpResponse: ...
 ```
 
 Key implementation details:
@@ -164,7 +163,10 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
-The sample auto-creates the `items` table on startup for the default SQLite configuration.
+Importing `function_app.py` never touches the database, so function indexing does not depend on it. For
+the default SQLite configuration the `items` table is created on the first request. Run the explicit step
+`python function_app.py` (reads `DB_URL`) to initialise the schema up front. For any non-SQLite `DB_URL`
+nothing is created implicitly: run that step as a deployment task, or use your own migrations.
 
 ## Expected Output
 ```text
