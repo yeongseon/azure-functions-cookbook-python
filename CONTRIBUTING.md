@@ -432,7 +432,7 @@ What it checks, in order, failing closed:
 The `report` job always runs. `status` is `verified` only when every job succeeded; otherwise it is
 `failed`, `cancelled` or `skipped`, and the job itself fails, so a caller can never read an unverified package
 as a success. Outputs: `status`, `requested_version`, `installed_version`, `artifact`, `evidence`,
-`candidate_sha256`. The `release-verification-<mode>-<request id>-<attempt>` artifact holds
+`candidate_sha256`. The `release-verification-<package>-<version>-<mode>-<request id>-<attempt>` artifact holds
 `release-verification.json` (package, request ID, both versions, status, job results, candidate artifact,
 source SHA, file hashes, wheel and SHA256, run ID/attempt, caller repository and the cookbook revision that ran).
 
