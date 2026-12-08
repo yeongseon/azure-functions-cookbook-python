@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import azure.functions as func
+import pytest
+
+from tests._isolation import load_example_module
+
+EXAMPLE = "apis-and-ingress/full_stack_crud_api"
+
+
+def _handlers(module: Any) -> dict[str, Any]:
+    return {f.get_function_name(): f.get_user_function() for f in module.app.get_functions()}
+
+
+def _request(method: str, url: str, *, body: dict[str, Any] | None = None, **params: str) -> Any:
+    return func.HttpRequest(
+        method=method,
+        url=url,
+        body=json.dumps(body).encode() if body is not None else b"",
+        headers={"Content-Type": "application/json"},
+        route_params=params,
+    )
+
+
+def test_module_import_registers_functions_without_reachable_database(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Given: DB_URL points into a directory that does not exist, so no connection can succeed
+    missing = tmp_path / "no-such-dir" / "items.db"
+    monkeypatch.setenv("DB_URL", f"sqlite:///{missing}")
+
+    # When: the module is imported
+    module = load_example_module(EXAMPLE)
+
+    # Then: every function is indexed and no database file or directory was touched
+    assert {"openapi_json", "list_items", "get_item", "create_item"} <= set(_handlers(module))
+    assert not missing.parent.exists()
+
+
+def test_request_without_reachable_database_fails_at_use_not_import(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Given: an unreachable database and an already imported module
+    monkeypatch.setenv("DB_URL", f"sqlite:///{tmp_path / 'no-such-dir' / 'items.db'}")
+    module = load_example_module(EXAMPLE)
+
+    # When / Then: the first query fails, because storage is only touched on use
+    with pytest.raises(Exception, match="unable to open database file"):
+        module.SessionLocal().close()
+
+
+def test_explicit_init_then_crud_round_trip(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Given: a temporary database initialised through the explicit schema step
+    monkeypatch.setenv("DB_URL", f"sqlite:///{tmp_path / 'items.db'}")
+    module = load_example_module(EXAMPLE)
+    module.init_schema()
+    handlers = _handlers(module)
+    payload = {"name": "Widget", "description": "Starter", "price": 9.99}
+
+    # When: an item is created and listed
+    created = handlers["create_item"](_request("POST", "http://x/api/items", body=payload))
+    listed = handlers["list_items"](_request("GET", "http://x/api/items"))
+
+    # Then: the item round-trips through the database
+    assert created.status_code == 201
+    assert json.loads(listed.get_body())["total"] == 1
+
+
+def test_sqlite_quickstart_creates_schema_on_first_use(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Given: a fresh SQLite file and no explicit init call
+    monkeypatch.setenv("DB_URL", f"sqlite:///{tmp_path / 'fresh.db'}")
+    handlers = _handlers(load_example_module(EXAMPLE))
+
+    # When: the first request lists items
+    listed = handlers["list_items"](_request("GET", "http://x/api/items"))
+
+    # Then: the table was created on demand and the collection is empty
+    assert listed.status_code == 200
+    assert json.loads(listed.get_body())["total"] == 0
+
+
+def test_non_sqlite_database_is_never_created_implicitly(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Given: a non-SQLite URL (no driver is needed because nothing connects)
+    monkeypatch.setenv("DB_URL", "postgresql+psycopg://u:p@127.0.0.1:1/db")
+    module = load_example_module(EXAMPLE)
+
+    # When / Then: first-use schema creation is a no-op, so the deployment owns schema setup
+    module._ensure_schema()
+    assert module._schema_ready == set()
