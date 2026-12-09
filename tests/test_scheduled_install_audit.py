@@ -163,6 +163,26 @@ def test_check_flags_the_wrong_source_and_missing_packages(
     assert "a==1.0 installed from git" in capsys.readouterr().out
 
 
+def test_check_records_the_resolved_commit_of_a_source_install(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    git = json.dumps({"vcs_info": {"vcs": "git", "commit_id": sha}})
+    monkeypatch.setattr(metadata, "distribution", lambda _name: _fake_distribution(git))
+    monkeypatch.setattr(metadata, "version", lambda _name: "2.0")
+
+    assert source.check("main", ["a"]) == []
+    assert f"a==2.0 installed from git @ {sha}" in capsys.readouterr().out
+
+
+def test_installed_commit_is_none_without_a_vcs_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+    for direct_url in (None, json.dumps({"dir_info": {}}), json.dumps({"vcs_info": {}})):
+        monkeypatch.setattr(
+            metadata, "distribution", lambda _n, u=direct_url: _fake_distribution(u)
+        )
+        assert source.installed_commit("a") is None
+
+
 def test_main_reports_usage_and_exit_codes(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
