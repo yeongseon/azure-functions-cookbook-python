@@ -20,6 +20,7 @@ def test_toolkit_matrix_listens_for_releases_and_runs_convergence() -> None:
     )
     assert "tests/test_openapi_endpoint_convergence.py" in convergence["run"]
     assert "tests/test_db_input_output_openapi.py" in convergence["run"]
+    assert "tests/test_endpoint_metadata_variants.py" in convergence["run"]
 
 
 def test_e2e_job_fails_instead_of_skipping() -> None:
