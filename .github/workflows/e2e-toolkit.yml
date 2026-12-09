@@ -131,6 +131,7 @@ jobs:
           python -m pytest -v --no-cov
           tests/test_openapi_endpoint_convergence.py
           tests/test_db_input_output_openapi.py
+          tests/test_endpoint_metadata_variants.py
 
       - name: Run smoke tier (toolkit warnings are failures)
         run: >-
