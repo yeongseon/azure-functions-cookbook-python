@@ -15,10 +15,7 @@ import pytest
 import yaml
 
 from azure_functions_python_cookbook.recipes import (
-    DIFFICULTY_LEVELS,
     RECIPES,
-    REQUIRED_FIELDS,
-    VERIFICATION_LEVELS,
     Recipe,
     RecipeMetadataError,
     check_recipes,
@@ -40,25 +37,6 @@ def test_every_example_has_a_recipe() -> None:
 def test_recipes_discovered() -> None:
     assert RECIPES, "No recipe.yaml files discovered"
     assert len(RECIPES) == len(load_index())
-
-
-def test_slugs_are_unique() -> None:
-    slugs = [r.slug for r in RECIPES]
-    dupes = sorted({s for s in slugs if slugs.count(s) > 1})
-    assert not dupes, f"duplicate recipe slugs: {dupes}"
-
-
-@pytest.mark.parametrize("recipe", RECIPES, ids=lambda r: r.example_path)
-def test_recipe_fields_present(recipe: Recipe) -> None:
-    for field in REQUIRED_FIELDS:
-        assert getattr(recipe, field), f"{recipe.example_path}: empty `{field}`"
-
-
-@pytest.mark.parametrize("recipe", RECIPES, ids=lambda r: r.example_path)
-def test_recipe_verification_level_is_known(recipe: Recipe) -> None:
-    assert recipe.verification in VERIFICATION_LEVELS, (
-        f"{recipe.example_path}: unknown verification level `{recipe.verification}`"
-    )
 
 
 @pytest.mark.parametrize("recipe", RECIPES, ids=lambda r: r.example_path)
@@ -101,17 +79,6 @@ def test_recipe_docs_url_maps_to_source_page(recipe: Recipe) -> None:
     )
 
 
-_VALID_DIFFICULTY = DIFFICULTY_LEVELS
-
-
-@pytest.mark.parametrize("recipe", RECIPES, ids=lambda r: r.example_path)
-def test_recipe_difficulty_is_valid_or_absent(recipe: Recipe) -> None:
-    assert recipe.difficulty is None or recipe.difficulty in _VALID_DIFFICULTY, (
-        f"{recipe.example_path}: difficulty `{recipe.difficulty}` "
-        f"must be one of {sorted(_VALID_DIFFICULTY)} or omitted"
-    )
-
-
 @pytest.fixture(scope="module")
 def automated_levels() -> dict[str, str]:
     """Per recipe path: `func-host` if it is in ci-test.yml's host-smoke matrix, else `unit` if
@@ -146,6 +113,12 @@ def test_verification_level_matches_required_automation(
 
 
 def test_shipped_recipes_pass_the_metadata_check() -> None:
+    """Required fields, known verification level, valid difficulty and unique slugs.
+
+    One call replaces four per-recipe/per-suite guards that exercised the same
+    ``check_recipes`` rules (#559); ``test_check_recipes_names_the_file_for_each_problem`` proves
+    the rules fire.
+    """
     assert check_recipes(RECIPES) == []
 
 
