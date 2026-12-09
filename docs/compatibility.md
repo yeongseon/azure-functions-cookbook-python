@@ -47,7 +47,7 @@ Runs: Test and Coverage run 48058736247 at commit `90c8359`.
 
 ## Reproducible tested set
 
-`constraints-tested.txt` pins the published releases of the tracked packages that the `Test (Py 3.11, latest deps)` job installed and passed the library suite on (Python 3.11, 2026-12-08). It is generated from the evidence above, so it only ever names a combination CI actually ran.
+`constraints-tested.txt` pins the published releases of the tracked packages that the `Test (Py 3.11, latest deps)` job installed and passed the library suite on (Python 3.11, 2026-12-08). These pins come from one recorded CI run; they cover only direct toolkit and runtime packages (transitive dependencies are not pinned). Only Python 3.11 was exercised. A clean-app install using these pins installs a subset of packages (see the consumption recipe below).
 
 | Pin file | Meaning | Tier |
 |---|---|---|

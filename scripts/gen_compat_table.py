@@ -258,8 +258,10 @@ def render(inv: dict[str, Any], evidence: dict[str, Any]) -> str:
         "",
         "`constraints-tested.txt` pins the published releases of the tracked packages that the "
         f"`{TESTED_JOB}` job installed and passed the library suite on "
-        f"(Python {tested['python']}, {tested['date']}). It is generated from the evidence above, "
-        "so it only ever names a combination CI actually ran.",
+        f"(Python {tested['python']}, {tested['date']}). These pins come from one recorded CI run; "
+        "they cover only direct toolkit and runtime packages (transitive dependencies are "
+        "not pinned). Only Python 3.11 was exercised. A clean-app install using these pins "
+        "installs a subset of packages (see the consumption recipe below).",
         "",
         "| Pin file | Meaning | Tier |",
         "|---|---|---|",
