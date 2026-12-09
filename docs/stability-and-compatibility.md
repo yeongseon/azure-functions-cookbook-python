@@ -58,6 +58,19 @@ other uses of the package.
   deterministic echo so it runs without model credentials. It shows registration, not execution.
 - **Thread IDs are not authentication.** They separate checkpoints, not users.
 
+## Constraints file versus a meta-package
+
+Consumers who want one tested set can use `constraints-tested.txt` (see [Compatibility evidence](compatibility.md#reproducible-tested-set)). This is a pip constraints file, not a new distribution. A proposed optional meta-package (for example extras for API, AI and DB setups) was compared against it:
+
+| | Constraints file (adopted) | Meta-package with extras (not introduced) |
+|---|---|---|
+| Ownership | This repository; generated from CI evidence, so it cannot name a set CI did not run | Needs a new PyPI project, publishing credentials and a release owner |
+| Dependency conflicts | Constrains only; never forces an install, so a consumer's own pins win or fail loudly under `pip check` | Pins become hard requirements of the installed distribution and can conflict with an app's own dependencies |
+| Update cadence | Re-recorded from a green CI run on the current manifests | Needs a release per toolkit release, and lags the siblings that release independently |
+| Scope | Direct packages the cookbook installs, tier `installed` | Would have to promise a support surface the cookbook explicitly does not make |
+
+Revisit a meta-package only if the sibling libraries adopt a shared release train and someone owns its releases.
+
 ## Breaking changes and deprecations
 
 The process is sized for one maintainer and uses what already exists: Conventional Commit

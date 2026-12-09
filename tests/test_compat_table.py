@@ -10,6 +10,7 @@ import sys
 from typing import Any
 
 from packaging.specifiers import SpecifierSet
+from packaging.version import Version
 import pytest
 import yaml
 
@@ -173,3 +174,36 @@ def test_record_refuses_failed_jobs_and_manifest_drift(monkeypatch: pytest.Monke
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: _Drift())
     with pytest.raises(SystemExit, match="manifests changed"):
         gen.record(["7"])
+
+
+def test_committed_tested_constraints_match_the_evidence() -> None:
+    assert (ROOT / "constraints-tested.txt").read_text(encoding="utf-8") == (
+        gen.render_constraints(_evidence())
+    )
+
+
+def test_tested_constraints_are_exact_pins_from_the_recorded_job() -> None:
+    evidence = _evidence()
+    _, job = gen._tested_job(evidence)
+    pins = [
+        line
+        for line in gen.render_constraints(evidence).splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert pins == [f"{n}=={job['installed'][n]}" for n in gen.TRACKED if n in job["installed"]]
+    assert job["python"] == "3.11" and "latest" in job["name"]
+    assert f"Python: {job['python']}" in gen.render_constraints(evidence)
+
+
+def test_tested_constraints_require_a_recorded_job() -> None:
+    with pytest.raises(SystemExit, match="no recorded"):
+        gen.render_constraints({"runs": []})
+
+
+def test_tested_constraints_do_not_lower_the_declared_floors() -> None:
+    inv = gen.inventory()
+    _, job = gen._tested_job(_evidence())
+    for name, version in job["installed"].items():
+        floor = inv["min_pins"].get(name)
+        if floor:
+            assert Version(version) >= Version(floor), name

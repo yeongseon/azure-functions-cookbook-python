@@ -45,6 +45,29 @@ Python: `>=3.11,<3.15` (`requires-python` in `pyproject.toml`).
 
 Runs: Test and Coverage run 48058736247 at commit `90c8359`.
 
+## Reproducible tested set
+
+`constraints-tested.txt` pins the published releases of the tracked packages that the `Test (Py 3.11, latest deps)` job installed and passed the library suite on (Python 3.11, 2026-12-08). It is generated from the evidence above, so it only ever names a combination CI actually ran.
+
+| Pin file | Meaning | Tier |
+|---|---|---|
+| `constraints-min.txt` | lowest declared floors | `installed` |
+| `constraints-tested.txt` | latest published releases CI resolved | `installed` |
+
+Source of a set: `published` means wheels from PyPI (both files). `candidate` (pre-release or TestPyPI wheels) and `source` (sibling `main` branches, the `main` axis of `E2E Toolkit Matrix`) are never written to these files.
+
+Consume it from a clean app (the pins cover direct packages only):
+
+```bash
+python3.11 -m venv .venv && . .venv/bin/activate
+curl -fsSLO https://raw.githubusercontent.com/yeongseon/azure-functions-cookbook-python/main/constraints-tested.txt
+pip install -c constraints-tested.txt \
+  azure-functions azure-functions-openapi azure-functions-validation azure-functions-logging
+pip check
+```
+
+`azure-functions-scaffold` is a project generator no test imports, so it is not pinned here.
+
 ## Not covered
 
 - No CI job deploys to Azure, so nothing here is Azure-verified.
