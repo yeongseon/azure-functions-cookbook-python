@@ -13,6 +13,27 @@ Read this in: [Korean](README.ko.md) | [日本語](README.ja.md) | [简体中文
 
 Practical recipes for building real-world Azure Functions with Python.
 
+## Start with one recipe
+
+Run [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/#run-locally)
+first: a single greeting endpoint using the official `azure-functions` SDK, with
+no optional toolkit packages or Azure account. Its local setup uses Python,
+Azure Functions Core Tools v4 and Azurite; the recipe README contains the install
+and start commands.
+
+With the host running, request `http://localhost:7071/api/hello?name=Ada` in your
+browser or with curl:
+
+```bash
+curl "http://localhost:7071/api/hello?name=Ada"
+```
+
+Expected response: HTTP `200` with the body `Hello, Ada!`. Read the
+[pattern explanation](docs/patterns/apis-and-ingress/hello-http-minimal.md) for
+the implementation and limits, then choose another existing recipe in the
+[generated recipe index](#recipes). This is a local Functions-host check, not
+evidence of deployment or authentication in Azure.
+
 > **Supported Python: 3.11, 3.12, 3.13, and 3.14.** The authoritative range is `requires-python` in [`pyproject.toml`](pyproject.toml). All four minors are generally available on the Azure Functions Python runtime, so pick the newest one your dependencies allow. See [Azure Functions supported languages](https://learn.microsoft.com/azure/azure-functions/supported-languages) for runtime end-of-support dates.
 
 > **Stability and verification.** The Cookbook is released as `0.x` snapshots and the toolkit packages it uses are `<1`, so recipe routes and settings carry no SemVer promise. "Verified" means only what a recipe's `verification` level in `recipe.yaml` says (`docs`, `unit` or `func-host`); no recipe is verified in a deployed Azure environment. See [Stability and compatibility](docs/stability-and-compatibility.md).
