@@ -26,13 +26,6 @@ theme:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
-  - Toolkit usage by recipe: toolkit-usage.md
-  - Versions and verification: snapshots-and-verification.md
-  - Compatibility evidence: compatibility.md
-  - Stability and compatibility: stability-and-compatibility.md
-  - Early snapshot tags: early-snapshot-tags.md
-  - Paid AI security: paid-ai-security.md
-  - Anonymous endpoint classification: anonymous-endpoints.md
   - Foundations:
       - Overview: foundations/index.md
       - Toolkit composition and decorator order: foundations/toolkit-composition.md
@@ -177,7 +170,16 @@ nav:
       - Deployment Patterns: guides/deployment-patterns.md
       - IaC Snippets: guides/iac-snippets.md
       - Testing Patterns: guides/testing-patterns.md
+      - Toolkit usage by recipe: toolkit-usage.md
       - Troubleshooting: troubleshooting.md
+  - Security:
+      - Anonymous endpoint classification: anonymous-endpoints.md
+      - Paid AI security: paid-ai-security.md
+  - Compatibility and evidence:
+      - Stability and compatibility: stability-and-compatibility.md
+      - Compatibility evidence: compatibility.md
+      - Versions and verification: snapshots-and-verification.md
+      - Early snapshot tags: early-snapshot-tags.md
   - Contributing:
       - Development: development.md
       - Testing: testing.md
