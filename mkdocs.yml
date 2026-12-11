@@ -30,6 +30,7 @@ nav:
       - Overview: foundations/index.md
       - Toolkit composition and decorator order: foundations/toolkit-composition.md
       - Execution Model: foundations/execution-model.md
+      - Azure-Native Execution: foundations/azure-native-execution.md
       - Triggers & Bindings: foundations/triggers-bindings-overview.md
       - Pattern Chooser: foundations/pattern-chooser.md
       - Production Upgrade Path: foundations/production-upgrade-path.md
@@ -190,6 +191,7 @@ nav:
       - Guidelines: contributing.md
   - FAQ: faq.md
   - Changelog: changelog.md
+  - Roadmap: roadmap.md
 
 markdown_extensions:
   - admonition

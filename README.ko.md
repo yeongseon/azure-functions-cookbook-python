@@ -57,6 +57,22 @@ Python으로 실제 프로덕션 수준의 Azure Functions를 구축하기 위�
 - **LangGraph 에이전트가 Functions의 한계를 넘을 때.** LangGraph 레시피는 짧은 요청/응답 그래프를 실행하며 스트리밍을 보여 주는 레시피는 없습니다. 또한 [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/)의 영속 Blob 메모리는 도구 효과의 정확히 한 번 실행을 보장하지 않습니다. 위의 HTTP 제한보다 긴 실행, 스트리밍, 인스턴스 간 내구성 있는 실행이 필요하다면 [LangSmith Deployment](https://docs.langchain.com/langsmith/deployments)(내구성 있는 실행, 실시간 스트리밍, 수평 확장을 내세움)를 살펴보거나 [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)에서 에이전트를 호스팅하세요.
 - **일반 Functions 레시피로 충분할 때.** 많은 레시피가 `azure-functions`만 사용합니다([레시피별 툴킷 사용 현황](docs/toolkit-usage.md) 참조). 트리거나 바인딩 패턴만 필요하다면 그런 레시피에서 시작하고, 실제로 필요한 경우에만 선택적 툴킷 패키지를 추가하세요.
 
+## Azure-Native & Functions-First
+
+이 쿡북은 **Functions-First, Azure-Native 실행 모델**을 따릅니다. 단순히 Functions를 HTTP 웹 프레임워크처럼 다루기보다는 워크로드 특성에 가장 적합한 트리거와 바인딩을 선택하세요.
+
+| 워크로드 | 권장 실행 모델 | 연동 Azure 서비스 | 시작 레시피 |
+| --- | --- | --- | --- |
+| **인터랙티브 API** | HTTP 트리거 | 직접 HTTP 엔드포인트 (API Management 선택 사항) | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
+| **백그라운드 작업** | Service Bus / Queue 트리거 | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
+| **FIFO 순서 보장** | Service Bus Sessions 트리거 | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
+| **파일 업로드 처리** | Event Grid Blob 트리거 | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
+| **데이터 변경 스트림** | Cosmos DB 트리거 | Cosmos DB Change Feed | [Change Feed Processor](examples/data-and-pipelines/change_feed_processor/) |
+| **워크플로 / 승인** | Durable Functions 오케스트레이션 | Durable Task Hub | [Durable Hello Sequence](examples/orchestration-and-workflows/durable_hello_sequence/) |
+| **AI 에이전트 & RAG** | HTTP + LangGraph 어댑터 | Azure OpenAI + AI Search | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+
+전체 결정 매트릭스, 바인딩 vs SDK 분석, 5가지 학습 경로(AI/에이전트, 이벤트 기반, 데이터/파일 처리, 비동기 작업, 프로덕션 하드닝)는 [Azure-Native Execution Guide](docs/foundations/azure-native-execution.md) 및 [Pattern Chooser](docs/foundations/pattern-chooser.md)를 참고하세요.
+
 ## Quick Index
 
 카테고리로 이동: [APIs and Ingress](#apis-and-ingress) · [Scheduled and Background](#scheduled-and-background) · [Blob and File Triggers](#blob-and-file-triggers) · [Async APIs and Jobs](#async-apis-and-jobs) · [Messaging and Pub/Sub](#messaging-and-pubsub) · [Streams and Telemetry](#streams-and-telemetry) · [Data and Pipelines](#data-and-pipelines) · [Orchestration and Workflows](#orchestration-and-workflows) · [Reliability](#reliability) · [Security and Tenancy](#security-and-tenancy) · [Runtime and Ops](#runtime-and-ops) · [Realtime](#realtime) · [AI and Agents](#ai-and-agents) · [Guides](#guides)
