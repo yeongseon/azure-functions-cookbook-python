@@ -236,6 +236,23 @@ Examples are part of the supported API experience and should stay verified.
 - Add or update smoke tests whenever an example changes.
 - Prefer lightweight smoke coverage over infrastructure-heavy end-to-end tests.
 
+## Adding Tests
+
+Each new test covers a distinct public contract, regression, or failure mode.
+Before adding one:
+
+- Reuse an existing fixture or parameterization instead of a near-copy, and do
+  not multiply per-recipe cases for a rule that one check over all recipes
+  already enforces (for example `check_recipes`).
+- Do not assert incidental implementation details, and do not add exhaustive
+  redundant combinations.
+- If a change grows the suite materially, say so in the PR with the measured
+  cost (collected count and wall time before and after) and the risk it covers.
+
+Reviewers check this in ordinary review. There is no count cap and no extra CI
+job. Removing a test is fine when a retained test fails for the same mutation;
+name that test in the PR.
+
 ## Comments and Docstrings in Recipes
 
 Recipes under `examples/` are copied and run on their own, so comments should
