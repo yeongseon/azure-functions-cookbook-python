@@ -2,6 +2,12 @@
 
 This cookbook is a collection of runnable examples and documentation, not a library. It is **not published to PyPI**; you do not `pip install` the cookbook. You read it, or clone it, and copy or adapt recipes.
 
+> **Snapshot releases are being retired (#550).** `main` is becoming the recipe baseline: use `main` for current
+> recipes, and the `release-verify.yml` workflow (see [Release process](release_process.md)) to
+> check a toolkit package against the cookbook. Existing tags and GitHub Releases are preserved and stay valid for
+> reproducing past recipe states; the snapshot workflows and Release PRs keep running until the cutover that
+> retires them is recorded in #550.
+
 ## Am I reading `main` or a release?
 
 - **`main`** is moving development content. It can contain recipes, fixes and docs that no release includes yet.
