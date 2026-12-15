@@ -98,7 +98,7 @@ curl --fail-with-body -sS \
   -d '{
     "input": {"messages": [{"role": "human", "content": "What is planned for Project Atlas?"}]},
     "config": {"configurable": {"thread_id": "atlas-demo"}}
-  }' | jq '{messages: [.output.messages[] | {type, content}]}'
+  }' | jq '{messages: [.output.messages[] | {type, content: .data.content}]}'
 ```
 
 Normalized deterministic output (transport IDs and metadata are intentionally removed):
@@ -113,6 +113,12 @@ Normalized deterministic output (transport IDs and metadata are intentionally re
   ]
 }
 ```
+
+Adapter 0.17 wraps each message as `{"type": ..., "data": {"content": ...}}`, so the filters above
+read `.data.content`. It also rejects a client-supplied `config.recursion_limit` with HTTP 400
+(`Only config.configurable is client configurable`); keep step limits in the graph. In Blob mode
+the lock blobs are stored under a `thread-locks/storage-<hash>/` prefix instead of
+`thread-locks/personal_agent/`.
 
 ## Stage 2: connect a real model
 
@@ -168,7 +174,7 @@ curl --fail-with-body -sS \
   -d '{
     "input": {"messages": [{"role": "human", "content": "Check it again."}]},
     "config": {"configurable": {"thread_id": "atlas-demo"}}
-  }' | jq -r '.output.messages | map(select(.type == "ai")) | last.content'
+  }' | jq -r '.output.messages | map(select(.type == "ai")) | last | .data.content'
 ```
 
 The fake output ends with `human_turns=2`. A separate thread stays isolated:
@@ -180,7 +186,7 @@ curl --fail-with-body -sS \
   -d '{
     "input": {"messages": [{"role": "human", "content": "Check Project Atlas."}]},
     "config": {"configurable": {"thread_id": "separate-demo"}}
-  }' | jq -r '.output.messages | map(select(.type == "ai")) | last.content'
+  }' | jq -r '.output.messages | map(select(.type == "ai")) | last | .data.content'
 ```
 
 That output ends with `human_turns=1`. This proves checkpoint separation, **not**
