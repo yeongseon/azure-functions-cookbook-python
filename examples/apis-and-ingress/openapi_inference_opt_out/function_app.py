@@ -32,6 +32,11 @@ def serialize(
             mimetype="application/json",
         )
 
+    # ``@wraps`` would leave the handler's ``-> GreetingResponse`` visible on the registered
+    # function, and the worker rejects any HTTP return annotation other than ``HttpResponse``.
+    # ``@openapi`` has already read the handler annotation, so the wrapper can drop it.
+    del wrapper.__wrapped__
+    wrapper.__annotations__ = {"req": func.HttpRequest, "return": func.HttpResponse}
     return wrapper
 
 
