@@ -29,20 +29,6 @@ resource plan 'Microsoft.Web/serverfarms@2023-01-01' = {
   }
 }
 
-resource redis 'Microsoft.Cache/redis@2023-08-01' = {
-  name: '${baseName}-redis'
-  location: location
-  properties: {
-    enableNonSslPort: false
-    minimumTlsVersion: '1.2'
-  }
-  sku: {
-    name: 'Basic'
-    family: 'C'
-    capacity: 0
-  }
-}
-
 resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
   name: functionAppName
   location: location
@@ -60,7 +46,6 @@ resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
         { name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', value: '1' }
         { name: 'RATE_LIMIT_CAPACITY', value: '5' }
         { name: 'RATE_LIMIT_REFILL_PER_SECOND', value: '1' }
-        { name: 'REDIS_URL', value: 'rediss://:${listKeys(redis.id, redis.apiVersion).primaryKey}@${redis.properties.hostName}:6380' }
       ]
     }
   }
