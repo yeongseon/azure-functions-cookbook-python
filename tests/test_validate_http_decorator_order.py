@@ -127,6 +127,68 @@ def _find_db_above_validate(tree: ast.AST) -> list[str]:
     return bad
 
 
+_BUILDER_SAFE_WRAPPERS = frozenset({"openapi", "validate_http"})
+
+
+def _find_wrappers_above_binding(tree: ast.AST) -> list[str]:
+    """Return handler names where a wrapper decorator sits ABOVE a binding decorator.
+
+    ``@with_context`` and ``@db.*`` return a plain wrapper function. A binding decorator
+    below one of them is applied to that wrapper's result, so the SDK ``FunctionBuilder``
+    carrying the inner binding is discarded and the worker reports
+    ``Function <name> does not have a trigger`` (#616, #603, #619). ``@openapi`` is allowed
+    above bindings: it registers metadata and returns the ``FunctionBuilder`` unchanged.
+    ``@validate_http`` above a binding is covered by ``_find_dead_handlers``.
+    """
+    bad: list[str] = []
+    db_receivers = frozenset(_db_binding_receivers(tree))
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        decorators = node.decorator_list
+        kinds = [_is_binding_decorator(dec, db_receivers) for dec in decorators]
+        for i, dec in enumerate(decorators):
+            if kinds[i] or _decorator_leaf_name(dec) in _BUILDER_SAFE_WRAPPERS:
+                continue
+            if any(kinds[i + 1 :]):
+                bad.append(node.name)
+                break
+    return bad
+
+
+def test_no_example_places_a_wrapper_above_a_binding_decorator() -> None:
+    offenders: list[str] = []
+    for py_file in recipe_files(EXAMPLES_DIR, "*.py"):
+        try:
+            tree = ast.parse(py_file.read_text(encoding="utf-8"))
+        except SyntaxError:
+            continue
+        for handler in _find_wrappers_above_binding(tree):
+            rel = py_file.relative_to(EXAMPLES_DIR).as_posix()
+            offenders.append(f"{rel}:{handler}")
+    assert not offenders, (
+        "A wrapper decorator (@with_context, @db.*) is placed ABOVE a binding decorator, so "
+        "the function loses its trigger under the Functions worker (#616) in:\n  "
+        + "\n  ".join(offenders)
+        + "\nPut every binding decorator (@app.route, @app.durable_client_input, "
+        "@app.queue_output, ...) above @with_context and the handler."
+    )
+
+
+def test_wrapper_above_binding_is_flagged_and_binding_first_is_accepted() -> None:
+    flagged = ast.parse(
+        "@app.route(route='x')\n@with_context\n@openapi(summary='s')\n"
+        "@app.queue_output(arg_name='q', queue_name='n', connection='c')\ndef h(req, q): ...\n"
+    )
+    assert _find_wrappers_above_binding(flagged) == ["h"]
+    ok = ast.parse(
+        "@app.route(route='x')\n@openapi(summary='s')\n"
+        "@app.queue_output(arg_name='q', queue_name='n', connection='c')\n"
+        "@with_context\n@validate_http(body=B)\ndef h(req, q): ...\n"
+    )
+    assert _find_wrappers_above_binding(ok) == []
+
+
 def test_no_example_places_validate_http_above_a_binding_decorator() -> None:
     offenders: list[str] = []
     for py_file in recipe_files(EXAMPLES_DIR, "*.py"):
