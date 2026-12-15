@@ -104,8 +104,15 @@ url = "https://upload.pypi.org/legacy/"
 url = "https://test.pypi.org/legacy/"
 
 [tool.hatch.envs.default]
+installer = "uv"
 python = "3.11"
 features = ["dev", "docs"]
+# Sibling release gates (openapi/validation/logging publish.yml) check out this repository, run
+# `make install`, then run `hatch run pip install --force-reinstall --no-deps <candidate wheel>`
+# and `hatch run python -m pip freeze` against this environment. A plain uv-installed environment
+# has no pip, so pip is kept as an explicit dependency to preserve that external contract; see
+# tests/test_makefile.py::test_default_env_keeps_pip_available_under_the_uv_installer.
+extra-dependencies = ["pip"]
 
 [tool.hatch.envs.default.scripts]
 format = "ruff format src tests"
