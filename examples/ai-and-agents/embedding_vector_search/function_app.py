@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from typing import Any
 
 import azure.functions as func
 from azure_functions_logging import get_logger, setup_logging, with_context
@@ -64,41 +63,15 @@ def _json_response(model: BaseModel) -> func.HttpResponse:
     return func.HttpResponse(body=model.model_dump_json(), mimetype="application/json")
 
 
-def _openai_client() -> Any | None:
-    endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
-    api_key = os.getenv("AZURE_OPENAI_KEY")
-    if AzureOpenAI is None or not endpoint or not api_key:
-        return None
-    return AzureOpenAI(
-        api_key=api_key,
-        api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
-        azure_endpoint=endpoint,
-        timeout=30.0,
-        max_retries=0,
-    )
-
-
-def _search_client() -> Any | None:
-    endpoint = os.getenv("AI_SEARCH_ENDPOINT")
-    api_key = os.getenv("AI_SEARCH_KEY")
-    index_name = os.getenv("AI_SEARCH_INDEX", "knowledge-index")
-    if (
-        SearchClient is None
-        or AzureKeyCredential is None
-        or not endpoint
-        or not api_key
-        or not index_name
-    ):
-        return None
-    return SearchClient(
-        endpoint=endpoint, index_name=index_name, credential=AzureKeyCredential(api_key)
-    )
+def _setting(name: str) -> str:
+    return os.getenv(name, "").strip()
 
 
 def _vector_search(query: str, top_k: int) -> list[SearchResult]:
-    openai_client = _openai_client()
-    search_client = _search_client()
-    if openai_client is None and search_client is None:
+    openai_endpoint, openai_key = _setting("AZURE_OPENAI_ENDPOINT"), _setting("AZURE_OPENAI_KEY")
+    search_endpoint, search_key = _setting("AI_SEARCH_ENDPOINT"), _setting("AI_SEARCH_KEY")
+    settings = (openai_endpoint, openai_key, search_endpoint, search_key)
+    if not any(settings):
         return [
             SearchResult(
                 id="doc-1",
@@ -107,8 +80,24 @@ def _vector_search(query: str, top_k: int) -> list[SearchResult]:
                 score=0.92,
             )
         ]
-    if openai_client is None or search_client is None or VectorizedQuery is None:
+    # Any endpoint without its key (or the reverse), or only one service configured, is a setup
+    # mistake: report it instead of quietly serving offline data.
+    if not all(settings):
         raise PartialConfigurationError
+    if AzureOpenAI is None or SearchClient is None or AzureKeyCredential is None:
+        raise PartialConfigurationError
+    openai_client = AzureOpenAI(
+        api_key=openai_key,
+        api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
+        azure_endpoint=openai_endpoint,
+        timeout=30.0,
+        max_retries=0,
+    )
+    search_client = SearchClient(
+        endpoint=search_endpoint,
+        index_name=_setting("AI_SEARCH_INDEX") or "knowledge-index",
+        credential=AzureKeyCredential(search_key),
+    )
 
     embedding = openai_client.embeddings.create(
         model=os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"),
@@ -152,8 +141,8 @@ def search(
     except PartialConfigurationError:
         logger.error("Vector search is only partly configured")
         return func.HttpResponse(
-            "Set both the Azure OpenAI and Azure AI Search settings, or neither to use the "
-            "offline result",
+            "Incomplete configuration: set the endpoint and key for both Azure OpenAI and "
+            "Azure AI Search, or leave all four blank to use the offline result",
             status_code=503,
         )
     except (OpenAIError, AzureError):

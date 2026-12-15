@@ -10,6 +10,7 @@ configured setup instead of a bare 500 or silently canned data.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from typing import Any
 
 import azure.functions as func
@@ -50,7 +51,7 @@ class _FakeEmbeddings:
     def create(self, **_: Any) -> Any:
         if self._error is not None:
             raise self._error
-        raise AssertionError("the provider call must not succeed in these tests")
+        return SimpleNamespace(data=[SimpleNamespace(embedding=[0.1, 0.2])])
 
 
 class _FakeOpenAI:
@@ -61,12 +62,20 @@ class _FakeOpenAI:
 
 
 class _FakeSearchClient:
+    error: Exception | None = None
+
     def __init__(self, **_: Any) -> None:
         pass
 
+    def search(self, **_: Any) -> list[dict[str, Any]]:
+        error = type(self).error
+        if error is not None:
+            raise error
+        return []
+
 
 def _search(
-    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], provider_fails: bool = False
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], fail: str | None = None
 ) -> func.HttpResponse:
     for name in (
         "AZURE_OPENAI_ENDPOINT",
@@ -78,7 +87,8 @@ def _search(
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     module = load_example_module(SEARCH_EXAMPLE)
-    _FakeOpenAI.error = module.OpenAIError(SENTINEL) if provider_fails else None
+    _FakeOpenAI.error = module.OpenAIError(SENTINEL) if fail == "openai" else None
+    _FakeSearchClient.error = module.AzureError(SENTINEL) if fail == "search" else None
     monkeypatch.setattr(module, "AzureOpenAI", _FakeOpenAI)
     monkeypatch.setattr(module, "SearchClient", _FakeSearchClient)
     monkeypatch.setattr(module, "AzureKeyCredential", lambda key: key)
@@ -94,6 +104,14 @@ def _search(
     return response
 
 
+_FULL = {
+    "AZURE_OPENAI_ENDPOINT": "https://openai.invalid",
+    "AZURE_OPENAI_KEY": SENTINEL,
+    "AI_SEARCH_ENDPOINT": "https://search.invalid",
+    "AI_SEARCH_KEY": SENTINEL,
+}
+
+
 def test_search_without_credentials_returns_the_offline_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -103,27 +121,50 @@ def test_search_without_credentials_returns_the_offline_result(
     assert json.loads(response.get_body())["results"][0]["id"] == "doc-1"
 
 
-def test_search_with_only_one_service_configured_is_reported(
+def test_search_with_blank_values_returns_the_offline_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    response = _search(
-        monkeypatch,
-        {"AZURE_OPENAI_ENDPOINT": "https://example.invalid", "AZURE_OPENAI_KEY": SENTINEL},
-    )
+    response = _search(monkeypatch, dict.fromkeys(_FULL, " "))
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "configured",
+    [
+        ["AZURE_OPENAI_ENDPOINT"],
+        ["AZURE_OPENAI_KEY"],
+        ["AI_SEARCH_ENDPOINT"],
+        ["AI_SEARCH_KEY"],
+        ["AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_KEY"],
+        ["AI_SEARCH_ENDPOINT", "AI_SEARCH_KEY"],
+        ["AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_KEY", "AI_SEARCH_ENDPOINT"],
+        ["AZURE_OPENAI_ENDPOINT", "AI_SEARCH_ENDPOINT", "AI_SEARCH_KEY"],
+    ],
+    ids=lambda names: "+".join(name.lower() for name in names),
+)
+def test_incomplete_configuration_is_reported_with_503(
+    monkeypatch: pytest.MonkeyPatch, configured: list[str]
+) -> None:
+    response = _search(monkeypatch, {name: _FULL[name] for name in configured})
 
     assert response.status_code == 503
-    assert SENTINEL.encode() not in response.get_body()
+    body = response.get_body()
+    assert SENTINEL.encode() not in body and b"invalid" not in body
 
 
-def test_search_provider_failure_is_a_generic_502(monkeypatch: pytest.MonkeyPatch) -> None:
-    env = {
-        "AZURE_OPENAI_ENDPOINT": "https://example.invalid",
-        "AZURE_OPENAI_KEY": SENTINEL,
-        "AI_SEARCH_ENDPOINT": "https://search.invalid",
-        "AI_SEARCH_KEY": SENTINEL,
-    }
-    response = _search(monkeypatch, env, provider_fails=True)
+@pytest.mark.parametrize("fail", ["openai", "search"])
+def test_provider_failure_is_a_generic_502(monkeypatch: pytest.MonkeyPatch, fail: str) -> None:
+    response = _search(monkeypatch, _FULL, fail=fail)
 
     assert response.status_code == 502
     body = response.get_body()
+    assert body == b"Search service unavailable"
     assert SENTINEL.encode() not in body and b"invalid" not in body
+
+
+def test_complete_configuration_returns_provider_results(monkeypatch: pytest.MonkeyPatch) -> None:
+    response = _search(monkeypatch, _FULL)
+
+    assert response.status_code == 200
+    assert json.loads(response.get_body())["results"] == []
