@@ -19,4 +19,4 @@ flowchart LR
 | [Circuit Breaker](./circuit-breaker.md) | HTTP + state management | Advanced |
 | [Poison Message Handling](./poison-message-handling.md) | Queue / Service Bus DLQ | Intermediate |
 | [Outbox Pattern](./outbox-pattern.md) | DB + Queue transactional | Advanced |
-| [Rate Limiting Throttle](./rate-limiting-throttle.md) | HTTP + Redis/state | Intermediate |
+| [Rate Limiting Throttle](./rate-limiting-throttle.md) | HTTP + in-memory state | Intermediate |

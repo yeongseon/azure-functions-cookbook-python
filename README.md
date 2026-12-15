@@ -241,7 +241,7 @@ durable = find_recipe(tag="durable")
 | [Langgraph Tool Use](examples/ai-and-agents/langgraph_tool_use/) | Advanced | Tool-use LangGraph agent with azure-functions-langgraph, routing between a reasoning node and callable tools. |
 | [MCP Server Example](examples/ai-and-agents/mcp_server_example/) | Advanced | This example hosts a manual Model Context Protocol (MCP) server on Azure Functions using a standard HTTP trigger and JSON-RPC 2.0 messages. |
 | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) | Advanced | Build a tool-calling personal notes agent with deterministic local mode, Azure OpenAI, and restart-safe Blob memory. |
-| [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) | Advanced | Demonstrates a minimal RAG API using Azure AI Search and Azure OpenAI, combined with `azure-functions-validation-python`, `azure-functions-openapi-python`, and `azure-functions-logging-python`. |
+| [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) | Advanced | Demonstrates a local RAG API shape with an in-memory retrieval stub and optional Azure AI Search and Azure OpenAI extension points, combined with `azure-functions-validation-python`, `azure-functions-openapi-python`, and `azure-functions-logging-python`. |
 | [Service Bus LangGraph Agent](examples/ai-and-agents/servicebus_langgraph_agent/) | Advanced | Run a compiled LangGraph agent from Azure Service Bus messages with deterministic local mode, session-aware thread mapping, and idempotent results. |
 | [Streaming AI Response](examples/ai-and-agents/streaming_ai_response/) | Intermediate | HTTP-triggered sample that converts Azure OpenAI streaming chat completions into Server-Sent Events. |
 
