@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import azure.functions as func
 from azure_functions_db import DbConfig, EngineProvider
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 from azure_functions_openapi import (
     OpenAPIRegistry,
     get_openapi_json,
@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from models import Base, Item
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)

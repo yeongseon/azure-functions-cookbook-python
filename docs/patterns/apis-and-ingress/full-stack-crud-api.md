@@ -106,6 +106,10 @@ Key implementation details:
   validate JSON bodies before database work starts.
 - **openapi**: each CRUD route publishes summary, request-body, and response metadata.
 - **logging**: every operation emits structured fields like `operation`, `item_id`, `page`, and `total`.
+  Under the Functions host, `setup_logging(format="json")` alone is ignored, so the recipe also passes
+  `functions_formatter=JsonFormatter()`; each application log record emitted through the configured host handler is then a JSON object with the fields under `extra` (Functions host lifecycle lines are not affected).
+  The recipe does not add a request or invocation identifier (`invocation_id` is `null`) and does not log the
+  `X-Request-Id` header, so a log line cannot be tied to one request from these logs alone.
 - **SQLAlchemy model**: `models.py` defines the `Item` entity and timestamp fields.
 - **doctor**: run `azure-functions-doctor` before shipping to catch missing settings or packaging drift.
 - **scaffold**: use `azure-functions-scaffold` to bootstrap a new Function App, then apply this recipe.
