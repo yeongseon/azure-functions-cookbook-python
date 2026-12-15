@@ -1,11 +1,32 @@
 from pathlib import Path
 import subprocess
+import tomllib
 import zipfile
 
 from hatchling.build import build_editable
 import pytest
 
+from tests._isolation import EXAMPLES_DIR
+from tools.recipe_discovery import recipe_files
+
 pytestmark = pytest.mark.repo_infra
+
+HATCHLING_RECIPES = tuple(
+    pyproject
+    for pyproject in recipe_files(EXAMPLES_DIR, "pyproject.toml")
+    if tomllib.loads(pyproject.read_text(encoding="utf-8"))["build-system"]["build-backend"]
+    == "hatchling.build"
+)
+
+
+@pytest.mark.parametrize("pyproject", HATCHLING_RECIPES, ids=lambda path: path.parent.name)
+def test_documented_editable_install_builds_for_every_hatchling_recipe(
+    pyproject: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``pip install -e ".[dev]"`` fails when hatchling cannot pick the files to ship (#601)."""
+    monkeypatch.chdir(pyproject.parent)
+
+    build_editable(str(tmp_path))
 
 
 def test_full_stack_crud_wheel_contains_flat_modules(tmp_path: Path) -> None:
