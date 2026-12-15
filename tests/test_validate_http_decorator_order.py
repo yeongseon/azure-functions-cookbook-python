@@ -127,28 +127,66 @@ def _find_db_above_validate(tree: ast.AST) -> list[str]:
     return bad
 
 
+_APP_FACTORIES = frozenset({"FunctionApp", "DFApp", "Blueprint"})
 _BUILDER_SAFE_WRAPPERS = frozenset({"openapi", "validate_http"})
+
+
+def _app_receivers(tree: ast.AST) -> frozenset[str]:
+    """Names bound to a ``FunctionApp``/``DFApp``/``Blueprint`` instance (``app``, ``bp``)."""
+    receivers: set[str] = set()
+    for node in ast.walk(tree):
+        value: ast.expr | None = None
+        targets: list[ast.expr] = []
+        if isinstance(node, ast.Assign):
+            value, targets = node.value, list(node.targets)
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            value, targets = node.value, [node.target]
+        if isinstance(value, ast.Call) and _decorator_leaf_name(value) in _APP_FACTORIES:
+            receivers.update(t.id for t in targets if isinstance(t, ast.Name))
+    return frozenset(receivers)
+
+
+def _is_app_binding(dec: ast.expr, receivers: frozenset[str]) -> bool:
+    node: ast.expr = dec.func if isinstance(dec, ast.Call) else dec
+    return (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id in receivers
+    )
+
+
+def _is_builder_safe_wrapper(dec: ast.expr) -> bool:
+    """Only the bare (imported) toolkit ``openapi``/``validate_http`` are exempt.
+
+    ``openapi`` registers metadata and returns the original ``FunctionBuilder`` unchanged
+    (azure-functions-openapi 0.32.1 ``decorator()`` returns ``original_func``), so a binding
+    below it still reaches the worker. A qualified ``@custom.openapi()`` is not that function.
+    """
+    node: ast.expr = dec.func if isinstance(dec, ast.Call) else dec
+    return isinstance(node, ast.Name) and node.id in _BUILDER_SAFE_WRAPPERS
 
 
 def _find_wrappers_above_binding(tree: ast.AST) -> list[str]:
     """Return handler names where a wrapper decorator sits ABOVE a binding decorator.
 
-    ``@with_context`` and ``@db.*`` return a plain wrapper function. A binding decorator
-    below one of them is applied to that wrapper's result, so the SDK ``FunctionBuilder``
-    carrying the inner binding is discarded and the worker reports
-    ``Function <name> does not have a trigger`` (#616, #603, #619). ``@openapi`` is allowed
-    above bindings: it registers metadata and returns the ``FunctionBuilder`` unchanged.
-    ``@validate_http`` above a binding is covered by ``_find_dead_handlers``.
+    A binding decorator is ``@<receiver>.<name>`` where the receiver is a variable bound to
+    a ``FunctionApp``, ``DFApp`` or ``Blueprint`` in the module. Any other decorator (for
+    example ``@with_context``, ``@db.output`` or an unknown ``@custom.wrap()``) returns a
+    plain wrapper; a binding below it is applied to that wrapper's result, so the SDK
+    ``FunctionBuilder`` is discarded and the worker reports
+    ``Function <name> does not have a trigger`` (#616, #603, #619). Exempt: bare
+    ``@openapi`` (returns the builder unchanged) and bare ``@validate_http`` (above a binding
+    it is reported by ``_find_dead_handlers``).
     """
     bad: list[str] = []
-    db_receivers = frozenset(_db_binding_receivers(tree))
+    receivers = _app_receivers(tree)
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         decorators = node.decorator_list
-        kinds = [_is_binding_decorator(dec, db_receivers) for dec in decorators]
+        kinds = [_is_app_binding(dec, receivers) for dec in decorators]
         for i, dec in enumerate(decorators):
-            if kinds[i] or _decorator_leaf_name(dec) in _BUILDER_SAFE_WRAPPERS:
+            if kinds[i] or _is_builder_safe_wrapper(dec):
                 continue
             if any(kinds[i + 1 :]):
                 bad.append(node.name)
@@ -175,18 +213,37 @@ def test_no_example_places_a_wrapper_above_a_binding_decorator() -> None:
     )
 
 
-def test_wrapper_above_binding_is_flagged_and_binding_first_is_accepted() -> None:
-    flagged = ast.parse(
-        "@app.route(route='x')\n@with_context\n@openapi(summary='s')\n"
-        "@app.queue_output(arg_name='q', queue_name='n', connection='c')\ndef h(req, q): ...\n"
+_HEADER = "app = func.FunctionApp()\n"
+
+
+@pytest.mark.parametrize(
+    "decorators",
+    [
+        "@with_context\n@openapi(summary='s')",
+        "@custom.wrap()",
+        "@custom.openapi(summary='s')",
+        "@pkg.mod.wrap",
+    ],
+    ids=["with_context", "attribute-wrapper", "qualified-openapi", "dotted-wrapper"],
+)
+def test_wrapper_above_binding_is_flagged(decorators: str) -> None:
+    tree = ast.parse(
+        _HEADER
+        + "@app.route(route='x')\n"
+        + decorators
+        + "\n@app.queue_output(arg_name='q', queue_name='n', connection='c')\ndef h(req, q): ...\n"
     )
-    assert _find_wrappers_above_binding(flagged) == ["h"]
-    ok = ast.parse(
-        "@app.route(route='x')\n@openapi(summary='s')\n"
+    assert _find_wrappers_above_binding(tree) == ["h"]
+
+
+@pytest.mark.parametrize("factory", ["func.FunctionApp()", "df.DFApp()", "df.Blueprint()"])
+def test_binding_first_and_bare_toolkit_wrappers_are_accepted(factory: str) -> None:
+    tree = ast.parse(
+        f"app = {factory}\n@app.route(route='x')\n@openapi(summary='s')\n"
         "@app.queue_output(arg_name='q', queue_name='n', connection='c')\n"
         "@with_context\n@validate_http(body=B)\ndef h(req, q): ...\n"
     )
-    assert _find_wrappers_above_binding(ok) == []
+    assert _find_wrappers_above_binding(tree) == []
 
 
 def test_no_example_places_validate_http_above_a_binding_decorator() -> None:
