@@ -16,7 +16,10 @@ See [how the worker binds handlers, §2](https://yeongseon.dev/azure-functions-p
 from __future__ import annotations
 
 import ast
+from pathlib import Path
+import sys
 
+import azure.durable_functions as df
 import pytest
 
 from tests._isolation import EXAMPLES_DIR
@@ -128,7 +131,13 @@ def _find_db_above_validate(tree: ast.AST) -> list[str]:
 
 
 _APP_FACTORIES = frozenset({"FunctionApp", "DFApp", "Blueprint"})
-_BUILDER_SAFE_WRAPPERS = frozenset({"openapi", "validate_http"})
+# Public methods of the Azure Functions app (route, queue_output, durable_client_input, ...).
+_BINDING_METHODS = frozenset(name for name in dir(df.DFApp) if not name.startswith("_"))
+# Where the toolkit decorators come from; a same-named import from elsewhere is not exempt.
+_TOOLKIT_MODULES = {
+    "openapi": frozenset({"azure_functions_openapi", "azure_functions_openapi.decorator"}),
+    "validate_http": frozenset({"azure_functions_validation"}),
+}
 
 
 def _app_receivers(tree: ast.AST) -> frozenset[str]:
@@ -146,47 +155,112 @@ def _app_receivers(tree: ast.AST) -> frozenset[str]:
     return frozenset(receivers)
 
 
-def _is_app_binding(dec: ast.expr, receivers: frozenset[str]) -> bool:
-    node: ast.expr = dec.func if isinstance(dec, ast.Call) else dec
-    return (
-        isinstance(node, ast.Attribute)
-        and isinstance(node.value, ast.Name)
-        and node.value.id in receivers
+def _module_file(module: str, level: int, source: Path) -> Path | None:
+    """Resolve an imported module inside the recipe or the examples tree, else ``None``."""
+    relative = Path(*module.split(".")) if module else Path()
+    if level:
+        roots = [source.parent.parents[level - 1] if level > 1 else source.parent]
+    else:
+        roots = [source.parent, *source.parents]
+        roots = [root for root in roots if root == EXAMPLES_DIR or EXAMPLES_DIR in root.parents]
+    for root in roots:
+        for candidate in (root / relative.with_suffix(".py"), root / relative / "__init__.py"):
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def _imported_receivers(tree: ast.AST, source: Path | None) -> frozenset[str]:
+    """Imported names that are apps: defined as one in the resolved module, else assumed.
+
+    A name whose origin cannot be resolved is only treated as an app when it is used as
+    ``@name.<Azure Functions app method>`` (see ``_is_app_binding``).
+    """
+    resolved: set[str] = set()
+    if source is None:
+        return frozenset()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ImportFrom):
+            continue
+        target = _module_file(node.module or "", node.level, source)
+        if target is None:
+            continue
+        try:
+            origin = _app_receivers(ast.parse(target.read_text(encoding="utf-8")))
+        except SyntaxError:
+            continue
+        resolved.update(alias.asname or alias.name for alias in node.names if alias.name in origin)
+    return frozenset(resolved)
+
+
+def _imported_names(tree: ast.AST) -> frozenset[str]:
+    return frozenset(
+        alias.asname or alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
     )
 
 
-def _is_builder_safe_wrapper(dec: ast.expr) -> bool:
-    """Only the bare (imported) toolkit ``openapi``/``validate_http`` are exempt.
+def _toolkit_wrappers(tree: ast.AST) -> frozenset[str]:
+    """Local names of ``openapi``/``validate_http`` imported from the toolkit packages."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and not node.level:
+            names.update(
+                alias.asname or alias.name
+                for alias in node.names
+                if node.module in _TOOLKIT_MODULES.get(alias.name, ())
+            )
+    return frozenset(names)
+
+
+def _is_app_binding(
+    dec: ast.expr, receivers: frozenset[str], imported: frozenset[str] = frozenset()
+) -> bool:
+    node: ast.expr = dec.func if isinstance(dec, ast.Call) else dec
+    if not (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)):
+        return False
+    name = node.value.id
+    return name in receivers or (name in imported and node.attr in _BINDING_METHODS)
+
+
+def _is_builder_safe_wrapper(dec: ast.expr, toolkit: frozenset[str]) -> bool:
+    """Only ``openapi``/``validate_http`` imported from the toolkit packages are exempt.
 
     ``openapi`` registers metadata and returns the original ``FunctionBuilder`` unchanged
     (azure-functions-openapi 0.32.1 ``decorator()`` returns ``original_func``), so a binding
-    below it still reaches the worker. A qualified ``@custom.openapi()`` is not that function.
+    below it still reaches the worker. A same-named local or third-party function is not that.
     """
     node: ast.expr = dec.func if isinstance(dec, ast.Call) else dec
-    return isinstance(node, ast.Name) and node.id in _BUILDER_SAFE_WRAPPERS
+    return isinstance(node, ast.Name) and node.id in toolkit
 
 
-def _find_wrappers_above_binding(tree: ast.AST) -> list[str]:
+def _find_wrappers_above_binding(tree: ast.AST, source: Path | None = None) -> list[str]:
     """Return handler names where a wrapper decorator sits ABOVE a binding decorator.
 
     A binding decorator is ``@<receiver>.<name>`` where the receiver is a variable bound to
-    a ``FunctionApp``, ``DFApp`` or ``Blueprint`` in the module. Any other decorator (for
-    example ``@with_context``, ``@db.output`` or an unknown ``@custom.wrap()``) returns a
-    plain wrapper; a binding below it is applied to that wrapper's result, so the SDK
+    a ``FunctionApp``, ``DFApp`` or ``Blueprint`` in the module, an imported name that the
+    imported module (resolved from *source* inside the examples tree) defines as one, or any
+    other imported name used with an Azure Functions app method (``route``, ``queue_output``,
+    ...). Any other decorator (``@with_context``, ``@db.*``, an unknown ``@custom.wrap()``)
+    returns a plain wrapper; a binding below it is applied to that wrapper's result, so the SDK
     ``FunctionBuilder`` is discarded and the worker reports
-    ``Function <name> does not have a trigger`` (#616, #603, #619). Exempt: bare
-    ``@openapi`` (returns the builder unchanged) and bare ``@validate_http`` (above a binding
-    it is reported by ``_find_dead_handlers``).
+    ``Function <name> does not have a trigger`` (#616, #603, #619). Exempt: ``openapi``
+    (returns the builder unchanged) and ``validate_http`` (above a binding it is reported by
+    ``_find_dead_handlers``) when imported from the toolkit packages.
     """
     bad: list[str] = []
-    receivers = _app_receivers(tree)
+    receivers = _app_receivers(tree) | _imported_receivers(tree, source)
+    imported = _imported_names(tree)
+    toolkit = _toolkit_wrappers(tree)
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         decorators = node.decorator_list
-        kinds = [_is_app_binding(dec, receivers) for dec in decorators]
+        kinds = [_is_app_binding(dec, receivers, imported) for dec in decorators]
         for i, dec in enumerate(decorators):
-            if kinds[i] or _is_builder_safe_wrapper(dec):
+            if kinds[i] or _is_builder_safe_wrapper(dec, toolkit):
                 continue
             if any(kinds[i + 1 :]):
                 bad.append(node.name)
@@ -201,7 +275,7 @@ def test_no_example_places_a_wrapper_above_a_binding_decorator() -> None:
             tree = ast.parse(py_file.read_text(encoding="utf-8"))
         except SyntaxError:
             continue
-        for handler in _find_wrappers_above_binding(tree):
+        for handler in _find_wrappers_above_binding(tree, py_file):
             rel = py_file.relative_to(EXAMPLES_DIR).as_posix()
             offenders.append(f"{rel}:{handler}")
     assert not offenders, (
@@ -213,7 +287,15 @@ def test_no_example_places_a_wrapper_above_a_binding_decorator() -> None:
     )
 
 
-_HEADER = "app = func.FunctionApp()\n"
+_TOOLKIT = (
+    "from azure_functions_openapi import openapi\n"
+    "from azure_functions_validation import validate_http\n"
+)
+_QUEUE = "@app.queue_output(arg_name='q', queue_name='n', connection='c')\ndef h(req, q): ...\n"
+
+
+def _flagged(source: str, path: Path | None = None) -> list[str]:
+    return _find_wrappers_above_binding(ast.parse(source), path)
 
 
 @pytest.mark.parametrize(
@@ -227,23 +309,79 @@ _HEADER = "app = func.FunctionApp()\n"
     ids=["with_context", "attribute-wrapper", "qualified-openapi", "dotted-wrapper"],
 )
 def test_wrapper_above_binding_is_flagged(decorators: str) -> None:
-    tree = ast.parse(
-        _HEADER
-        + "@app.route(route='x')\n"
-        + decorators
-        + "\n@app.queue_output(arg_name='q', queue_name='n', connection='c')\ndef h(req, q): ...\n"
+    source = (
+        _TOOLKIT + "app = func.FunctionApp()\n@app.route(route='x')\n" + decorators + "\n" + _QUEUE
     )
-    assert _find_wrappers_above_binding(tree) == ["h"]
+    assert _flagged(source) == ["h"]
 
 
 @pytest.mark.parametrize("factory", ["func.FunctionApp()", "df.DFApp()", "df.Blueprint()"])
-def test_binding_first_and_bare_toolkit_wrappers_are_accepted(factory: str) -> None:
-    tree = ast.parse(
-        f"app = {factory}\n@app.route(route='x')\n@openapi(summary='s')\n"
-        "@app.queue_output(arg_name='q', queue_name='n', connection='c')\n"
-        "@with_context\n@validate_http(body=B)\ndef h(req, q): ...\n"
+def test_binding_first_and_toolkit_wrappers_are_accepted(factory: str) -> None:
+    source = (
+        _TOOLKIT
+        + f"app = {factory}\n@app.route(route='x')\n@openapi(summary='s')\n"
+        + _QUEUE.replace("def h", "@with_context\n@validate_http(body=B)\ndef h")
     )
-    assert _find_wrappers_above_binding(tree) == []
+    assert _flagged(source) == []
+
+
+def test_toolkit_alias_import_is_exempt() -> None:
+    source = (
+        "from azure_functions_validation import validate_http as _validate_http\n"
+        "app = func.FunctionApp()\n@app.route(route='x')\n@_validate_http(body=B)\n" + _QUEUE
+    )
+    assert _flagged(source) == []
+
+
+@pytest.mark.parametrize(
+    "preamble",
+    [
+        "from custom import openapi\n",
+        "def openapi(**kwargs):\n    return lambda f: f\n",
+        "from azure_functions_openapi_fake import openapi\n",
+    ],
+    ids=["third-party-import", "locally-defined", "lookalike-module"],
+)
+def test_openapi_not_from_the_toolkit_is_not_exempt(preamble: str) -> None:
+    source = preamble + "app = func.FunctionApp()\n@app.route(route='x')\n@openapi()\n" + _QUEUE
+    assert _flagged(source) == ["h"]
+
+
+@pytest.mark.parametrize("method", ["route", "queue_output", "durable_client_input"])
+def test_imported_app_with_a_binding_method_is_a_receiver(method: str) -> None:
+    source = (
+        "from other import app\n@app.route(route='x')\n@custom.wrap()\n"
+        f"@app.{method}(arg_name='q')\ndef h(req, q): ...\n"
+    )
+    assert _flagged(source) == ["h"]
+
+
+def test_imported_blueprint_with_a_binding_method_is_a_receiver() -> None:
+    source = "from .blueprints import bp\n@bp.route(route='x')\n@custom.wrap()\n" + _QUEUE.replace(
+        "app.", "bp."
+    )
+    assert _flagged(source) == ["h"]
+
+
+def test_imported_name_without_a_binding_method_is_not_a_receiver() -> None:
+    source = "from helpers import util\n@util.cache()\n@util.retry_policy()\ndef h(): ...\n"
+    assert _flagged(source) == []
+
+
+def test_imported_app_resolved_from_its_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recipe = tmp_path / "recipe"
+    recipe.mkdir()
+    (recipe / "shared.py").write_text(
+        "import azure.functions as func\nmy_app = func.FunctionApp()\n"
+    )
+    monkeypatch.setattr(sys.modules[__name__], "EXAMPLES_DIR", tmp_path)
+    source = (
+        "from shared import my_app\n@my_app.custom_hook()\n@custom.wrap()\n"
+        "@my_app.queue_output(arg_name='q')\ndef h(req, q): ...\n"
+    )
+    assert _flagged(source, recipe / "function_app.py") == ["h"]
 
 
 def test_no_example_places_validate_http_above_a_binding_decorator() -> None:
