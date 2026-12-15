@@ -102,6 +102,20 @@ def _runtime_status_name(status: Any) -> str:
     return str(getattr(runtime_status, "value", runtime_status))
 
 
+def _is_missing(status: Any) -> bool:
+    # azure-functions-durable returns a status object with no runtime status, not None,
+    # for an instance that does not exist or whose history was purged.
+    return status is None or getattr(status, "runtime_status", None) is None
+
+
+def _public_output(output: Any) -> Any:
+    # A failed orchestration reports the host's wrapper text plus a JSON blob with the remote
+    # stack trace and local file paths; return only the first line to API callers.
+    if isinstance(output, str):
+        return output.splitlines()[0].strip() if output else output
+    return output
+
+
 def _project_job_status(status: Any, instance_id: str) -> dict[str, Any]:
     runtime_status = _runtime_status_name(status)
     return {
@@ -111,7 +125,7 @@ def _project_job_status(status: Any, instance_id: str) -> dict[str, Any]:
         "createdTime": _to_json_value(getattr(status, "created_time", None)),
         "lastUpdatedTime": _to_json_value(getattr(status, "last_updated_time", None)),
         "customStatus": getattr(status, "custom_status", None),
-        "output": getattr(status, "output", None),
+        "output": _public_output(getattr(status, "output", None)),
     }
 
 
@@ -173,7 +187,7 @@ async def get_job_status(
 ) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
     status = await client.get_status(instance_id)
-    if status is None:
+    if _is_missing(status):
         return _json_response(
             {"error": "Job instance not found.", "instanceId": instance_id},
             status_code=404,
@@ -207,7 +221,7 @@ async def cancel_job(
 ) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
     status = await client.get_status(instance_id)
-    if status is None:
+    if _is_missing(status):
         return _json_response(
             {"error": "Job instance not found.", "instanceId": instance_id},
             status_code=404,
@@ -262,7 +276,7 @@ async def purge_job_history(
 ) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
     status = await client.get_status(instance_id)
-    if status is None:
+    if _is_missing(status):
         return _json_response(
             {"error": "Job instance not found or already purged.", "instanceId": instance_id},
             status_code=404,

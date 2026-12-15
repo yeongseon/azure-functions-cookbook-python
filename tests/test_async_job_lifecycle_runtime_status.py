@@ -170,10 +170,17 @@ def test_purge_rejects_nonterminal_instance(handlers: HandlerMap) -> None:
     purge.assert_not_awaited()
 
 
-def test_missing_instance_returns_404_for_all_three_operations(handlers: HandlerMap) -> None:
+@pytest.mark.parametrize(
+    "missing",
+    [None, DurableOrchestrationStatus()],
+    ids=["none", "sdk-status-without-runtime-status"],
+)
+def test_missing_instance_returns_404_for_all_three_operations(
+    handlers: HandlerMap, missing: DurableOrchestrationStatus | None
+) -> None:
     async def _run() -> tuple[func.HttpResponse, func.HttpResponse, func.HttpResponse]:
         with patch.object(
-            df.DurableOrchestrationClient, "get_status", new=AsyncMock(return_value=None)
+            df.DurableOrchestrationClient, "get_status", new=AsyncMock(return_value=missing)
         ):
             status_response = await handlers["get_job_status"](
                 req=_request("GET"), client=_CLIENT_BINDING
@@ -191,3 +198,29 @@ def test_missing_instance_returns_404_for_all_three_operations(handlers: Handler
     assert status_response.status_code == 404
     assert cancel_response.status_code == 404
     assert purge_response.status_code == 404
+
+
+def test_failed_job_output_omits_the_host_stack_trace(handlers: HandlerMap) -> None:
+    host_text = (
+        "Orchestrator function 'async_job_orchestrator' failed: Activity function "
+        "'run_async_job_activity' failed: ValueError: Job failed. \n"
+        '{"RemoteStackTrace":"Traceback (most recent call last): /home/user/app.py"}'
+    )
+    failed = DurableOrchestrationStatus(
+        instanceId="job-1",
+        runtimeStatus=df.OrchestrationRuntimeStatus.Failed,
+        output=host_text,
+    )
+
+    async def _run() -> func.HttpResponse:
+        with patch.object(
+            df.DurableOrchestrationClient, "get_status", new=AsyncMock(return_value=failed)
+        ):
+            return await handlers["get_job_status"](req=_request("GET"), client=_CLIENT_BINDING)
+
+    payload = json.loads(asyncio.run(_run()).get_body())
+
+    assert payload["output"] == (
+        "Orchestrator function 'async_job_orchestrator' failed: Activity function "
+        "'run_async_job_activity' failed: ValueError: Job failed."
+    )

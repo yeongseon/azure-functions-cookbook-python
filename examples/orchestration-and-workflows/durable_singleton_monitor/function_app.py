@@ -37,7 +37,9 @@ class MonitorStatus(BaseModel):
 
 async def _ensure_monitor(client: df.DurableOrchestrationClient) -> str:
     existing = await client.get_status(MONITOR_INSTANCE_ID)
-    if existing is None or existing.runtime_status in {
+    # A missing instance comes back as a status object whose runtime_status is None.
+    runtime_status = None if existing is None else existing.runtime_status
+    if runtime_status is None or runtime_status in {
         df.OrchestrationRuntimeStatus.Completed,
         df.OrchestrationRuntimeStatus.Failed,
         df.OrchestrationRuntimeStatus.Terminated,
