@@ -50,7 +50,11 @@ async def _ensure_monitor(client: df.DurableOrchestrationClient) -> str:
 @app.durable_client_input(client_name="client")
 @with_context
 @openapi(
-    summary="Ensure singleton monitor", tags=["Durable"], route="/api/monitor/start", method="post"
+    summary="Ensure singleton monitor",
+    tags=["Durable"],
+    route="/api/monitor/start",
+    method="post",
+    responses={202: MonitorStatus},
 )
 async def start_monitor(
     req: func.HttpRequest, client: df.DurableOrchestrationClient, context: func.Context

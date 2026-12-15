@@ -58,7 +58,7 @@ class ReminderAccepted(BaseModel):
     route="/api/reminders/start",
     method="post",
 )
-@validate_http(body=ReminderRequest, response_model=ReminderAccepted)
+@validate_http(body=ReminderRequest, response_model=ReminderAccepted, status_code=202)
 async def start_reminder(
     req: func.HttpRequest,
     body: ReminderRequest,

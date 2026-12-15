@@ -36,6 +36,14 @@ class ClaimCheckRequest(BaseModel):
     payload: dict[str, object] = Field(..., description="Large JSON payload stored in Blob")
 
 
+class ClaimCheckAccepted(BaseModel):
+    status: str
+    claim_id: str
+    payload_type: str
+    container: str
+    blob_name: str
+
+
 @app.route(route="claim-check/enqueue", methods=["POST"])
 @app.queue_output(
     arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage"
@@ -47,7 +55,7 @@ class ClaimCheckRequest(BaseModel):
     route="/api/claim-check/enqueue",
     method="post",
 )
-@validate_http(body=ClaimCheckRequest)
+@validate_http(body=ClaimCheckRequest, response_model=ClaimCheckAccepted, status_code=202)
 def enqueue_claim_check(
     req: func.HttpRequest,
     body: ClaimCheckRequest,

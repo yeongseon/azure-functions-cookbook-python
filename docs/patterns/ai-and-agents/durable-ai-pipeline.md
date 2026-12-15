@@ -91,13 +91,12 @@ HTTP AI recipes:
 @with_context
 @openapi(
     summary="Start durable AI pipeline",
-    requests=PipelineRequest,
-    responses={202: PipelineStartResponse},
+    description="Starts a durable workflow that embeds, searches, and generates an answer.",
     tags=["ai"],
 )
-@validate_http(body=PipelineRequest, response_model=PipelineStartResponse)
-def start_pipeline(
-    req: func.HttpRequest, body: PipelineRequest, client: df.DurableOrchestrationClient
+@validate_http(body=PipelineRequest, response_model=PipelineStartResponse, status_code=202)
+async def start_pipeline(
+    req: func.HttpRequest, body: PipelineRequest, client: Any, context: func.Context
 ) -> func.HttpResponse: ...
 ```
 

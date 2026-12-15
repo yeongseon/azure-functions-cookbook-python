@@ -52,7 +52,7 @@ The ingress route uses `@openapi`, `@validate_http`, and queue output binding to
 @app.queue_output(arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage")
 @with_context
 @openapi(summary="Create claim check", tags=["Messaging"], route="/api/claim-check/enqueue", method="post")
-@validate_http(body=ClaimCheckRequest)
+@validate_http(body=ClaimCheckRequest, response_model=ClaimCheckAccepted, status_code=202)
 def enqueue_claim_check(req: func.HttpRequest, body: ClaimCheckRequest, claim_queue: func.Out[str]) -> func.HttpResponse:
 ```
 

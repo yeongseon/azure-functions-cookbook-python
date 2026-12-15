@@ -56,7 +56,7 @@ The starter uses the canonical decorator order for HTTP recipes: `@app.route`, `
 @app.durable_client_input(client_name="client")
 @with_context
 @openapi(summary="Start durable reminder", route="/api/reminders/start", method="post")
-@validate_http(body=ReminderRequest, response_model=ReminderAccepted)
+@validate_http(body=ReminderRequest, response_model=ReminderAccepted, status_code=202)
 async def start_reminder(
     req: func.HttpRequest, body: ReminderRequest, client: df.DurableOrchestrationClient
 ) -> func.HttpResponse:
