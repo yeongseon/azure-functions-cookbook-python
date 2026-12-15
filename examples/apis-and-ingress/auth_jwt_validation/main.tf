@@ -2,7 +2,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 3.0"
+      version = ">= 3.85, < 4.0"
     }
   }
 }
@@ -18,6 +18,16 @@ variable "base_name" {
 variable "location" {
   type    = string
   default = "eastus"
+}
+
+variable "aad_tenant_id" {
+  type        = string
+  description = "Entra ID tenant ID used for JWKS discovery (read as AZURE_TENANT_ID)"
+}
+
+variable "aad_client_id" {
+  type        = string
+  description = "Application (client) ID used as the token audience (read as AZURE_CLIENT_ID)"
 }
 
 locals {
@@ -66,5 +76,7 @@ resource "azurerm_linux_function_app" "func" {
     FUNCTIONS_EXTENSION_VERSION   = "~4"
     FUNCTIONS_WORKER_RUNTIME      = "python"
     SCM_DO_BUILD_DURING_DEPLOYMENT = "1"
+    AZURE_TENANT_ID                = var.aad_tenant_id
+    AZURE_CLIENT_ID                = var.aad_client_id
   }
 }

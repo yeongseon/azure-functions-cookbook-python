@@ -4,6 +4,12 @@ param baseName string
 @description('Azure region')
 param location string = resourceGroup().location
 
+@description('Application (client) ID of the Entra ID app registration that protects the API')
+param aadClientId string
+
+@description('Entra ID tenant ID that issues the tokens EasyAuth accepts')
+param aadTenantId string = tenant().tenantId
+
 var storageAccountName = take('${replace(toLower(baseName), '-', '')}${uniqueString(resourceGroup().id)}', 24)
 
 resource storage 'Microsoft.Storage/storageAccounts@2023-01-01' = {
@@ -59,6 +65,41 @@ resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
           value: '1'
         }
       ]
+    }
+  }
+}
+
+resource authSettings 'Microsoft.Web/sites/config@2023-01-01' = {
+  parent: functionApp
+  name: 'authsettingsV2'
+  properties: {
+    platform: {
+      enabled: true
+      runtimeVersion: '~1'
+    }
+    globalValidation: {
+      requireAuthentication: true
+      unauthenticatedClientAction: 'Return401'
+    }
+    identityProviders: {
+      azureActiveDirectory: {
+        enabled: true
+        registration: {
+          openIdIssuer: '${environment().authentication.loginEndpoint}${aadTenantId}/v2.0'
+          clientId: aadClientId
+        }
+        validation: {
+          allowedAudiences: [
+            aadClientId
+            'api://${aadClientId}'
+          ]
+        }
+      }
+    }
+    login: {
+      tokenStore: {
+        enabled: false
+      }
     }
   }
 }
