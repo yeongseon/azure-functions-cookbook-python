@@ -51,12 +51,14 @@ LIFECYCLE_BY_RUNTIME_STATUS = {
     df.OrchestrationRuntimeStatus.Completed: "completed",
     df.OrchestrationRuntimeStatus.Failed: "failed",
     df.OrchestrationRuntimeStatus.Terminated: "cancelled",
+    df.OrchestrationRuntimeStatus.Canceled: "cancelled",
 }
 
 TERMINAL_RUNTIME_STATUSES = (
     df.OrchestrationRuntimeStatus.Completed,
     df.OrchestrationRuntimeStatus.Failed,
     df.OrchestrationRuntimeStatus.Terminated,
+    df.OrchestrationRuntimeStatus.Canceled,
 )
 
 

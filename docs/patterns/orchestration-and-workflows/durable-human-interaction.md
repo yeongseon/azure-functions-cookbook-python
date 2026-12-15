@@ -110,7 +110,12 @@ async def approve_instance(
     status = await client.get_status(instance_id)
     if status is None or status.runtime_status is None:
         return func.HttpResponse(f"Instance {instance_id} was not found.", status_code=404)
-    if status.runtime_status in {Completed, Failed, Terminated}:  # df.OrchestrationRuntimeStatus
+    if status.runtime_status in {
+        Completed,
+        Failed,
+        Terminated,
+        Canceled,
+    }:  # df.OrchestrationRuntimeStatus
         return func.HttpResponse(f"Instance {instance_id} has already finished.", status_code=409)
     await client.raise_event(instance_id, "ApprovalEvent", "Approved by API")
     return func.HttpResponse(f"ApprovalEvent raised for instance {instance_id}.")

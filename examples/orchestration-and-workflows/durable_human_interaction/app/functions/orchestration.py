@@ -45,6 +45,7 @@ async def approve_instance(
         df.OrchestrationRuntimeStatus.Completed,
         df.OrchestrationRuntimeStatus.Failed,
         df.OrchestrationRuntimeStatus.Terminated,
+        df.OrchestrationRuntimeStatus.Canceled,
     }:
         return func.HttpResponse(f"Instance {instance_id} has already finished.", status_code=409)
 

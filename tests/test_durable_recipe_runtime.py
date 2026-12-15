@@ -43,6 +43,7 @@ def test_sdk_reports_a_missing_instance_as_a_status_without_runtime_status() -> 
     [
         (_MISSING, True),
         (_status(df.OrchestrationRuntimeStatus.Completed), True),
+        (_status(df.OrchestrationRuntimeStatus.Canceled), True),
         (_status(df.OrchestrationRuntimeStatus.Running), False),
     ],
 )
@@ -119,6 +120,7 @@ def test_counter_route_rejects_a_non_integer_value_with_400(request_kwargs: dict
     [
         (_MISSING, 404, False),
         (_status(df.OrchestrationRuntimeStatus.Completed), 409, False),
+        (_status(df.OrchestrationRuntimeStatus.Canceled), 409, False),
         (_status(df.OrchestrationRuntimeStatus.Running), 200, True),
     ],
 )

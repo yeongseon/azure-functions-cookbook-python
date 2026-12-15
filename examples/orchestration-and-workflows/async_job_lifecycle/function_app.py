@@ -20,13 +20,14 @@ logger = logging.getLogger(__name__)
 
 app = df.DFApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
-TERMINAL_STATUSES = {"Completed", "Failed", "Terminated"}
+TERMINAL_STATUSES = {"Completed", "Failed", "Terminated", "Canceled"}
 LIFECYCLE_STATE_MAP = {
     "Pending": "pending",
     "Running": "running",
     "Completed": "completed",
     "Failed": "failed",
     "Terminated": "cancelled",
+    "Canceled": "cancelled",
 }
 
 

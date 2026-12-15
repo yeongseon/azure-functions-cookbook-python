@@ -43,6 +43,7 @@ async def _ensure_monitor(client: df.DurableOrchestrationClient) -> str:
         df.OrchestrationRuntimeStatus.Completed,
         df.OrchestrationRuntimeStatus.Failed,
         df.OrchestrationRuntimeStatus.Terminated,
+        df.OrchestrationRuntimeStatus.Canceled,
     }:
         await client.start_new("monitor_orchestrator", instance_id=MONITOR_INSTANCE_ID)
     return MONITOR_INSTANCE_ID
