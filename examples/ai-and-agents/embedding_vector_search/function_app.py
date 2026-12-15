@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 try:
     from azure.core.credentials import AzureKeyCredential
+    from azure.core.exceptions import AzureError
     from azure.search.documents import SearchClient
     from azure.search.documents.models import VectorizedQuery
 except ImportError:
@@ -20,11 +21,22 @@ except ImportError:
     SearchClient = None
     VectorizedQuery = None
 
+    class AzureError(Exception):
+        pass
+
 
 try:
-    from openai import AzureOpenAI
+    from openai import AzureOpenAI, OpenAIError
 except ImportError:
     AzureOpenAI = None
+
+    class OpenAIError(Exception):
+        pass
+
+
+class PartialConfigurationError(Exception):
+    pass
+
 
 setup_logging(format="json")
 logger = get_logger(__name__)
@@ -61,6 +73,8 @@ def _openai_client() -> Any | None:
         api_key=api_key,
         api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
         azure_endpoint=endpoint,
+        timeout=30.0,
+        max_retries=0,
     )
 
 
@@ -84,7 +98,7 @@ def _search_client() -> Any | None:
 def _vector_search(query: str, top_k: int) -> list[SearchResult]:
     openai_client = _openai_client()
     search_client = _search_client()
-    if openai_client is None or search_client is None or VectorizedQuery is None:
+    if openai_client is None and search_client is None:
         return [
             SearchResult(
                 id="doc-1",
@@ -93,6 +107,8 @@ def _vector_search(query: str, top_k: int) -> list[SearchResult]:
                 score=0.92,
             )
         ]
+    if openai_client is None or search_client is None or VectorizedQuery is None:
+        raise PartialConfigurationError
 
     embedding = openai_client.embeddings.create(
         model=os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"),
@@ -120,7 +136,9 @@ def _vector_search(query: str, top_k: int) -> list[SearchResult]:
 @app.route(route="search", methods=["POST"])
 @openapi(
     summary="Run embedding vector search",
-    description="Creates an embedding with Azure OpenAI and runs a vector query in Azure AI Search.",
+    description=(
+        "Creates an embedding with Azure OpenAI and runs a vector query in Azure AI Search."
+    ),
     tags=["ai"],
 )
 @with_context
@@ -129,6 +147,17 @@ def search(
     req: func.HttpRequest, body: VectorSearchRequest, context: func.Context
 ) -> func.HttpResponse:
     del req
-    results = _vector_search(body.query, body.top_k)
+    try:
+        results = _vector_search(body.query, body.top_k)
+    except PartialConfigurationError:
+        logger.error("Vector search is only partly configured")
+        return func.HttpResponse(
+            "Set both the Azure OpenAI and Azure AI Search settings, or neither to use the "
+            "offline result",
+            status_code=503,
+        )
+    except (OpenAIError, AzureError):
+        logger.error("Vector search provider request failed")
+        return func.HttpResponse("Search service unavailable", status_code=502)
     logger.info("Completed vector search", extra={"top_k": body.top_k, "matches": len(results)})
     return _json_response(VectorSearchResponse(query=body.query, results=results))
