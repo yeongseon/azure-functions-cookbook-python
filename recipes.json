@@ -1193,7 +1193,7 @@
     "slug": "tenant-isolation",
     "title": "Tenant Isolation",
     "category": "security-and-tenancy",
-    "description": "HTTP recipe for resolving tenant context from `X-Tenant-ID` or a bearer token claim, then querying a tenant-specific database with `azure-functions-db-python`.",
+    "description": "HTTP recipe for resolving tenant context from a bearer token claim (`X-Tenant-ID` only behind a trusted gateway), then querying a tenant-specific database with `azure-functions-db-python`.",
     "example_path": "security-and-tenancy/tenant_isolation",
     "docs_url": "https://yeongseon.dev/azure-functions-python/cookbook/patterns/security-and-tenancy/tenant-isolation/",
     "difficulty": "Advanced",

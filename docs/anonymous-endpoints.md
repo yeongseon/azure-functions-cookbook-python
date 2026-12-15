@@ -141,7 +141,7 @@ In the tables below, route entries are the registered **handler names** (not URL
 | [Blueprint Modular App](patterns/runtime-and-ops/blueprint-modular-app.md) | `get_health=FUNCTION`, `create_user_route=FUNCTION`, `get_user_route=FUNCTION`, `list_users_route=FUNCTION` | Blueprint health/users inherit FUNCTION default. |
 | [Output Binding vs SDK](patterns/runtime-and-ops/output-binding-vs-sdk.md) | `enqueue_via_binding=FUNCTION`, `enqueue_via_sdk=FUNCTION` | Both queue submission routes inherit FUNCTION. |
 | [Secretless Key Vault](patterns/security-and-tenancy/secretless-keyvault.md) | `secretless_keyvault=FUNCTION` | Secretless configuration demonstration requires function key. |
-| [Tenant Isolation](patterns/security-and-tenancy/tenant-isolation.md) | `query_tenant_invoices=FUNCTION` | Tenant database query requires function key plus handler tenant resolution. Note: tenant resolution trusts `X-Tenant-ID` and decodes bearer tokens without signature validation, so it is not authorization; any holder of the shared function key can select another configured tenant. Add verified identity and tenant authorization before real use. |
+| [Tenant Isolation](patterns/security-and-tenancy/tenant-isolation.md) | `query_tenant_invoices=FUNCTION` | Tenant database query requires function key plus handler tenant resolution. Note: tenant resolution reads the tenant from the bearer-token claim and ignores `X-Tenant-ID` unless `TENANT_TRUST_GATEWAY_HEADER=true` (trusted gateway only). Tokens are decoded without signature validation, so it is not authorization; a forged token with a valid shape selects any configured tenant. Add verified identity and tenant authorization before real use. |
 
 ### No HTTP route
 
