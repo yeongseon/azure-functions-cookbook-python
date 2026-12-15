@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import io
 import json
+import logging
 from pathlib import Path
 from typing import Any
+import warnings
 
 import azure.functions as func
 import pytest
@@ -158,3 +161,33 @@ def test_price_at_the_numeric_10_2_limit_is_stored_exactly(
 
     assert response.status_code == 201
     assert json.loads(response.get_body())["price"] == 99_999_999.99
+
+
+def test_structured_fields_reach_the_host_log_handler(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Given: the Functions environment, with a root handler standing in for the host's handler
+    monkeypatch.setenv("FUNCTIONS_WORKER_RUNTIME", "python")
+    monkeypatch.setenv("DB_URL", f"sqlite:///{tmp_path / 'items.db'}")
+    stream = io.StringIO()
+    host_handler = logging.StreamHandler(stream)
+    root = logging.getLogger()
+    monkeypatch.setattr(root, "level", logging.INFO)
+    root.addHandler(host_handler)
+    try:
+        with warnings.catch_warnings():
+            # setup_logging(format="json") alone warns that format is ignored under the host
+            warnings.filterwarnings("error", message=".*'format' parameter is ignored")
+            handlers = _handlers(load_example_module(EXAMPLE))
+
+        # When: an item is created
+        payload = {"name": "Widget", "description": "Starter", "price": 9.99}
+        handlers["create_item"](_request("POST", "http://x/api/items", body=payload))
+    finally:
+        root.removeHandler(host_handler)
+
+    # Then: the host handler wrote a JSON line that carries the structured fields
+    record = json.loads(stream.getvalue().strip().splitlines()[-1])
+    assert record["message"] == "Created item."
+    assert record["extra"]["operation"] == "create_item"
+    assert record["extra"]["item_id"] == 1
