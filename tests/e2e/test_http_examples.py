@@ -94,13 +94,11 @@ class TestHttpAuthLevels:
             resp = requests.get(f"{base_url}/api/protected", timeout=10)
             assert resp.status_code == 200
 
-    def test_admin_endpoint_requires_key_locally(self) -> None:
-        """Admin-level endpoint returns 401 or 404 in local dev without key."""
+    def test_admin_endpoint_accessible_locally(self) -> None:
+        """Admin-level endpoint is registered and not key-enforced in local dev."""
         with run_func_host(self.EXAMPLE) as base_url:
-            resp = requests.get(f"{base_url}/api/admin-only", timeout=10)
-            # func start locally may return 401 (Unauthorized) or 404
-            # depending on the Core Tools version
-            assert resp.status_code in (401, 404)
+            resp = requests.get(f"{base_url}/api/only-admin", timeout=10)
+            assert resp.status_code == 200
 
 
 # ---------------------------------------------------------------------------

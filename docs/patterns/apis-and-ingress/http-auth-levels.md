@@ -30,7 +30,7 @@ flowchart LR
     client[Client]
     public[/GET /api/public/]
     protected[/GET /api/protected?code=.../]
-    admin[/GET /api/admin-only?code=.../]
+    admin[/GET /api/only-admin?code=.../]
     fn[Azure Functions app]
 
     client --> public --> fn
@@ -90,7 +90,7 @@ def protected_endpoint(req: func.HttpRequest) -> func.HttpResponse:
 Admin-key route:
 
 ```python
-@app.route(route="admin-only", methods=["GET"], auth_level=func.AuthLevel.ADMIN)
+@app.route(route="only-admin", methods=["GET"], auth_level=func.AuthLevel.ADMIN)
 def admin_endpoint(req: func.HttpRequest) -> func.HttpResponse:
     """Requires the master (admin) key."""
     return func.HttpResponse("This endpoint requires the admin/master key.")
@@ -102,15 +102,22 @@ Behavior notes:
 - `FUNCTION` requires a function key (`?code=` or `x-functions-key`).
 - `ADMIN` requires host master key and is typically reserved for operational routes.
 - Auth enforcement occurs before handler logic executes.
+- `func start` does not enforce `FUNCTION` or `ADMIN` keys: locally `/api/protected` and
+  `/api/only-admin` answer 200 with no key, a wrong key or the real key. Key checks apply to a
+  deployed Function App, so run the matrix above against Azure to see 401.
+- The host reserves routes whose first segment starts with `admin` or `runtime`; such a route is
+  rejected with "conflicts with one or more built in routes" and returns 404, so the admin demo
+  route is named `only-admin` rather than `admin-only`.
 - Key rotation and distribution become operational concerns as usage grows.
 
 Quick test matrix:
 
 ```text
 GET /api/public                       -> 200 without key
-GET /api/protected                    -> 401/403 without function key
+GET /api/protected                    -> 401 without function key (deployed app)
 GET /api/protected?code=<function>    -> 200
-GET /api/admin-only?code=<master>     -> 200
+GET /api/only-admin                   -> 401 without master key (deployed app)
+GET /api/only-admin?code=<master>     -> 200
 ```
 
 ## Run Locally
@@ -134,7 +141,7 @@ Functions:
 
     public_endpoint:    [GET] http://localhost:7071/api/public
     protected_endpoint: [GET] http://localhost:7071/api/protected
-    admin_endpoint:     [GET] http://localhost:7071/api/admin-only
+    admin_endpoint:     [GET] http://localhost:7071/api/only-admin
 
 Sample response from /api/public:
 This endpoint is public (anonymous).
