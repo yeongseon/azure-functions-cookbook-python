@@ -76,7 +76,8 @@ Use [`azure-functions-doctor-python`](https://github.com/yeongseon/azure-functio
 settings, storage connectivity, and extension health when you are investigating cold-start regressions:
 
 ```bash
-python -m azure_functions_doctor
+pip install azure-functions-doctor
+azure-functions-doctor doctor
 ```
 
 ## Production notes
