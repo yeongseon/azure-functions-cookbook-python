@@ -63,7 +63,8 @@ def test_http_route_executes_the_compiled_graph(
         ("-5 - -2", "calculator", "-3.0"),
         ("2e-3 * 1", "calculator", "0.002"),
         ("1e308 * 2", "calculator", "operands and result must be finite"),
-        ("inf + 1", "calculator", "operands and result must be finite"),
+        ("INF + 1", "calculator", "operands and result must be finite"),
+        ("ınf + 1", "none", "No tool matched; echoing: ınf + 1"),
         ("12 * 3", "calculator", "36.0"),
     ],
 )

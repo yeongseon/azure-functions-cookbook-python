@@ -45,8 +45,9 @@ class InvokeResponse(BaseModel):
 
 
 # --- Tools -----------------------------------------------------------------
-_OPERAND = r"[+-]?(?:(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[+-]?[0-9]+)?|inf(?:inity)?|nan)"
-_EXPRESSION = re.compile(rf"({_OPERAND})\s*([+*-])\s*({_OPERAND})", re.IGNORECASE)
+_NUMBER = r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+_OPERAND = rf"[+-]?(?:{_NUMBER}|(?ai:inf(?:inity)?|nan))"
+_EXPRESSION = re.compile(rf"({_OPERAND})\s*([+*-])\s*({_OPERAND})")
 _TIME_WORD = re.compile(r"\btime\b", re.IGNORECASE)
 _OPERATIONS = {"+": operator.add, "-": operator.sub, "*": operator.mul}
 
