@@ -87,11 +87,18 @@ HTTP AI recipes:
 
 ```python
 @app.route(route="pipeline/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
-@openapi(summary="Start durable AI pipeline", requests=PipelineRequest, responses={202: PipelineStartResponse}, tags=["ai"])
+@openapi(
+    summary="Start durable AI pipeline",
+    requests=PipelineRequest,
+    responses={202: PipelineStartResponse},
+    tags=["ai"],
+)
 @validate_http(body=PipelineRequest, response_model=PipelineStartResponse)
-def start_pipeline(req: func.HttpRequest, body: PipelineRequest, client: df.DurableOrchestrationClient) -> func.HttpResponse:
-    ...
+def start_pipeline(
+    req: func.HttpRequest, body: PipelineRequest, client: df.DurableOrchestrationClient
+) -> func.HttpResponse: ...
 ```
 
 The activities use the `openai` SDK with Azure OpenAI for embedding and answer
@@ -100,8 +107,12 @@ vector. That keeps the workflow explicit:
 
 ```python
 vector = yield context.call_activity("embed_query", payload)
-matches = yield context.call_activity("search_documents", {"vector": vector, "top_k": payload["top_k"]})
-answer = yield context.call_activity("generate_answer", {"question": payload["question"], "documents": matches})
+matches = yield context.call_activity(
+    "search_documents", {"vector": vector, "top_k": payload["top_k"]}
+)
+answer = yield context.call_activity(
+    "generate_answer", {"question": payload["question"], "documents": matches}
+)
 ```
 
 This split makes retries, timeouts, and step-level logging easier to reason

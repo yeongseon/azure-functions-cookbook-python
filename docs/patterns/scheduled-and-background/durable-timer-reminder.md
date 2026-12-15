@@ -49,15 +49,17 @@ sequenceDiagram
 > **Maps to** `examples/scheduled-and-background/durable_timer_reminder/function_app.py`: `reminder_orchestrator` schedules a durable timer via `create_timer`, then calls `send_reminder` when the deadline fires.
 
 ## Implementation
-The starter uses the canonical decorator order for HTTP recipes: `@app.route`, `@with_context`, `@openapi`, `@validate_http`, then `@app.durable_client_input`.
+The starter uses the canonical decorator order for HTTP recipes: `@app.route`, `@app.durable_client_input`, `@with_context`, `@openapi`, then `@validate_http`. The binding decorator must sit directly under `@app.route`; wrappers above it leave the function without a trigger.
 
 ```python
 @app.route(route="reminders/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
 @openapi(summary="Start durable reminder", route="/api/reminders/start", method="post")
 @validate_http(body=ReminderRequest, response_model=ReminderAccepted)
-@app.durable_client_input(client_name="client")
-async def start_reminder(req: func.HttpRequest, body: ReminderRequest, client: df.DurableOrchestrationClient) -> func.HttpResponse:
+async def start_reminder(
+    req: func.HttpRequest, body: ReminderRequest, client: df.DurableOrchestrationClient
+) -> func.HttpResponse:
     payload = body.model_dump()
     instance_id = await client.start_new("reminder_orchestrator", client_input=payload)
 ```
@@ -66,7 +68,9 @@ The orchestration computes the due time deterministically, waits with `create_ti
 
 ```python
 @app.orchestration_trigger(context_name="context")
-def reminder_orchestrator(context: df.DurableOrchestrationContext) -> Generator[Any, Any, dict[str, object]]:
+def reminder_orchestrator(
+    context: df.DurableOrchestrationContext,
+) -> Generator[Any, Any, dict[str, object]]:
     payload = context.get_input() or {}
     due_time = context.current_utc_datetime + timedelta(days=int(payload.get("delay_days", 7)))
     yield context.create_timer(due_time)

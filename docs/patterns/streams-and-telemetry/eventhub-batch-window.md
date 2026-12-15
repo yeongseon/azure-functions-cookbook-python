@@ -49,7 +49,7 @@ sequenceDiagram
 ```
 
 ## Implementation
-The trigger receives `list[func.EventHubEvent]` and processes the full batch in one invocation. Each
+The trigger receives a `typing.List[func.EventHubEvent]` (the Python worker rejects the builtin `list[...]` form on a trigger parameter) and processes the full batch in one invocation. Each
 event body is decoded as JSON when possible; malformed payloads are preserved as raw text so one bad
 message does not fail the whole window.
 
@@ -76,7 +76,7 @@ examples/streams-and-telemetry/eventhub_batch_window/
     connection="EventHubConnection",
     cardinality=func.Cardinality.MANY,
 )
-def process_eventhub_batch_window(events: list[func.EventHubEvent]) -> None:
+def process_eventhub_batch_window(events: List[func.EventHubEvent]) -> None:
     summary = aggregate_batch(events)
     logger.info(
         "Window processed: event_count=%s total_value=%s metrics=%s",

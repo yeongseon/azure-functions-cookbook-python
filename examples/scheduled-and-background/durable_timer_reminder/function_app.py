@@ -48,6 +48,7 @@ class ReminderAccepted(BaseModel):
 
 
 @app.route(route="reminders/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
 @openapi(
     summary="Start durable reminder",
@@ -57,7 +58,6 @@ class ReminderAccepted(BaseModel):
     route="/api/reminders/start",
     method="post",
 )
-@app.durable_client_input(client_name="client")
 @validate_http(body=ReminderRequest, response_model=ReminderAccepted)
 async def start_reminder(
     req: func.HttpRequest,
@@ -96,7 +96,7 @@ def reminder_orchestrator(
 
 
 @app.activity_trigger(input_name="payload")
-def send_reminder(payload: dict[str, object]) -> dict[str, object]:
+def send_reminder(payload: dict) -> dict[str, object]:
     result = {
         "recipient": payload.get("recipient", "unknown@example.com"),
         "subject": payload.get("subject", "Reminder"),

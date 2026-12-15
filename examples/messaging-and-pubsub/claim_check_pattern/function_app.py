@@ -37,6 +37,9 @@ class ClaimCheckRequest(BaseModel):
 
 
 @app.route(route="claim-check/enqueue", methods=["POST"])
+@app.queue_output(
+    arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage"
+)
 @with_context
 @openapi(
     summary="Create claim check",
@@ -44,14 +47,12 @@ class ClaimCheckRequest(BaseModel):
     route="/api/claim-check/enqueue",
     method="post",
 )
-@app.queue_output(
-    arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage"
-)
 @validate_http(body=ClaimCheckRequest)
 def enqueue_claim_check(
     req: func.HttpRequest,
     body: ClaimCheckRequest,
-    claim_queue: func.Out[str], context: func.Context,
+    claim_queue: func.Out[str],
+    context: func.Context,
 ) -> func.HttpResponse:
     from azure.storage.blob import BlobClient
 
