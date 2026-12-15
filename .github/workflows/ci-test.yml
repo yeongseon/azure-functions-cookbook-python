@@ -72,10 +72,17 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: py3.11-quality
+
       - name: Install package with dev extras
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+        run: uv pip install --system --python "$(command -v python)" -e ".[dev]"
 
       - name: Workflow hygiene lint (hatch-matrix)
         run: python tools/lint_hatch_matrix.py
@@ -146,6 +153,18 @@ jobs:
             pyproject.toml
             constraints-min.txt
 
+      # Only the "latest" resolution cells install with uv; "minimum" stays on pip so its
+      # constraints-min.txt / pip check evidence is unchanged (#586).
+      - name: Set up uv
+        if: matrix.resolution == 'latest'
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: py${{ matrix.python-version }}-latest
+
       - name: Assert the runtime interpreter matches the matrix cell
         # Belt-and-braces: tests below run directly on this interpreter (raw
         # pytest, NOT the Python-pinned Hatch env), so 3.11-3.14 are
@@ -163,9 +182,7 @@ jobs:
 
       - name: Install latest dependencies
         if: matrix.resolution == 'latest'
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+        run: uv pip install --system --python "$(command -v python)" -e ".[dev]"
 
       - name: Install minimum dependencies from constraints
         if: matrix.resolution == 'minimum'
