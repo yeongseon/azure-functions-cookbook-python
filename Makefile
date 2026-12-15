@@ -220,10 +220,6 @@ cov: ensure-hatch
 build: ensure-hatch
 	@$(HATCH) build
 
-.PHONY: publish-test
-publish-test: ensure-hatch
-	@$(HATCH) publish --repo test
-
 .PHONY: version
 version: ensure-hatch
 	@echo "Current version:"
