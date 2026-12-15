@@ -129,7 +129,8 @@ def _build_saga_input(req: func.HttpRequest) -> SagaInput:
 @with_context
 async def start_saga_compensation(
     req: func.HttpRequest,
-    client: df.DurableOrchestrationClient, context: func.Context,
+    client: df.DurableOrchestrationClient,
+    context: func.Context,
 ) -> func.HttpResponse:
     payload = _build_saga_input(req)
     logger.info(
@@ -313,7 +314,7 @@ def send_confirmation(payload: SagaInput) -> ActivityResult:
 
 
 @bp.activity_trigger(input_name="payload")
-def refund_payment(payload: dict[str, object]) -> ActivityResult:
+def refund_payment(payload: dict) -> ActivityResult:
     logger.warning(
         "Refunded payment",
         extra={
@@ -333,7 +334,7 @@ def refund_payment(payload: dict[str, object]) -> ActivityResult:
 
 
 @bp.activity_trigger(input_name="payload")
-def release_inventory(payload: dict[str, object]) -> ActivityResult:
+def release_inventory(payload: dict) -> ActivityResult:
     logger.warning(
         "Released inventory",
         extra={

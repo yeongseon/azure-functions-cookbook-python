@@ -30,7 +30,9 @@ class ReportJobRequest(BaseModel):
 @app.route(route="jobs/reports", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @openapi(
     summary="Start a durable report job",
-    description="Accepts work, returns 202, and provides the Durable statusQueryGetUri for polling.",
+    description=(
+        "Accepts work, returns 202, and provides the Durable statusQueryGetUri for polling."
+    ),
     responses={202: dict[str, Any]},
     tags=["async-jobs"],
 )
@@ -86,7 +88,7 @@ def report_job_orchestrator(
 
 
 @app.activity_trigger(input_name="job_request")
-def generate_report_activity(job_request: dict[str, Any]) -> dict[str, Any]:
+def generate_report_activity(job_request: dict) -> dict[str, Any]:
     customer_id = str(job_request.get("customer_id", "unknown"))
     operation = str(job_request.get("operation", "rebuild-report"))
     delay_seconds = int(job_request.get("delay_seconds", 5))

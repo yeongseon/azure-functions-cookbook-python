@@ -68,7 +68,7 @@ def _maybe_probe_upstream(session: Any) -> dict[str, Any]:
 
 
 @app.warm_up_trigger("warmup_context")
-def warmup(warmup_context: object) -> None:
+def warmup(warmup_context) -> None:
     _ = warmup_context
     metrics = _preload_dependencies()
     logger.info("Warmup trigger invoked; preloaded cold-start dependencies.", extra=metrics)
