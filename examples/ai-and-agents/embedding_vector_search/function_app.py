@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 import azure.functions as func
 from azure_functions_logging import get_logger, setup_logging, with_context
@@ -67,10 +68,41 @@ def _setting(name: str) -> str:
     return os.getenv(name, "").strip()
 
 
+def _openai_client() -> Any | None:
+    endpoint = _setting("AZURE_OPENAI_ENDPOINT")
+    api_key = _setting("AZURE_OPENAI_KEY")
+    if AzureOpenAI is None or not endpoint or not api_key:
+        return None
+    return AzureOpenAI(
+        api_key=api_key,
+        api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
+        azure_endpoint=endpoint,
+        timeout=30.0,
+        max_retries=0,
+    )
+
+
+def _search_client() -> Any | None:
+    endpoint = _setting("AI_SEARCH_ENDPOINT")
+    api_key = _setting("AI_SEARCH_KEY")
+    index_name = _setting("AI_SEARCH_INDEX") or "knowledge-index"
+    if SearchClient is None or AzureKeyCredential is None or not endpoint or not api_key:
+        return None
+    return SearchClient(
+        endpoint=endpoint, index_name=index_name, credential=AzureKeyCredential(api_key)
+    )
+
+
 def _vector_search(query: str, top_k: int) -> list[SearchResult]:
-    openai_endpoint, openai_key = _setting("AZURE_OPENAI_ENDPOINT"), _setting("AZURE_OPENAI_KEY")
-    search_endpoint, search_key = _setting("AI_SEARCH_ENDPOINT"), _setting("AI_SEARCH_KEY")
-    settings = (openai_endpoint, openai_key, search_endpoint, search_key)
+    settings = tuple(
+        _setting(name)
+        for name in (
+            "AZURE_OPENAI_ENDPOINT",
+            "AZURE_OPENAI_KEY",
+            "AI_SEARCH_ENDPOINT",
+            "AI_SEARCH_KEY",
+        )
+    )
     if not any(settings):
         return [
             SearchResult(
@@ -84,20 +116,10 @@ def _vector_search(query: str, top_k: int) -> list[SearchResult]:
     # mistake: report it instead of quietly serving offline data.
     if not all(settings):
         raise PartialConfigurationError
-    if AzureOpenAI is None or SearchClient is None or AzureKeyCredential is None:
+    openai_client = _openai_client()
+    search_client = _search_client()
+    if openai_client is None or search_client is None:
         raise PartialConfigurationError
-    openai_client = AzureOpenAI(
-        api_key=openai_key,
-        api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
-        azure_endpoint=openai_endpoint,
-        timeout=30.0,
-        max_retries=0,
-    )
-    search_client = SearchClient(
-        endpoint=search_endpoint,
-        index_name=_setting("AI_SEARCH_INDEX") or "knowledge-index",
-        credential=AzureKeyCredential(search_key),
-    )
 
     embedding = openai_client.embeddings.create(
         model=os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"),
