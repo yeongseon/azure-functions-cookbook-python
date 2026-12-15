@@ -66,6 +66,10 @@ AFFECTED_HANDLERS: list[tuple[str, str]] = [
     ("apis-and-ingress/apim_function_backend", "get_catalog_item"),
     ("data-and-pipelines/db_input_output", "create_item"),
     ("data-and-pipelines/db_input_output", "list_items"),
+    # Model-returning handlers behind the ``serialize`` adapter (#606).
+    ("apis-and-ingress/openapi_inference", "inferred_greeting"),
+    ("apis-and-ingress/openapi_inference_opt_out", "inferred_greeting"),
+    ("apis-and-ingress/openapi_inference_opt_out", "opted_out_greeting"),
 ]
 
 

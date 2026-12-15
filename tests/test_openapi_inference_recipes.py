@@ -16,10 +16,8 @@ schema proves the documented behavior:
 
 from __future__ import annotations
 
-import inspect
 import json
 import logging
-import typing
 from typing import Any
 
 import azure.functions as func
@@ -164,20 +162,3 @@ def test_recipe_handler_actually_serves_a_request(
 
     assert response.status_code == 200
     assert json.loads(response.get_body())["message"] == "Hello, Ada!"
-
-
-@pytest.mark.parametrize("example", [INFERENCE_EXAMPLE, OPT_OUT_EXAMPLE])
-def test_registered_handlers_expose_http_response_to_the_worker(example: str) -> None:
-    """The worker rejects an HTTP function whose return annotation is not ``HttpResponse``.
-
-    It reads ``typing.get_type_hints`` and ``inspect.signature`` of the registered function,
-    both of which follow ``__wrapped__``/``__annotations__`` back to the model-returning
-    handler unless the adapter hides them. The module-import tests above never look at this.
-    """
-    clear_openapi_registry()
-    module = load_example_module(example)
-
-    for function in module.app.get_functions():
-        user_function = function.get_user_function()
-        assert typing.get_type_hints(user_function)["return"] is func.HttpResponse
-        assert inspect.signature(user_function).return_annotation is func.HttpResponse
