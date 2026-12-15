@@ -20,6 +20,16 @@ variable "location" {
   default = "eastus"
 }
 
+variable "aad_client_id" {
+  type        = string
+  description = "Application (client) ID of the Entra ID app registration that protects the API"
+}
+
+variable "aad_tenant_id" {
+  type        = string
+  description = "Entra ID tenant ID that issues the tokens EasyAuth accepts"
+}
+
 locals {
   storage_account_name = substr("${replace(lower(var.base_name), "-", "")}store", 0, 24)
 }
@@ -59,6 +69,23 @@ resource "azurerm_linux_function_app" "func" {
   site_config {
     application_stack {
       python_version = "3.11"
+    }
+  }
+
+  auth_settings_v2 {
+    auth_enabled           = true
+    require_authentication = true
+    unauthenticated_action = "Return401"
+    default_provider       = "azureactivedirectory"
+
+    login {
+      token_store_enabled = false
+    }
+
+    active_directory_v2 {
+      client_id            = var.aad_client_id
+      tenant_auth_endpoint = "https://login.microsoftonline.com/${var.aad_tenant_id}/v2.0"
+      allowed_audiences    = [var.aad_client_id, "api://${var.aad_client_id}"]
     }
   }
 
