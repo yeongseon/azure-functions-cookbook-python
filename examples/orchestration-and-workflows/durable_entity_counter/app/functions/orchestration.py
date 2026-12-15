@@ -14,13 +14,29 @@ bp = df.Blueprint()
 def counter_entity(context: df.DurableEntityContext) -> None:
     current_value = context.get_state(lambda: 0)
     operation = context.operation_name or ""
-    raw_amount = context.get_input()
+    try:
+        raw_amount = context.get_input()
+    except TypeError:
+        # Signals sent without a value (reset, get, add with the default step) carry no input.
+        raw_amount = None
     amount = int(raw_amount) if raw_amount is not None else None
 
     next_state, result = apply_counter_operation(current_value, operation, amount)
     if operation in {"add", "reset"}:
         context.set_state(next_state)
     context.set_result(result)
+
+
+def _read_value(req: func.HttpRequest) -> int | None:
+    amount_param = req.params.get("value")
+    if amount_param is not None:
+        return int(amount_param)
+
+    if req.get_body():
+        parsed_body = json.loads(req.get_body().decode("utf-8"))
+        if isinstance(parsed_body, dict) and "value" in parsed_body:
+            return int(parsed_body["value"])
+    return None
 
 
 @bp.route(
@@ -36,13 +52,14 @@ async def signal_counter(
     operation = req.route_params["operation"]
     entity_id = df.EntityId("counter_entity", "counter")
 
-    amount_param = req.params.get("value")
-    value: int | None = int(amount_param) if amount_param is not None else None
-
-    if value is None and req.get_body():
-        parsed_body = json.loads(req.get_body().decode("utf-8"))
-        if isinstance(parsed_body, dict) and "value" in parsed_body:
-            value = int(parsed_body["value"])
+    try:
+        value = _read_value(req)
+    except (TypeError, ValueError):
+        return func.HttpResponse(
+            json.dumps({"error": "value must be an integer"}),
+            mimetype="application/json",
+            status_code=400,
+        )
 
     signal_value = value if operation == "add" else None
     await client.signal_entity(entity_id, operation, signal_value)
