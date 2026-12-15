@@ -32,9 +32,9 @@ full_stack_crud_api/
 
 ## Endpoints
 
-- `GET /api/items?page=1&page_size=20` — list items with pagination
+- `GET /api/items?page=1&page_size=20` — list items with pagination (`page` up to 1,000,000, `page_size` up to 100)
 - `GET /api/items/{id}` — fetch one item
-- `POST /api/items` — create an item
+- `POST /api/items` — create an item (`price` from 0 to 99,999,999.99 with at most two decimal places, matching the `Numeric(10, 2)` column)
 - `PUT /api/items/{id}` — replace an item
 - `DELETE /api/items/{id}` — delete an item
 
