@@ -105,10 +105,14 @@ Create endpoint with validation, OpenAPI metadata, and management URL extraction
 
 ```python
 @app.route(route="jobs", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
-@openapi(summary="Create an async job", requests=JobCreateRequest, responses={202: JobAcceptedResponse})
-@validate_http(body=JobCreateRequest, response_model=JobAcceptedResponse)
+@openapi(
+    summary="Create an async job", requests=JobCreateRequest, responses={202: JobAcceptedResponse}
+)
 @app.durable_client_input(client_name="client")
-async def create_job(req: func.HttpRequest, body: JobCreateRequest, client: df.DurableOrchestrationClient):
+@validate_http(body=JobCreateRequest, response_model=JobAcceptedResponse)
+async def create_job(
+    req: func.HttpRequest, body: JobCreateRequest, client: df.DurableOrchestrationClient
+):
     instance_id = await client.start_new("async_job_orchestrator", None, body.model_dump())
     check_status = client.create_check_status_response(req, instance_id)
 ```

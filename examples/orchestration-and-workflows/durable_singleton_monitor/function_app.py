@@ -47,11 +47,15 @@ async def _ensure_monitor(client: df.DurableOrchestrationClient) -> str:
 
 
 @app.route(route="monitor/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
 @openapi(
-    summary="Ensure singleton monitor", tags=["Durable"], route="/api/monitor/start", method="post"
+    summary="Ensure singleton monitor",
+    tags=["Durable"],
+    route="/api/monitor/start",
+    method="post",
+    responses={202: MonitorStatus},
 )
-@app.durable_client_input(client_name="client")
 async def start_monitor(
     req: func.HttpRequest, client: df.DurableOrchestrationClient, context: func.Context
 ) -> func.HttpResponse:
@@ -96,5 +100,5 @@ def poll_external_state(payload: object) -> dict[str, object]:
 
 
 @app.activity_trigger(input_name="payload")
-def emit_alert(payload: dict[str, object]) -> None:
+def emit_alert(payload: dict) -> None:
     logger.warning("Detected monitored state change", extra=payload)

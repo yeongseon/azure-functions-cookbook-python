@@ -118,7 +118,9 @@ def _project_job_status(status: Any, instance_id: str) -> dict[str, Any]:
 @app.route(route="jobs", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @openapi(
     summary="Create a durable async job",
-    description="Starts a Durable Functions orchestration and returns built-in HTTP management URLs.",
+    description=(
+        "Starts a Durable Functions orchestration and returns built-in HTTP management URLs."
+    ),
     tags=["async-jobs"],
 )
 @app.durable_client_input(client_name="client")
@@ -231,7 +233,9 @@ async def cancel_job(
         {
             "status": "cancellation-requested",
             "instanceId": instance_id,
-            "message": "Termination has been queued. Poll status until lifecycleState becomes cancelled.",
+            "message": (
+                "Termination has been queued. Poll status until lifecycleState becomes cancelled."
+            ),
             "reason": query.reason,
         },
         status_code=202,
@@ -245,7 +249,9 @@ async def cancel_job(
 )
 @openapi(
     summary="Purge async job history",
-    description="Purges Durable Functions history for a completed, failed, or cancelled job instance.",
+    description=(
+        "Purges Durable Functions history for a completed, failed, or cancelled job instance."
+    ),
     responses={202: OperationResponse, 404: dict[str, str], 409: dict[str, str]},
     tags=["async-jobs"],
 )
@@ -310,7 +316,7 @@ def async_job_orchestrator(
 
 
 @app.activity_trigger(input_name="job_request")
-def run_async_job_activity(job_request: dict[str, Any]) -> dict[str, Any]:
+def run_async_job_activity(job_request: dict) -> dict[str, Any]:
     job_type = str(job_request.get("job_type", "unknown-job"))
     customer_id = str(job_request.get("customer_id", "unknown-customer"))
     duration_seconds = int(job_request.get("duration_seconds", 10))
