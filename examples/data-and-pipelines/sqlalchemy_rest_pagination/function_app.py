@@ -35,7 +35,8 @@ Base.metadata.create_all(bind=ENGINE)
 
 
 class PaginationQuery(BaseModel):
-    page: int = Field(default=1, ge=1)
+    # The upper bound keeps (page - 1) * page_size inside SQLite's integer range.
+    page: int = Field(default=1, ge=1, le=1_000_000)
     page_size: int = Field(default=20, ge=1, le=100)
 
 
