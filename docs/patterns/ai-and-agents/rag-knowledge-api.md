@@ -16,8 +16,9 @@ The example also layers in `azure-functions-validation-python`,
 `azure-functions-openapi-python`, and `azure-functions-logging-python` so the API has schema
 validation, generated contracts, and structured telemetry.
 
-The example uses a local fallback stub for retrieval.
-Wire in real Azure AI Search and Azure OpenAI endpoints via environment variables for production use.
+The example uses a local fallback stub for retrieval and calls no Azure service.
+Setting Azure AI Search or Azure OpenAI environment variables alone changes nothing: to use real
+services, replace `_create_knowledge_client()` with a client that calls them.
 
 ## When to Use
 - You want a thin serverless API in front of a vector-backed knowledge base.
@@ -59,7 +60,7 @@ flowchart LR
 - `azure-functions-validation-python`
 - `azure-functions-openapi-python`
 - `azure-functions-logging-python`
-- Azure AI Search and an LLM/embedding endpoint configured via environment variables
+- Optional, only after you replace the local stub: Azure AI Search and an LLM/embedding endpoint
 
 ## Project Structure
 ```text
@@ -72,8 +73,9 @@ examples/ai-and-agents/rag_knowledge_api/
 ```
 
 ## Implementation
-The example uses a local fallback stub for retrieval. Wire in real Azure AI Search
-and Azure OpenAI via environment variables to enable production RAG behavior.
+The example uses a local fallback stub for retrieval. Environment variables alone do not enable
+Azure AI Search or Azure OpenAI: replace `_create_knowledge_client()` with a client that calls
+them (the deployment templates do not create those services).
 
 ```python
 def _create_knowledge_client() -> object:
@@ -104,9 +106,7 @@ result = client.ask(
 `/ingest` accepts a batch of documents and passes them to the knowledge store.
 
 ```python
-result = client.ingest_documents(
-    [document.model_dump() for document in body.documents]
-)
+result = client.ingest_documents([document.model_dump() for document in body.documents])
 ```
 
 ## Behavior
