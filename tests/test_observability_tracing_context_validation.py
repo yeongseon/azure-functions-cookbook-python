@@ -21,10 +21,12 @@ from __future__ import annotations
 from collections.abc import Callable
 import json
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import azure.functions as func
 from opentelemetry import trace
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+import pytest
 
 from tests._isolation import load_example_module
 
@@ -125,3 +127,51 @@ def test_missing_traceparent_generates_valid_replacement_without_tracestate() ->
     assert payload["generated_traceparent"] == "true"
     assert _otel_accepts(response.headers["traceparent"])
     assert response.headers.get("tracestate") is None
+
+
+def _request_with_headers(
+    headers: dict[str, str], url: str = "http://localhost/api/trace-demo"
+) -> func.HttpRequest:
+    return func.HttpRequest(method="GET", url=url, headers=headers, params={}, body=b"")
+
+
+@pytest.mark.parametrize(
+    "bad_id", ["caf\u00e9", "x" * 129, "has space", "tab\tinside", "line\nbreak", "\u0000"]
+)
+def test_invalid_correlation_id_is_replaced_by_a_generated_id(bad_id: str) -> None:
+    handler = _handler()
+
+    response = handler(req=_request_with_headers({"x-correlation-id": bad_id}), context=_context())
+
+    correlation_id = response.headers["x-correlation-id"]
+    assert correlation_id.startswith("corr-")
+    assert correlation_id.isascii()
+    assert bad_id not in response.get_body().decode()
+
+
+def test_valid_correlation_id_is_reused() -> None:
+    handler = _handler()
+
+    response = handler(
+        req=_request_with_headers({"x-correlation-id": "checkout-req-42"}), context=_context()
+    )
+
+    assert response.headers["x-correlation-id"] == "checkout-req-42"
+
+
+def test_query_string_is_not_logged() -> None:
+    module = load_example_module(EXAMPLE_PATH)
+    handler: TraceHandler = next(
+        f.get_user_function()
+        for f in module.app.get_functions()
+        if f.get_function_name() == "trace_demo"
+    )
+    url = "http://localhost/api/trace-demo?code=SECRET123&email=jane@example.com"
+
+    with patch.object(module, "logger") as logger:
+        handler(req=_request_with_headers({}, url=url), context=_context())
+
+    logged = repr(logger.info.call_args_list)
+    assert "SECRET123" not in logged
+    assert "jane@example.com" not in logged
+    assert "/api/trace-demo" in logged
