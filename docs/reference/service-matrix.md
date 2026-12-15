@@ -71,7 +71,7 @@ Column abbreviations:
 | **Front Door** | [BFF Facade API](../patterns/apis-and-ingress/bff-facade-api.md), [Hello HTTP Minimal](../patterns/apis-and-ingress/hello-http-minimal.md) | — | — | — | — | — | — | — | — | — | — | — | — |
 | **CDN** | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | **Key Vault** | — | — | — | — | — | — | — | — | — | [Secretless Key Vault](../patterns/security-and-tenancy/secretless-keyvault.md) | — | — | — |
-| **Azure Cache for Redis** | — | — | — | — | — | — | — | — | [Circuit Breaker](../patterns/reliability/circuit-breaker.md) | — | — | — | — |
+| **Azure Cache for Redis** | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | **Cosmos DB** | — | — | — | — | — | — | [Change Feed Processor](../patterns/data-and-pipelines/change-feed-processor.md), [DB Input and Output Bindings](../patterns/data-and-pipelines/db-input-output.md), [CQRS Read Projection](../patterns/data-and-pipelines/cqrs-read-projection.md), [ETL Enrichment](../patterns/data-and-pipelines/etl-enrichment.md) | [Durable Fan-Out Fan-In](../patterns/orchestration-and-workflows/durable-fan-out-fan-in.md) | [Outbox Pattern](../patterns/reliability/outbox-pattern.md) | — | — | — | — |
 | **Azure SQL** | [Full-Stack CRUD API](../patterns/apis-and-ingress/full-stack-crud-api.md) | — | — | — | — | — | [DB Input and Output Bindings](../patterns/data-and-pipelines/db-input-output.md), [SQLAlchemy REST Pagination](../patterns/data-and-pipelines/sqlalchemy-rest-pagination.md) | — | — | — | — | — | — |
 | **Blob Storage** | — | — | [Blob Upload Processor](../patterns/blob-and-file-triggers/blob-upload-processor.md), [Blob Event Grid Trigger](../patterns/blob-and-file-triggers/blob-eventgrid-trigger.md) | — | — | — | [File Processing Pipeline](../patterns/data-and-pipelines/file-processing-pipeline.md) | — | — | [Managed Identity Storage](../patterns/security-and-tenancy/managed-identity-storage.md) | — | — | — |
@@ -94,7 +94,7 @@ The following service-category combinations have no recipe today. These represen
 | **Front Door** | Sched, Blob, Async, Msg, Stream, Data, Orch, Rely, Sec, Ops, RT, AI | Front Door routes to HTTP triggers only; no native binding |
 | **CDN** | All | CDN offloads static assets; no native Functions trigger or binding exists |
 | **Key Vault** | APIs, Sched, Blob, Async, Msg, Stream, Data, Orch, Rely, Ops, RT, AI | Key Vault is consumed via secret references and the SDK, not a dedicated binding |
-| **Azure Cache for Redis** | APIs, Sched, Blob, Async, Msg, Stream, Data, Orch, Sec, Ops, RT, AI | No native Redis trigger/binding in the v2 Python model; SDK-only today |
+| **Azure Cache for Redis** | APIs, Sched, Blob, Async, Msg, Stream, Data, Orch, Rely, Sec, Ops, RT, AI | No native Redis trigger/binding in the v2 Python model; SDK-only today |
 | **Cosmos DB** | APIs, Sched, Blob, Async, Msg, Stream, Sec, Ops, RT, AI | HTTP + Cosmos DB (CRUD API), Timer + Cosmos DB (scheduled aggregation) are good candidates |
 | **Azure SQL** | Sched, Blob, Async, Msg, Stream, Orch, Rely, Sec, Ops, RT, AI | SQL trigger (change tracking) support is preview; Sec recipe for Managed Identity SQL is a gap |
 | **Blob Storage** | APIs, Sched, Async, Msg, Stream, Orch, Rely, Ops, RT, AI | HTTP + Blob (upload endpoint), Timer + Blob (cleanup job) are natural additions |

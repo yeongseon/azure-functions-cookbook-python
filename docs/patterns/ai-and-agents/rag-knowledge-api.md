@@ -1,10 +1,12 @@
 # RAG Knowledge API
 
-> **Trigger**: HTTP | **State**: stateless | **Guarantee**: request-response | **Difficulty**: intermediate | **Showcase**: Azure AI Search + OpenAI
+> **Trigger**: HTTP | **State**: stateless | **Guarantee**: request-response | **Difficulty**: intermediate | **Showcase**: local RAG API shape
 
 ## Overview
-This recipe builds a Retrieval-Augmented Generation (RAG) API on Azure Functions
-using Azure AI Search and Azure OpenAI directly.
+This recipe shows the shape of a Retrieval-Augmented Generation (RAG) API on Azure Functions:
+request validation, ingest and ask endpoints, and a retrieval client behind one function.
+Retrieval is a local in-memory stub; Azure AI Search and Azure OpenAI are optional extension
+points you add by replacing that client.
 
 The function app exposes two HTTP endpoints:
 

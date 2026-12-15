@@ -2,7 +2,7 @@
 
 📖 [Full documentation](https://yeongseon.dev/azure-functions-python/cookbook/patterns/ai-and-agents/rag-knowledge-api/)
 
-Demonstrates a minimal RAG API using Azure AI Search and Azure OpenAI, combined with
+Demonstrates a local RAG API shape with an in-memory retrieval stub and optional Azure AI Search and Azure OpenAI extension points, combined with
 `azure-functions-validation-python`, `azure-functions-openapi-python`, and
 `azure-functions-logging-python`.
 
