@@ -59,6 +59,7 @@ jobs:
     env:
       # A skipped or xfailed e2e test is not evidence (#439).
       PYTEST_ADDOPTS: -p tools.pytest_fail_on_skip
+      FUNCTIONS_CORE_TOOLS_VERSION: "4.12.0"
 
     steps:
       - name: Checkout code
@@ -74,13 +75,14 @@ jobs:
         with:
           node-version: "20"
 
+      # npm is the install path the sibling repos use. The packages.microsoft.com apt feed
+      # has no signing key for Ubuntu 26.04 (ubuntu-latest), so apt-get update fails there.
       - name: Install Azure Functions Core Tools
         run: |
-          curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > microsoft.gpg
-          sudo mv microsoft.gpg /etc/apt/trusted.gpg.d/microsoft.gpg
-          sudo sh -c 'echo "deb [arch=amd64] https://packages.microsoft.com/repos/microsoft-ubuntu-$(lsb_release -cs)-prod $(lsb_release -cs) main" > /etc/apt/sources.list.d/dotnetdev.list'
-          sudo apt-get update
-          sudo apt-get install -y azure-functions-core-tools-4
+          npm install -g "azure-functions-core-tools@${FUNCTIONS_CORE_TOOLS_VERSION}"
+          FUNC_VERSION="$(func --version)"
+          echo "Installed func: ${FUNC_VERSION}"
+          test "${FUNC_VERSION}" = "${FUNCTIONS_CORE_TOOLS_VERSION}"
 
       - name: Install Azurite
         run: npm install -g azurite
