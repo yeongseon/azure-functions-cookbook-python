@@ -74,6 +74,7 @@ def canonical_gaps(project: Path, root: Path) -> tuple[InspectionGap, ...]:
                         "os": "os",
                         "setup_logging": "azure_functions_logging",
                         "get_logger": "azure_functions_logging",
+                        "JsonFormatter": "azure_functions_logging",
                         "with_context": "azure_functions_logging",
                         "openapi": "azure_functions_openapi",
                         "validate_http": "azure_functions_validation",
@@ -231,7 +232,10 @@ def canonical_gaps(project: Path, root: Path) -> tuple[InspectionGap, ...]:
                 case ast.If():
                     allowed = "PUBLIC_DEMO" in constants and same_shape(statement, WARNING)
                 case ast.Expr(value=ast.Call()):
-                    allowed = ast.unparse(statement.value) == "setup_logging(format='json')"
+                    allowed = ast.unparse(statement.value) in {
+                        "setup_logging(format='json')",
+                        "setup_logging(format='json', functions_formatter=JsonFormatter())",
+                    }
                     call = statement.value
                     if (
                         isinstance(call, ast.Call)

@@ -94,6 +94,9 @@ All handlers emit structured logs through `azure-functions-logging`, and the HTT
 [Information] Reminder callback reached delivery step recipient=ada@example.com subject=Trial expiry delivery=queued
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+
 ## Production Considerations
 - Idempotency: reminder activities must tolerate replay or duplicate wake-ups.
 - Determinism: keep all time math inside the orchestrator based on `current_utc_datetime`.

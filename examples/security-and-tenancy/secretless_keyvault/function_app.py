@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol, TypeVar, cast
 
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 
 F = TypeVar("F", bound=Callable[..., object])
 
@@ -95,7 +95,7 @@ except ImportError:
     func = _FallbackFuncModule()
 
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
 
@@ -124,7 +124,7 @@ def secretless_keyvault(req: func.HttpRequest) -> func.HttpResponse:
         },
     )
 
-    response_factory = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))
+    response_factory = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))  # noqa: B009
     return response_factory(
         json.dumps(
             {

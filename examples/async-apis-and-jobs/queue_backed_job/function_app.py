@@ -11,12 +11,12 @@ from uuid import uuid4
 
 import azure.functions as func
 from azure.storage.blob import BlobServiceClient
-from azure_functions_logging import setup_logging
+from azure_functions_logging import JsonFormatter, setup_logging
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
 
-_ = setup_logging(format="json")
+_ = setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = logging.getLogger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -69,7 +69,10 @@ def _json_response(payload: dict[str, Any], status_code: int) -> func.HttpRespon
 @app.route(route="jobs", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @openapi(
     summary="Submit a queue-backed job",
-    description="Validates input, stores an accepted job record, and enqueues work for background processing.",
+    description=(
+        "Validates input, stores an accepted job record, "
+        "and enqueues work for background processing."
+    ),
     responses={202: dict[str, Any]},
     tags=["async-jobs"],
 )
@@ -178,7 +181,9 @@ def process_job(msg: func.QueueMessage) -> None:
     completed_at = _utc_now()
     result = {
         "artifactUrl": f"https://example.invalid/jobs/{job_id}.json",
-        "summary": f"Processed {job.get('job_type', 'job')} for {job.get('customer_id', 'unknown')}",
+        "summary": (
+            f"Processed {job.get('job_type', 'job')} for {job.get('customer_id', 'unknown')}"
+        ),
     }
 
     _write_job_status(

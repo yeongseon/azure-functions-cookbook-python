@@ -119,6 +119,9 @@ that value with the Key Vault reference syntax shown above.
 [Information] Executed 'Functions.secretless_keyvault' (Succeeded)
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
+
 ## Production Considerations
 - Caching: Key Vault references are platform-resolved, so secret refresh is not per-request.
 - Logging: never emit the secret itself; log only presence, name, version hints, or source metadata.

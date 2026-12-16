@@ -87,10 +87,13 @@ def inspect_dead_letter_queue(req: func.HttpRequest) -> func.HttpResponse:
 Replay uses the SDK because output bindings are not a good fit for iterating over and completing DLQ messages.
 
 ```python
-with client.get_queue_receiver(
-    queue_name=QUEUE_NAME,
-    sub_queue=ServiceBusSubQueue.DEAD_LETTER,
-) as receiver, client.get_queue_sender(queue_name=QUEUE_NAME) as sender:
+with (
+    client.get_queue_receiver(
+        queue_name=QUEUE_NAME,
+        sub_queue=ServiceBusSubQueue.DEAD_LETTER,
+    ) as receiver,
+    client.get_queue_sender(queue_name=QUEUE_NAME) as sender,
+):
     messages = receiver.receive_messages(max_message_count=batch_size, max_wait_time=5)
     for message in messages:
         sender.send_messages(_build_replay_message(message))
@@ -140,6 +143,9 @@ curl -X POST "http://localhost:7071/api/servicebus/dlq/replay?code=<function-key
 [Warning] Dead-lettered Service Bus message detected {'message_id': 'ord-42', 'dead_letter_reason': 'MaxDeliveryCountExceeded', 'delivery_count': 10}
 [Information] Replayed dead-lettered Service Bus message {'original_message_id': 'ord-42', 'replayed_message_id': 'ord-42-replay-a1b2c3d4'}
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
 
 ## Production Considerations
 - Idempotency: replayed messages can be delivered again, so consumers must tolerate duplicates.

@@ -58,7 +58,9 @@ The timer and HTTP starter both call the same `_ensure_monitor` helper, preventi
 @app.timer_trigger(schedule="0 */5 * * * *", arg_name="timer")
 @app.durable_client_input(client_name="client")
 @with_context
-async def ensure_monitor_timer(timer: func.TimerRequest, client: df.DurableOrchestrationClient) -> None:
+async def ensure_monitor_timer(
+    timer: func.TimerRequest, client: df.DurableOrchestrationClient
+) -> None:
     instance_id = await _ensure_monitor(client)
 ```
 
@@ -79,6 +81,9 @@ The orchestration runs one poll cycle, conditionally alerts, waits on a durable 
 [Information] Polled external API state target=inventory-api changed=True version=etag-2026-04-17T12:00:00Z
 [Warning] Detected monitored state change target=inventory-api changed=True version=etag-2026-04-17T12:00:00Z
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
 
 ## Production Considerations
 - Singleton identity: choose one stable instance ID per monitored target.

@@ -129,6 +129,9 @@ Upload a blob such as `customers-2026-04-17.json` to the `raw-data` container:
 [Information] Loaded enriched rows target_table=enriched_customers count=2
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
+
 ## Production Considerations
 - Scaling: blob-trigger concurrency affects downstream database pressure; size connection pools accordingly.
 - Retries: blob-trigger replays can reinsert rows, so use upserts or natural keys in the destination.
