@@ -193,7 +193,7 @@ GET /api/orders/order-1001/projection
 ```
 
 !!! note "Log format under the Functions host"
-    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name` only for the HTTP handlers (`create_order`, `get_order_projection`); the Cosmos DB trigger `project_order_read_models`, which writes the projection log lines shown above, is not decorated, so those lines have `invocation_id: null`.
 
 ## Production Considerations
 - **Idempotency**: change feed delivery is at-least-once, so projection writes must be safe to replay.

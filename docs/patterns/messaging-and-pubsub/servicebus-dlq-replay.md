@@ -145,7 +145,7 @@ curl -X POST "http://localhost:7071/api/servicebus/dlq/replay?code=<function-key
 ```
 
 !!! note "Log format under the Functions host"
-    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name` only for `replay_dead_letter_queue`, so the `Replayed dead-lettered Service Bus message` line can be matched to its host `Executing 'Functions.replay_dead_letter_queue'` line. `inspect_dead_letter_queue` is not decorated, so the `Dead-lettered Service Bus message detected` line has `invocation_id: null`.
 
 ## Production Considerations
 - Idempotency: replayed messages can be delivered again, so consumers must tolerate duplicates.

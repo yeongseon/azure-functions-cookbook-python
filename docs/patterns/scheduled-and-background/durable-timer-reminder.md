@@ -95,7 +95,7 @@ All handlers emit structured logs through `azure-functions-logging`, and the HTT
 ```
 
 !!! note "Log format under the Functions host"
-    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name` only for the HTTP starter `start_reminder`; the activity `send_reminder`, which writes the `Reminder callback reached delivery step` line, is not decorated, so that line has `invocation_id: null`.
 
 ## Production Considerations
 - Idempotency: reminder activities must tolerate replay or duplicate wake-ups.

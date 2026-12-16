@@ -179,6 +179,7 @@ def canonical_gaps(project: Path, root: Path) -> tuple[InspectionGap, ...]:
                         "logger",
                         "PUBLIC_DEMO",
                         "setup_logging",
+                        "JsonFormatter",
                         "get_logger",
                         "openapi",
                         "with_context",
@@ -232,10 +233,15 @@ def canonical_gaps(project: Path, root: Path) -> tuple[InspectionGap, ...]:
                 case ast.If():
                     allowed = "PUBLIC_DEMO" in constants and same_shape(statement, WARNING)
                 case ast.Expr(value=ast.Call()):
-                    allowed = ast.unparse(statement.value) in {
-                        "setup_logging(format='json')",
-                        "setup_logging(format='json', functions_formatter=JsonFormatter())",
-                    }
+                    # Both names must be the validated azure_functions_logging imports above
+                    # (a local def/class/assignment of either name is rejected elsewhere).
+                    text = ast.unparse(statement.value)
+                    allowed = (
+                        text == "setup_logging(format='json')" and "setup_logging" in imported
+                    ) or (
+                        text == "setup_logging(format='json', functions_formatter=JsonFormatter())"
+                        and {"setup_logging", "JsonFormatter"} <= imported
+                    )
                     call = statement.value
                     if (
                         isinstance(call, ast.Call)

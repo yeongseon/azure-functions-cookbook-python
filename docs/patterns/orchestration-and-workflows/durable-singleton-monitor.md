@@ -83,7 +83,7 @@ The orchestration runs one poll cycle, conditionally alerts, waits on a durable 
 ```
 
 !!! note "Log format under the Functions host"
-    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name` only for `start_monitor` and `ensure_monitor_timer`; the activities `poll_external_state` and `emit_alert` are not decorated, so their lines have `invocation_id: null`.
 
 ## Production Considerations
 - Singleton identity: choose one stable instance ID per monitored target.
