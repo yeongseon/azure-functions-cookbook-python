@@ -403,7 +403,7 @@ _OTHER_DECORATORS = frozenset({"mcp_tool_property", "durable_openai_agent_orches
 
 def test_method_lists_match_the_installed_sdk_source() -> None:
     # Classification is by source, not by name: a decorator goes through
-    # ``_configure_function_builder`` (or is listed in ``_OTHER_DECORATORS``).
+    # ``_configure_function_builder`` or the Durable delegate (or is in ``_OTHER_DECORATORS``).
     wrong: list[str] = []
     for cls in (func.FunctionApp, func.Blueprint, df.DFApp, df.Blueprint):
         for name in dir(cls):
@@ -411,7 +411,12 @@ def test_method_lists_match_the_installed_sdk_source() -> None:
                 continue
             member = inspect.getattr_static(cls, name)
             source = "" if isinstance(member, property) else inspect.getsource(member)
-            is_decorator = "_configure_function_builder" in source or name in _OTHER_DECORATORS
+            is_decorator = (
+                "_configure_function_builder" in source
+                # azure.functions delegates the Durable decorators to the durable blueprint
+                or "_invoke_df_decorator" in source
+                or name in _OTHER_DECORATORS
+            )
             if name in _BINDING_METHODS and not is_decorator:
                 wrong.append(f"{cls.__name__}.{name}: listed as a decorator but is not one")
             if name in _NON_DECORATOR_METHODS and is_decorator:
