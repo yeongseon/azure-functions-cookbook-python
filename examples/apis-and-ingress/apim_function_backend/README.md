@@ -37,4 +37,6 @@ of the function.
 ## Expected Output
 
 - `GET /api/catalog/{item_id}` returns backend metadata plus APIM forwarding headers.
-- `GET /api/catalog/health` provides a simple probe for APIM backend health checks.
+- `GET /api/catalog/health` provides a simple probe for APIM backend health checks. The Functions host
+  resolves overlapping routes in function-name order, so the `catalog_health` function is named to sort
+  before `get_catalog_item`; otherwise `health` would be treated as an item id.
