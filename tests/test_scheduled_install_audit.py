@@ -92,7 +92,9 @@ def test_main_axis_installs_sibling_sources_before_the_cookbook_dependencies() -
     run = steps[sibling]["run"]
     assert "--no-deps" not in run
     assert "--force-reinstall" not in run
-    assert len(re.findall(r"@ git\+https://github\.com/yeongseon/", run)) == 6
+    assert len(re.findall(r"@ git\+https://github\.com/yeongseon/", run)) == len(
+        source.TOOLKIT_PACKAGES
+    )
 
 
 def test_axis_is_verified_after_installation_and_before_any_test() -> None:

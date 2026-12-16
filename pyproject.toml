@@ -32,6 +32,7 @@ dev = [
     "azure-functions-db>=0.9.0,<1",
     "azure-functions-doctor>=0.22.0,<1",
     "azure-functions-openapi>=0.30.0,<1",
+    "azure-functions-scaffold>=0.9.1,<1",
     "azure-functions-validation>=0.16.0,<1",
     "azure-identity>=1.25,<2",
     "azure-servicebus>=7.15,<8",

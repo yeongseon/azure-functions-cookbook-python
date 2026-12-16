@@ -68,7 +68,7 @@ pip install -c constraints-tested.txt \
 pip check
 ```
 
-`azure-functions-scaffold` is a project generator no test imports, so it is not pinned here.
+`azure-functions-scaffold` is a project generator. The `E2E Toolkit Matrix` runs the project it generates, but no run recorded in `docs/compat-evidence.json` installed it, so it is not pinned here.
 
 ## Not covered
 
