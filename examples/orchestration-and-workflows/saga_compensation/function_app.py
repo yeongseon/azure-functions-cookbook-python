@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Generator
 from typing import TypedDict, cast
 
@@ -15,6 +16,15 @@ db = DbBindings()
 
 app = func.FunctionApp()
 bp = df.Blueprint()
+
+_ACTIVITY_FAILURE = re.compile(r"Activity function '[^']*' failed: (?:\w+: )?(.*)")
+
+
+def _plain_error(exc: Exception) -> str:
+    """Return the activity's own message without the host's wrapper and remote stack trace."""
+    first_line = str(exc).splitlines()[0].strip() if str(exc) else ""
+    match = _ACTIVITY_FAILURE.fullmatch(first_line)
+    return match.group(1) if match else first_line
 
 
 class SagaInput(TypedDict):
@@ -215,6 +225,7 @@ def saga_compensation_orchestrator(
             "audit": audit,
         }
     except Exception as exc:
+        error_message = _plain_error(exc)
         compensation_results: list[ActivityResult] = []
         for activity_name, compensation_payload in reversed(compensations):
             compensation_result = cast(
@@ -228,7 +239,7 @@ def saga_compensation_orchestrator(
             "status": "compensated",
             "completed_steps": [step["step"] for step in completed_steps],
             "compensations": [step["step"] for step in compensation_results],
-            "error": str(exc),
+            "error": error_message,
         }
         audit = cast(
             ActivityResult,
@@ -237,7 +248,7 @@ def saga_compensation_orchestrator(
         return {
             "order_id": payload["order_id"],
             "status": "compensated",
-            "error": str(exc),
+            "error": error_message,
             "completed_steps": completed_steps,
             "compensations": compensation_results,
             "confirmation": _empty_activity("send_confirmation", "not_sent"),

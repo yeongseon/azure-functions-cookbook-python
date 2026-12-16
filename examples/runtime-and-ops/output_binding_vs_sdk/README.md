@@ -13,6 +13,9 @@ This recipe compares two ways to send the same queue message:
 - `enqueue_via_sdk` uses `azure.storage.queue.QueueClient`
 
 Both endpoints accept `POST` JSON with an optional `task` field and enqueue to `work-items`.
+A `task` longer than 1,000 characters is rejected with `413` on both routes. The output binding
+creates the `work-items` queue on first use; the SDK route calls `create_queue()` before sending,
+so either route can be called first.
 
 ## Wire encoding
 

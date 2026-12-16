@@ -166,6 +166,22 @@ def test_publish_requires_authentication_and_matching_user() -> None:
     client.send_to_group.assert_not_called()
 
 
+def test_publish_does_not_log_the_message_body() -> None:
+    module = _websocket_module()
+    payload = json.dumps({"user_id": "user-1", "room": "r", "message": "private text"}).encode()
+    with (
+        patch.object(module, "_build_webpubsub_client", return_value=MagicMock()),
+        patch.object(module, "logger") as logger,
+    ):
+        response = _handler(module, "publish")(
+            req=_request(headers={"x-ms-client-principal-id": "user-1"}, body=payload),
+            context=CONTEXT,
+        )
+
+    assert response.status_code == 200
+    assert "private text" not in repr(logger.info.call_args_list)
+
+
 def test_events_options_only_allows_the_configured_service_origin() -> None:
     module = _websocket_module()
     handler = _handler(module, "handle_event")

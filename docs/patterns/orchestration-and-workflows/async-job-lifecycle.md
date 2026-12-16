@@ -127,6 +127,7 @@ lifecycle_state = {
     "Completed": "completed",
     "Failed": "failed",
     "Terminated": "cancelled",
+    "Canceled": "cancelled",
 }.get(str(status.runtime_status), "unknown")
 ```
 

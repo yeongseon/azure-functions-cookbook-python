@@ -12,6 +12,9 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
+The Azure OpenAI endpoint and key are empty in the example settings, so the app streams
+the offline fallback. Fill them in to call Azure OpenAI.
+
 ## Endpoint
 - `POST /api/stream` - return `text/event-stream` output for one prompt
 
