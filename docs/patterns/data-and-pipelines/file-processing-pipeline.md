@@ -65,8 +65,7 @@ activated by Event Grid notifications instead of blob polling.
     source=func.BlobSource.EVENT_GRID,
 )
 @db.output("out", url="%DB_URL%", table="processed_files")
-def process_uploaded_file(myblob: func.InputStream, out: DbOut) -> None:
-    ...
+def process_uploaded_file(myblob: func.InputStream, out: DbOut) -> None: ...
 ```
 
 Inside the invocation, the pipeline executes three explicit stages:
@@ -127,6 +126,9 @@ Example JSON payload:
 [Information] File transformed blob_name=incoming/orders.json normalized_count=2 total_amount=59.95
 [Information] Blob pipeline completed blob_name=incoming/orders.json persisted_id=<uuid>
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
 
 ## Production Considerations
 - **Idempotency**: include blob name, ETag, or content hash in the persisted record to avoid duplicate side effects.

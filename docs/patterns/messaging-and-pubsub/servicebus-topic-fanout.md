@@ -114,6 +114,9 @@ Then publish a JSON message to the `orders` topic from Service Bus Explorer, the
 [Information] Order event fan-out handled by analytics subscription
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
+
 Each log line includes shared message metadata such as `order_id`, `message_id`, `correlation_id`, and
 `delivery_count`, but each handler adds its own branch-specific context.
 

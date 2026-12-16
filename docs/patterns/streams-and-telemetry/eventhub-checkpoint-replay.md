@@ -131,6 +131,9 @@ func start
 [Warning] Event Hub replay detected; duplicate delivery skipped {'partition_id': '0', 'sequence_number': 4102, 'offset': 1280440}
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
+
 ## Production Considerations
 - Idempotency: store processed event IDs in durable infrastructure, not memory, when replay correctness matters.
 - Checkpoint timing: return success only after downstream writes complete, otherwise the host may advance checkpoints too early.
