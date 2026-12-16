@@ -4,8 +4,10 @@
 # Python: 3.11  Job: Test (Py 3.11, latest deps)  Date: 2026-12-08
 # Run: https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247  Commit: 90c835961690f0ee9ed9cbe8c175dd71795151f9
 # Direct toolkit and runtime packages only; transitive dependencies are not pinned.
+# A package whose latest release differs by Python carries a python_version marker.
 # Lower bounds live in constraints-min.txt. See docs/compatibility.md.
-azure-functions==1.26.0
+azure-functions==1.26.0; python_version == "3.11" or python_version == "3.12"
+azure-functions==2.4.0; python_version == "3.13" or python_version == "3.14"
 azure-functions-durable==1.7.0
 pydantic==2.14.4
 azure-functions-openapi==0.32.1
