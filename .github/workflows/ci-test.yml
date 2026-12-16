@@ -233,7 +233,19 @@ jobs:
         run: coverage report
 
       - name: Verify coverage output
-        run: ls -lh coverage.xml
+        run:           ls -lh coverage.xml
+
+      # The documented consumption recipe (docs/compatibility.md) uses pip, which, unlike uv,
+      # enforces Requires-Python upper bounds, so the tested pins can only be proven on every
+      # supported Python by resolving them with pip (#630). A fresh venv keeps the suite's
+      # environment untouched.
+      - name: Install the tested constraints with pip and check them
+        if: matrix.resolution == 'latest'
+        run: |
+          python -m venv "$RUNNER_TEMP/tested-venv"
+          "$RUNNER_TEMP/tested-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/tested-venv/bin/python" -m pip install -c constraints-tested.txt -e ".[dev]"
+          "$RUNNER_TEMP/tested-venv/bin/python" -m pip check
 
       # Runs on success and failure (and when pytest itself failed) so a red cell still leaves
       # its JUnit and coverage XML behind. These files hold test ids and line coverage only:
