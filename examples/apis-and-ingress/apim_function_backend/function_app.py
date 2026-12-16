@@ -64,7 +64,9 @@ def get_catalog_item(
 
 @app.route(route="catalog/health", methods=["GET"])
 @with_context
-def health(req: func.HttpRequest, context: func.Context) -> func.HttpResponse:
+# The host resolves overlapping routes in function-name order, so this name must sort
+# before the "catalog/{item_id}" function ("get_catalog_item"), or "health" becomes an item id.
+def catalog_health(req: func.HttpRequest, context: func.Context) -> func.HttpResponse:
     return func.HttpResponse(
         body=json.dumps({"status": "ok", "backend": "functions"}), mimetype="application/json"
     )
