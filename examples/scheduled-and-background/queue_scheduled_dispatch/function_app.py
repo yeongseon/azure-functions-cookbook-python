@@ -23,26 +23,38 @@ def _load_schedule() -> list[object]:
     except ValueError:
         logger.error("SCHEDULED_DISPATCHES_JSON is not valid JSON; nothing dispatched")
         return []
-    return loaded if isinstance(loaded, list) else []
+    if not isinstance(loaded, list):
+        logger.warning(
+            "SCHEDULED_DISPATCHES_JSON must be a JSON array; nothing dispatched",
+            extra={"found_type": type(loaded).__name__},
+        )
+        return []
+    return loaded
 
 
 def _due_message(item: Any, now: datetime) -> dict[str, object] | None:
-    """Return the queue message for a due entry, or None if it is not due yet or is invalid."""
+    """Return the queue message for a due entry, or None if it is not due yet or is invalid.
+
+    The entry is fully validated before the due check, so an invalid future entry is
+    reported on every run instead of only once it becomes due.
+    """
     try:
+        job_id, destination, payload = item["job_id"], item["destination"], item["payload"]
         scheduled_for = datetime.fromisoformat(str(item["scheduled_for"]))
         if scheduled_for.tzinfo is None:
             raise ValueError("scheduled_for needs a UTC offset, for example +00:00")
-        if scheduled_for > now:
-            return None
-        return {
-            "job_id": item["job_id"],
-            "destination": item["destination"],
-            "payload": item["payload"],
-            "dispatched_at": now.isoformat(),
-        }
     except (KeyError, TypeError, ValueError) as error:
-        logger.warning("Skipping invalid schedule entry", extra={"reason": repr(error)})
+        # Log only the error class; the entry and its payload may hold personal data.
+        logger.warning("Skipping invalid schedule entry", extra={"reason": type(error).__name__})
         return None
+    if scheduled_for > now:
+        return None
+    return {
+        "job_id": job_id,
+        "destination": destination,
+        "payload": payload,
+        "dispatched_at": now.isoformat(),
+    }
 
 
 @app.function_name(name="dispatch_due_messages")
