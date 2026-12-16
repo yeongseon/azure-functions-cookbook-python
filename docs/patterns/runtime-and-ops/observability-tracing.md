@@ -83,6 +83,7 @@ Key behavior:
 
 - `traceparent` is preserved if the caller already started a valid distributed trace; otherwise a new one is generated.
 - `x-correlation-id` is reused only when it is printable ASCII of at most 128 characters; anything else (non-ASCII, control characters, too long) is replaced by a generated `corr-...` id, so a hostile header can no longer make the host return HTTP 500.
+- `tracestate` is forwarded only together with a reused `traceparent`, and only when it is printable ASCII of at most 512 characters; a non-ASCII or longer value is dropped instead of being echoed into a response header.
 - Log records carry `method` and the URL `path` but not the query string, because function keys (`?code=`) and personal data can appear there.
 - OpenTelemetry-compatible tools can stitch the same request path via W3C trace context.
 - Structured fields (`correlation_id`, `trace_id`, `span_id`) do not currently appear in the Functions host log line, and in the standalone JSON mode the logging package renames `trace_id`/`span_id` to `extra_trace_id`/`extra_span_id`. This is tracked in [#592](https://github.com/yeongseon/azure-functions-cookbook-python/issues/592); do not rely on those fields in Application Insights queries until it is resolved.
