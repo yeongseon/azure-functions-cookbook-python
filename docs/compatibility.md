@@ -68,7 +68,7 @@ pip install -c constraints-tested.txt \
 pip check
 ```
 
-`azure-functions-scaffold` is a project generator no test imports, so it is not pinned here.
+`azure-functions-scaffold` is a project generator that no recorded evidence run installed, so it is not pinned here.
 
 ## Not covered
 
