@@ -126,7 +126,10 @@ def publish(
         )
     client = _build_webpubsub_client()
     client.send_to_group(group=body.room, message=body.message, content_type="text/plain")
-    logger.info("Forwarded WebSocket message through Web PubSub", extra=body.model_dump())
+    logger.info(
+        "Forwarded WebSocket message through Web PubSub",
+        extra={"user_id": body.user_id, "room": body.room, "message_length": len(body.message)},
+    )
     return func.HttpResponse(
         body=json.dumps({"status": "published", **body.model_dump()}), mimetype="application/json"
     )
