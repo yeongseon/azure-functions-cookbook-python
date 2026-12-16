@@ -1,4 +1,4 @@
-"""Verify where the six toolkit packages in the current environment were installed from.
+"""Verify where the seven toolkit packages in the current environment were installed from.
 
 Used by ``e2e-toolkit.yml``. The ``main`` axis must test sibling-repository source, and the
 ``latest`` axis must test published releases, so a run whose installed packages come from the other
@@ -22,6 +22,7 @@ TOOLKIT_PACKAGES = (
     "azure-functions-langgraph",
     "azure-functions-logging",
     "azure-functions-openapi",
+    "azure-functions-scaffold",
     "azure-functions-validation",
 )
 AXES = ("main", "latest")
