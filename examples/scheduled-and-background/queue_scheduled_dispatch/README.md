@@ -25,3 +25,6 @@ func start
 
 - Every 5 minutes the timer evaluates scheduled items.
 - Due items are written to the `scheduled-dispatch` queue for at-least-once downstream processing.
+- Every due item is enqueued again on every tick (nothing records what was sent), so workers must be idempotent.
+- Each entry needs a UTC offset in `scheduled_for`; invalid entries are logged and skipped without blocking the valid ones.
+- Several due items in one run become one queue message each.
