@@ -61,11 +61,22 @@ def _generate_spec() -> dict[str, object]:
     into the registry before the spec is compiled. Without this scan the spec
     would only reflect the literal ``@openapi`` fields, which is exactly the
     false-positive convergence the guard used to have (#135).
+
+    Validation releases after 0.18.0 add a ``400`` (malformed JSON) response and
+    an ``error_format_version`` property to the ``422`` body. The snapshot predates
+    both, so they are removed here to keep the comparison valid for either version.
     """
     clear_openapi_registry()
     module = load_example_module(EXAMPLE)
     scan_endpoint_metadata(module.app)
     spec: dict[str, object] = json.loads(get_openapi_json())
+    for path_item in spec["paths"].values():  # type: ignore[attr-defined]
+        for operation in path_item.values():
+            responses = operation["responses"]
+            responses.pop("400", None)
+            if "422" in responses:
+                body = responses["422"]["content"]["application/json"]["schema"]
+                body.get("properties", {}).pop("error_format_version", None)
     return spec
 
 

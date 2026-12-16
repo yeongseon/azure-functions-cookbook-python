@@ -47,11 +47,16 @@ def test_full_stack_crud_response_contracts_are_documented(
 ) -> None:
     paths = full_stack_spec["paths"]
 
-    assert set(paths["/api/items"]["get"]["responses"]) == {"200", "422"}
-    assert set(paths["/api/items"]["post"]["responses"]) == {"201", "422"}
-    assert set(paths["/api/items/{id}"]["get"]["responses"]) == {"200", "404"}
-    assert set(paths["/api/items/{id}"]["put"]["responses"]) == {"200", "404", "422"}
-    assert set(paths["/api/items/{id}"]["delete"]["responses"]) == {"204", "404"}
+    def codes(path: str, method: str) -> set[str]:
+        # Validation releases after 0.18.0 add a 400 (malformed JSON) entry to body
+        # operations; compare without it so the test holds for both versions.
+        return set(paths[path][method]["responses"]) - {"400"}
+
+    assert codes("/api/items", "get") == {"200", "422"}
+    assert codes("/api/items", "post") == {"201", "422"}
+    assert codes("/api/items/{id}", "get") == {"200", "404"}
+    assert codes("/api/items/{id}", "put") == {"200", "404", "422"}
+    assert codes("/api/items/{id}", "delete") == {"204", "404"}
 
 
 def test_full_stack_crud_models_are_documented(full_stack_spec: dict[str, Any]) -> None:
