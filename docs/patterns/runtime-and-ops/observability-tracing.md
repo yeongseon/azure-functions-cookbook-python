@@ -55,22 +55,25 @@ It then logs request metadata as structured fields and echoes the correlation co
 ```python
 @app.route(route="trace-demo", methods=["GET", "POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @with_context
-def trace_demo(req: func.HttpRequest) -> func.HttpResponse:
+def trace_demo(req: func.HttpRequest, context: func.Context) -> func.HttpResponse:
     traceparent, trace_id, span_id, generated = _extract_or_create_traceparent(req)
     correlation_id = _extract_or_create_correlation_id(req)
 
     logger.info(
-        "Processed traced request.",
+        "Received traced HTTP request.",
         extra={
             "correlation_id": correlation_id,
             "trace_id": trace_id,
             "span_id": span_id,
             "generated_traceparent": generated,
+            "method": req.method,
+            "path": urlsplit(req.url).path,  # never the query string
         },
     )
+    logger.info("Emitted custom telemetry event.", extra={"telemetry_type": "custom_event", ...})
 
     return func.HttpResponse(
-        body=json.dumps({"correlation_id": correlation_id, "traceparent": traceparent}),
+        body=json.dumps({"correlation_id": correlation_id, "traceparent": traceparent, ...}),
         mimetype="application/json",
         headers={"x-correlation-id": correlation_id, "traceparent": traceparent},
     )
@@ -78,11 +81,12 @@ def trace_demo(req: func.HttpRequest) -> func.HttpResponse:
 
 Key behavior:
 
-- `traceparent` is preserved if the caller already started a distributed trace.
-- `x-correlation-id` is reused when available and generated otherwise.
-- Structured logs carry `correlation_id`, `trace_id`, `span_id`, and request metadata.
-- Application Insights can correlate request telemetry with these logs.
+- `traceparent` is preserved if the caller already started a valid distributed trace; otherwise a new one is generated.
+- `x-correlation-id` is reused only when it is printable ASCII of at most 128 characters; anything else (non-ASCII, control characters, too long) is replaced by a generated `corr-...` id, so a hostile header can no longer make the host return HTTP 500.
+- Log records carry `method` and the URL `path` but not the query string, because function keys (`?code=`) and personal data can appear there.
 - OpenTelemetry-compatible tools can stitch the same request path via W3C trace context.
+- Structured fields (`correlation_id`, `trace_id`, `span_id`) do not currently appear in the Functions host log line, and in the standalone JSON mode the logging package renames `trace_id`/`span_id` to `extra_trace_id`/`extra_span_id`. This is tracked in [#592](https://github.com/yeongseon/azure-functions-cookbook-python/issues/592); do not rely on those fields in Application Insights queries until it is resolved.
+- Application Insights: set `APPLICATIONINSIGHTS_CONNECTION_STRING` (see `local.settings.json.example`). The Bicep and Terraform in this recipe do **not** provision an Application Insights resource or set that setting.
 
 ## Behavior
 ```mermaid
@@ -116,8 +120,8 @@ curl -i \
 
 ## Expected Output
 ```text
-[Information] Received traced HTTP request. correlation_id=checkout-req-42 trace_id=4bf92f3577b34da6a3ce929d0e0e4736
-[Information] Emitted custom telemetry event. telemetry_type=custom_event event_name=observability_trace_demo
+[Information] Received traced HTTP request.
+[Information] Emitted custom telemetry event.
 HTTP/1.1 200 OK
 x-correlation-id: checkout-req-42
 traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
@@ -128,7 +132,7 @@ traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 - Privacy: avoid logging request bodies or sensitive headers alongside correlation fields.
 - Consistency: standardize one correlation header name across callers and downstream services.
 - Downstream calls: forward `traceparent`, `tracestate`, and correlation headers when calling other APIs.
-- Dashboards: build saved queries around `operation_Id`, `trace_id`, and `correlation_id`.
+- Dashboards: build saved queries around `operation_Id` until the structured fields reach the host log ([#592](https://github.com/yeongseon/azure-functions-cookbook-python/issues/592)); then add `correlation_id` and the trace fields.
 
 ## Related Links
 - [Monitor Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-monitoring)

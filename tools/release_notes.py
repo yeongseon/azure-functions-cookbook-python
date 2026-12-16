@@ -123,7 +123,6 @@ class Parsed:
     upgrade_title: str = ""
     items: list[Item] = field(default_factory=list)
     compare_prev: str | None = None
-    legacy_new_contributors: bool = False
 
 
 @dataclass

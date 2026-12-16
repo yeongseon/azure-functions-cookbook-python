@@ -207,7 +207,7 @@ durable = find_recipe(tag="durable")
 | [Managed Identity Service Bus](examples/security-and-tenancy/managed_identity_servicebus/) | Advanced | This recipe shows a Service Bus queue trigger using `connection="ServiceBusConnection"`. |
 | [Managed Identity Storage](examples/security-and-tenancy/managed_identity_storage/) | Advanced | This recipe shows an Azure Storage Queue trigger using `connection="StorageConnection"`. You can back that setting with either a connection string or managed identity settings. |
 | [Secretless Key Vault](examples/security-and-tenancy/secretless_keyvault/) | Intermediate | HTTP-triggered Azure Function that reads secrets from environment variables populated by Azure Key Vault references. The function uses standard environment access and `azure_functions_logging` only. |
-| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | Advanced | HTTP recipe for resolving tenant context from `X-Tenant-ID` or a bearer token claim, then querying a tenant-specific database with `azure-functions-db-python`. |
+| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | Advanced | HTTP recipe for resolving tenant context from a bearer token claim (`X-Tenant-ID` only behind a trusted gateway), then querying a tenant-specific database with `azure-functions-db-python`. |
 
 ### Runtime and Ops
 
@@ -241,7 +241,7 @@ durable = find_recipe(tag="durable")
 | [Langgraph Tool Use](examples/ai-and-agents/langgraph_tool_use/) | Advanced | Tool-use LangGraph agent with azure-functions-langgraph, routing between a reasoning node and callable tools. |
 | [MCP Server Example](examples/ai-and-agents/mcp_server_example/) | Advanced | This example hosts a manual Model Context Protocol (MCP) server on Azure Functions using a standard HTTP trigger and JSON-RPC 2.0 messages. |
 | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) | Advanced | Build a tool-calling personal notes agent with deterministic local mode, Azure OpenAI, and restart-safe Blob memory. |
-| [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) | Advanced | Demonstrates a minimal RAG API using Azure AI Search and Azure OpenAI, combined with `azure-functions-validation-python`, `azure-functions-openapi-python`, and `azure-functions-logging-python`. |
+| [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) | Advanced | Demonstrates a local RAG API shape with an in-memory retrieval stub and optional Azure AI Search and Azure OpenAI extension points, combined with `azure-functions-validation-python`, `azure-functions-openapi-python`, and `azure-functions-logging-python`. |
 | [Service Bus LangGraph Agent](examples/ai-and-agents/servicebus_langgraph_agent/) | Advanced | Run a compiled LangGraph agent from Azure Service Bus messages with deterministic local mode, session-aware thread mapping, and idempotent results. |
 | [Streaming AI Response](examples/ai-and-agents/streaming_ai_response/) | Intermediate | HTTP-triggered sample that converts Azure OpenAI streaming chat completions into Server-Sent Events. |
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from urllib.parse import urlsplit
 
 import azure.functions as func
 from azure_functions_logging import get_logger, setup_logging, with_context
@@ -25,6 +26,8 @@ _TRACEPARENT_PATTERN = re.compile(
 )
 _ALL_ZERO_TRACE_ID = "0" * 32
 _ALL_ZERO_SPAN_ID = "0" * 16
+# Printable ASCII (no spaces or control characters), at most 128 characters.
+_CORRELATION_ID_PATTERN = re.compile(r"[\x21-\x7e]{1,128}")
 
 
 def _new_trace_id() -> str:
@@ -65,11 +68,14 @@ def _extract_or_create_traceparent(req: func.HttpRequest) -> tuple[str, str, str
 
 
 def _extract_or_create_correlation_id(req: func.HttpRequest) -> str:
-    return (
-        req.headers.get(CORRELATION_HEADER)
-        or req.headers.get("x-ms-client-tracking-id")
-        or f"corr-{uuid.uuid4().hex[:12]}"
-    )
+    # The value is echoed into a response header and written to logs, so
+    # accept only printable ASCII of bounded length. A non-ASCII header value
+    # would otherwise make the host fail the response with HTTP 500.
+    for header in (CORRELATION_HEADER, "x-ms-client-tracking-id"):
+        candidate = (req.headers.get(header) or "").strip()
+        if _CORRELATION_ID_PATTERN.fullmatch(candidate):
+            return candidate
+    return f"corr-{uuid.uuid4().hex[:12]}"
 
 
 def _json_response(payload: dict[str, str], headers: dict[str, str]) -> func.HttpResponse:
@@ -99,7 +105,8 @@ def trace_demo(req: func.HttpRequest, context: func.Context) -> func.HttpRespons
             "span_id": span_id,
             "generated_traceparent": generated_traceparent,
             "method": req.method,
-            "url": req.url,
+            # Path only: the query string can carry function keys or personal data.
+            "path": urlsplit(req.url).path,
         },
     )
     logger.info(

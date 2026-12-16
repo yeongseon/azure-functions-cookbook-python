@@ -17,8 +17,9 @@ Pydantic model — you never spell out `responses={200: GreetingResponse}`.
 
 Because the Azure Functions worker only serializes `str`/`bytes`, a small
 `serialize` adapter turns the returned model into a JSON `HttpResponse` at
-runtime. The handler keeps its model annotation (so inference works), while the
-adapter makes it actually runnable under `func start`.
+runtime. The handler keeps its model annotation, which `@openapi` reads before
+the adapter runs. The registered wrapper is annotated `HttpRequest ->
+HttpResponse`, which is what the worker requires to load it under `func start`.
 
 ## When Inference Does Nothing
 

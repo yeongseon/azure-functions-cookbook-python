@@ -76,8 +76,8 @@ fallback to fake mode. Live calls were not run for this recipe.
 - **Lock budget**: graph run + sink (plus the thread-lock wait on adapter 0.13) must fit inside the
   message lock, the host's `maxAutoLockRenewalDuration` and `functionTimeout` (`host.json` sets
   5 minutes each).
-- **Adapter version**: declares `azure-functions-langgraph>=0.12.0,<0.14` and uses only APIs present
-  in both 0.12.2 and 0.13.0. 0.13 adds `session=True`, `session_exclusive` and `lock_timeout`; see
+- **Adapter version**: declares `azure-functions-langgraph>=0.12.0,<0.18` and uses only APIs present
+  in 0.12.2, 0.13.0 and 0.17.0. 0.13 adds `session=True`, `session_exclusive` and `lock_timeout`; see
   the pattern page for what they change.
 - **Checkpoints** here are `InMemorySaver`: per instance, lost on restart. Use a durable
   checkpointer and a distributed thread lock before scaling out; see

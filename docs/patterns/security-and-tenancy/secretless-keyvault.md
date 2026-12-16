@@ -79,14 +79,19 @@ The code stays intentionally small. The function reads a value from environment 
 the platform resolved it successfully.
 
 ```python
-upstream_api_key = os.getenv("UPSTREAM_API_KEY", "")
-secret_loaded = bool(upstream_api_key)
+upstream_api_key = os.getenv("UPSTREAM_API_KEY", "").strip()
+# A reference that failed to resolve stays in the setting as literal text.
+reference_unresolved = upstream_api_key.lower().startswith("@microsoft.keyvault(")
+secret_loaded = bool(upstream_api_key) and not reference_unresolved
 
 logger.info(
-    "Key Vault-backed setting loaded",
+    "Resolved Key Vault-backed app setting",
     extra={"secret_name": secret_name, "secret_loaded": secret_loaded},
 )
 ```
+
+The endpoint answers `200` only when a real value is present. An empty setting or an unresolved
+`@Microsoft.KeyVault(...)` reference returns `503` with `"secretLoaded": false`.
 
 In Azure, configure the app setting as a Key Vault reference instead of storing the raw secret directly.
 
@@ -110,14 +115,14 @@ that value with the Key Vault reference syntax shown above.
 ## Expected Output
 ```text
 [Information] Executing 'Functions.secretless_keyvault'
-[Information] Key Vault-backed setting loaded: True
+[Information] Resolved Key Vault-backed app setting
 [Information] Executed 'Functions.secretless_keyvault' (Succeeded)
 ```
 
 ## Production Considerations
 - Caching: Key Vault references are platform-resolved, so secret refresh is not per-request.
 - Logging: never emit the secret itself; log only presence, name, version hints, or source metadata.
-- Availability: a broken reference or missing identity permission becomes a configuration issue, not code logic.
+- Availability: a broken reference or missing identity permission leaves the literal `@Microsoft.KeyVault(...)` text in the setting; the recipe reports that as not loaded (`503`).
 - Security: prefer least-privilege access policies or RBAC scoped to the exact secrets required.
 - Rotation: rotate the secret in Key Vault while preserving the app setting name consumed by code.
 

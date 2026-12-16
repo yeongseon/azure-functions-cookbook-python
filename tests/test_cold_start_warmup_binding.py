@@ -17,6 +17,9 @@ from __future__ import annotations
 import inspect
 import json
 
+import azure.functions as func
+import pytest
+
 from tests._isolation import load_example_module
 
 EXAMPLE_PATH = "runtime-and-ops/cold_start_mitigation"
@@ -51,3 +54,28 @@ def test_warmup_handler_dispatches_by_its_registered_binding_name_and_preloads()
     handler(**{binding["name"]: object()})
 
     assert preload_calls == [{"dependencyLoaded": True, "sessionCached": True}]
+
+
+@pytest.mark.parametrize(
+    "timeout_setting", ["2", "abc"], ids=["unreachable-upstream", "invalid-timeout"]
+)
+def test_failed_upstream_probe_is_reported_instead_of_a_bare_500(
+    monkeypatch: pytest.MonkeyPatch, timeout_setting: str
+) -> None:
+    """#602: ``?ping=1`` with an unreachable upstream or a bad timeout returned an empty 500."""
+    monkeypatch.setenv("UPSTREAM_URL", "http://127.0.0.1:1/")
+    monkeypatch.setenv("UPSTREAM_TIMEOUT_SECONDS", timeout_setting)
+    module = load_example_module(EXAMPLE_PATH)
+    handler = next(
+        f for f in module.app.get_functions() if f.get_function_name() == "cold_start_demo"
+    ).get_user_function()
+    request = func.HttpRequest("GET", "/api/cold-start-demo", params={"ping": "1"}, body=b"")
+
+    response = handler(request)
+
+    assert response.status_code == 200
+    assert json.loads(response.get_body())["probe"] == {
+        "enabled": True,
+        "error": "Upstream probe failed",
+        "url": "http://127.0.0.1:1/",
+    }

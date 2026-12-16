@@ -57,7 +57,8 @@ Validation: enabled — request/response models validated via `azure-functions-v
 
 `WEBHOOK_SECRET` is required for `POST /api/webhooks/inbound`.
 Set it in `local.settings.json` for local development by copying the placeholder from `local.settings.json.example` and replacing it with a strong random string.
-Until `WEBHOOK_SECRET` is configured, the webhook endpoint returns `503 Service Unavailable`.
+Until `WEBHOOK_SECRET` is set to your own value, the webhook endpoint returns `503 Service Unavailable`.
+This also applies when it is blank or still the example value `replace-with-strong-random-string`.
 
 
 ## Validation

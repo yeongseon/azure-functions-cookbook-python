@@ -21,6 +21,19 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
+## Deployed Infrastructure
+
+`main.bicep` and `main.tf` create the Function App and an **empty** API
+Management instance (Consumption tier). They do not create an API, backend,
+operation or policy, so APIM does not forward any traffic until you add them.
+The Function App stays publicly reachable with anonymous HTTP auth. APIM
+policies (JWT checks, rate limits, caching) only protect callers that go
+through APIM, so a caller can bypass them by calling the function hostname
+directly. Before relying on APIM for access control, require a function key
+that only APIM sends (change the app's `http_auth_level` to `FUNCTION` and add
+the key in an APIM backend policy) or put App Service Authentication in front
+of the function.
+
 ## Expected Output
 
 - `GET /api/catalog/{item_id}` returns backend metadata plus APIM forwarding headers.

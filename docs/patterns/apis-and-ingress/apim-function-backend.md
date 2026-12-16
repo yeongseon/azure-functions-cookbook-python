@@ -67,6 +67,19 @@ The sample logs `routed_by`, `correlation_id`, and `cache_status` through `azure
 [Information] Handled APIM backend request item_id=42 routed_by=azure-api-management correlation_id=6d9f cache_status=hit
 ```
 
+## Deployed Infrastructure
+
+`main.bicep` and `main.tf` create the Function App and an **empty** API
+Management instance (Consumption tier). They do not create an API, backend,
+operation or policy, so APIM does not forward any traffic until you add them.
+The Function App stays publicly reachable with anonymous HTTP auth. APIM
+policies (JWT checks, rate limits, caching) only protect callers that go
+through APIM, so a caller can bypass them by calling the function hostname
+directly. Before relying on APIM for access control, require a function key
+that only APIM sends (change the app's `http_auth_level` to `FUNCTION` and add
+the key in an APIM backend policy) or put App Service Authentication in front
+of the function.
+
 ## Production Considerations
 - Policy ownership: keep auth, quotas, and cache behavior versioned with APIM config.
 - Correlation: propagate APIM correlation IDs into application logs and traces.
