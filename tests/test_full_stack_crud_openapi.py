@@ -15,6 +15,7 @@ from azure_functions_openapi import (
 import pytest
 
 from tests._isolation import load_example_module
+from tests._openapi_compat import response_codes
 
 EXAMPLE = "apis-and-ingress/full_stack_crud_api"
 
@@ -49,8 +50,8 @@ def test_full_stack_crud_response_contracts_are_documented(
 
     def codes(path: str, method: str) -> set[str]:
         # Validation releases after 0.18.0 add a 400 (malformed JSON) entry to body
-        # operations; compare without it so the test holds for both versions.
-        return set(paths[path][method]["responses"]) - {"400"}
+        # operations only; it is shape-checked and ignored, so the test holds for both.
+        return response_codes(method, paths[path][method])
 
     assert codes("/api/items", "get") == {"200", "422"}
     assert codes("/api/items", "post") == {"201", "422"}

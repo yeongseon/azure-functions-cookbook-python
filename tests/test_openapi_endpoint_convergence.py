@@ -31,6 +31,7 @@ from azure_functions_validation import validate_http
 from pydantic import BaseModel
 
 from tests._isolation import load_example_module
+from tests._openapi_compat import pop_error_format_version
 
 # Recipe that exercises both producers/consumer:
 #   @app.route + @openapi + @validate_http(path=..., response_model=...)
@@ -62,9 +63,10 @@ def _generate_spec() -> dict[str, object]:
     would only reflect the literal ``@openapi`` fields, which is exactly the
     false-positive convergence the guard used to have (#135).
 
-    Validation releases after 0.18.0 add a ``400`` (malformed JSON) response and
-    an ``error_format_version`` property to the ``422`` body. The snapshot predates
-    both, so they are removed here to keep the comparison valid for either version.
+    Validation releases after 0.18.0 add an ``error_format_version`` property to the
+    ``422`` body. The snapshot predates it, so its exact schema is validated and then
+    removed to keep the comparison valid for either version. This recipe has no body
+    operation, so a ``400`` response is never expected and is not removed.
     """
     clear_openapi_registry()
     module = load_example_module(EXAMPLE)
@@ -72,11 +74,8 @@ def _generate_spec() -> dict[str, object]:
     spec: dict[str, object] = json.loads(get_openapi_json())
     for path_item in spec["paths"].values():  # type: ignore[attr-defined]
         for operation in path_item.values():
-            responses = operation["responses"]
-            responses.pop("400", None)
-            if "422" in responses:
-                body = responses["422"]["content"]["application/json"]["schema"]
-                body.get("properties", {}).pop("error_format_version", None)
+            if "422" in operation["responses"]:
+                pop_error_format_version(operation["responses"]["422"])
     return spec
 
 
