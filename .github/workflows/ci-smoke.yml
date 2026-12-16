@@ -77,6 +77,8 @@ jobs:
 
       # npm is the install path the sibling repos use. The packages.microsoft.com apt feed
       # has no signing key for Ubuntu 26.04 (ubuntu-latest), so apt-get update fails there.
+      # The npm package is integrity-checked by the registry, but its postinstall script downloads
+      # the Core Tools ZIP over HTTPS without a checksum. The exact version pin limits that exposure.
       - name: Install Azure Functions Core Tools
         run: |
           npm install -g "azure-functions-core-tools@${FUNCTIONS_CORE_TOOLS_VERSION}"
