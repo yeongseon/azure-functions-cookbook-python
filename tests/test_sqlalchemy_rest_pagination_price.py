@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
 import azure.functions as func
@@ -10,6 +12,14 @@ import pytest
 from tests._isolation import load_example_module
 
 EXAMPLE = "data-and-pipelines/sqlalchemy_rest_pagination"
+
+
+@pytest.fixture(autouse=True)
+def _own_models_module(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    # Several recipes ship a top-level ``models`` module; do not reuse another recipe's.
+    monkeypatch.delitem(sys.modules, "models", raising=False)
+    yield
+    sys.modules.pop("models", None)
 
 
 def _handlers(module: Any) -> dict[str, Any]:
