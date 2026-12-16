@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+import inspect
 from pathlib import Path
 import sys
 
@@ -75,6 +76,7 @@ _BINDING_METHODS = frozenset(
         "generic_input_binding",
         "generic_output_binding",
         "generic_trigger",
+        "http_type",
         "kafka_output",
         "kafka_trigger",
         "mcp_prompt_trigger",
@@ -112,7 +114,6 @@ _NON_DECORATOR_METHODS = frozenset(
         "app_script_file",
         "auth_level",
         "get_functions",
-        "http_type",
         "register_blueprint",
         "register_functions",
         "validate_function_names",
@@ -392,6 +393,39 @@ def test_installed_sdk_adds_no_unlisted_app_methods() -> None:
         "to _BINDING_METHODS if it is a decorator that registers a trigger or binding, or to "
         "_NON_DECORATOR_METHODS if it is not, in tests/test_validate_http_decorator_order.py."
     )
+
+
+# Decorators that do not go through ``_configure_function_builder``: ``mcp_tool_property`` returns
+# its argument unchanged after attaching metadata, ``durable_openai_agent_orchestrator`` returns a
+# plain wrapper. Both are still decorators applied on an app.
+_OTHER_DECORATORS = frozenset({"mcp_tool_property", "durable_openai_agent_orchestrator"})
+
+
+def test_method_lists_match_the_installed_sdk_source() -> None:
+    # Classification is by source, not by name: a decorator goes through
+    # ``_configure_function_builder`` (or is listed in ``_OTHER_DECORATORS``).
+    wrong: list[str] = []
+    for cls in (func.FunctionApp, func.Blueprint, df.DFApp, df.Blueprint):
+        for name in dir(cls):
+            if name.startswith("_"):
+                continue
+            member = inspect.getattr_static(cls, name)
+            source = "" if isinstance(member, property) else inspect.getsource(member)
+            is_decorator = "_configure_function_builder" in source or name in _OTHER_DECORATORS
+            if name in _BINDING_METHODS and not is_decorator:
+                wrong.append(f"{cls.__name__}.{name}: listed as a decorator but is not one")
+            if name in _NON_DECORATOR_METHODS and is_decorator:
+                wrong.append(f"{cls.__name__}.{name}: listed as a non-decorator but is one")
+    assert not wrong, wrong
+
+
+def test_imported_app_http_type_is_a_binding_method() -> None:
+    # FunctionApp.http_type returns a decorator through _configure_function_builder.
+    source = (
+        "from other import app\n@app.route(route='x')\n@custom.wrap()\n"
+        "@app.http_type(http_type='mcp')\ndef h(req): ...\n"
+    )
+    assert _flagged(source) == ["h"]
 
 
 _TOOLKIT = (
