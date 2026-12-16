@@ -79,36 +79,82 @@ def test_malformed_schedule_json_dispatches_nothing_without_failing(
     assert _dispatch(monkeypatch, "not json") == []
 
 
+_SECRETS = ("secret-job", "secret-dest", "secret-payload", "secret-when", "9999-01-01T00:00:00")
+
+
 def _warnings(caplog: pytest.LogCaptureFixture, text: str) -> list[logging.LogRecord]:
     return [r for r in caplog.records if r.levelno == logging.WARNING and text in r.getMessage()]
 
 
+def _everything_logged(caplog: pytest.LogCaptureFixture) -> str:
+    """Message, args, extras and any other attribute of every captured record."""
+    return " ".join(
+        f"{record.getMessage()} {record.args} {vars(record)}" for record in caplog.records
+    )
+
+
+def _secret_entry(**changes: object) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "job_id": "secret-job",
+        "destination": "secret-dest",
+        "payload": {"token": "secret-payload"},
+        "scheduled_for": "9999-01-01T00:00:00+00:00",
+    }
+    for key, value in changes.items():
+        if value is None:
+            entry.pop(key)
+        else:
+            entry[key] = value
+    return entry
+
+
 @pytest.mark.parametrize(
-    "future_entry",
+    ("future_entry", "reason"),
     [
-        {"job_id": "j", "scheduled_for": _FUTURE, "payload": {}},
-        {"job_id": "j", "scheduled_for": _FUTURE, "destination": "d"},
-        {"scheduled_for": _FUTURE, "destination": "d", "payload": {}},
+        (_secret_entry(payload=None), "KeyError"),
+        (_secret_entry(destination=None), "KeyError"),
+        (_secret_entry(job_id=None), "KeyError"),
+        (_secret_entry(scheduled_for="9999-01-01T00:00:00"), "ValueError"),
+        (_secret_entry(scheduled_for="secret-when"), "ValueError"),
     ],
 )
-def test_invalid_future_entry_is_reported_before_it_is_due(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, future_entry: object
+def test_invalid_future_entry_is_reported_with_class_only_reason(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    future_entry: object,
+    reason: str,
 ) -> None:
     caplog.set_level(logging.WARNING)
 
     sent = _dispatch(monkeypatch, json.dumps([future_entry, _entry("due", _PAST)]))
 
     assert sent == ["due"]
-    assert len(_warnings(caplog, "Skipping invalid schedule entry")) == 1
+    records = _warnings(caplog, "Skipping invalid schedule entry")
+    assert [record.reason for record in records] == [reason]  # type: ignore[attr-defined]
+    logged = _everything_logged(caplog)
+    assert not [secret for secret in _SECRETS if secret in logged]
 
 
-@pytest.mark.parametrize("schedule", ['{"job_id": "secret-job"}', '"text"', "42", "null"])
-def test_non_array_schedule_is_logged_without_its_content(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, schedule: str
+@pytest.mark.parametrize(
+    ("schedule", "found_type"),
+    [
+        (json.dumps(_secret_entry()), "dict"),
+        ('"secret-job"', "str"),
+        ("42", "int"),
+        ("null", "NoneType"),
+    ],
+)
+def test_non_array_schedule_is_logged_with_its_type_only(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    schedule: str,
+    found_type: str,
 ) -> None:
     caplog.set_level(logging.WARNING)
 
     assert _dispatch(monkeypatch, schedule) == []
 
-    assert len(_warnings(caplog, "must be a JSON array")) == 1
-    assert "secret-job" not in caplog.text
+    records = _warnings(caplog, "must be a JSON array")
+    assert [record.found_type for record in records] == [found_type]  # type: ignore[attr-defined]
+    logged = _everything_logged(caplog)
+    assert not [secret for secret in _SECRETS if secret in logged]
