@@ -64,7 +64,6 @@ _BINDING_METHODS = frozenset(
         "dapr_state_output",
         "dapr_topic_trigger",
         "durable_client_input",
-        "durable_openai_agent_orchestrator",
         "embeddings_input",
         "embeddings_store_output",
         "entity_trigger",
@@ -82,7 +81,6 @@ _BINDING_METHODS = frozenset(
         "mcp_prompt_trigger",
         "mcp_resource_trigger",
         "mcp_tool",
-        "mcp_tool_property",
         "mcp_tool_trigger",
         "mysql_input",
         "mysql_output",
@@ -119,6 +117,15 @@ _NON_DECORATOR_METHODS = frozenset(
         "validate_function_names",
     }
 )
+# Decorators that return their argument unchanged after attaching metadata: they neither produce
+# nor hide the ``FunctionBuilder``, so they are neither a binding nor a wrapper.
+_PASSTHROUGH_METHODS = frozenset({"mcp_tool_property"})
+# Decorators that return a plain function, not a ``FunctionBuilder``: a wrapper, like
+# ``@with_context``, so it must sit below every binding.
+_PLAIN_WRAPPER_METHODS = frozenset({"durable_openai_agent_orchestrator"})
+_NOT_BUILDER_METHODS = _PASSTHROUGH_METHODS | _PLAIN_WRAPPER_METHODS | _NON_DECORATOR_METHODS
+# Methods that make an imported name count as an app.
+_APP_METHODS = _BINDING_METHODS | _PASSTHROUGH_METHODS | _PLAIN_WRAPPER_METHODS
 # Where the toolkit decorators come from; a same-named import from elsewhere is not exempt.
 _TOOLKIT_MODULES = {
     "azure_functions_openapi": "openapi",
@@ -248,13 +255,27 @@ class _Provenance:
             toolkit_modules=toolkit_modules,
         )
 
-    def is_binding(self, dec: ast.expr) -> bool:
-        """``@<app>.<name>``: *app* is a known app, or any imported name with an app method."""
+    def _app_attribute(self, dec: ast.expr) -> str | None:
+        """The method name of ``@<app>.<name>`` when *app* is a receiver, else ``None``.
+
+        An app is a known receiver, or any imported name used with an Azure Functions app method.
+        """
         node: ast.expr = dec.func if isinstance(dec, ast.Call) else dec
         if not (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)):
-            return False
+            return None
         name = node.value.id
-        return name in self.receivers or (name in self.imported and node.attr in _BINDING_METHODS)
+        if name in self.receivers or (name in self.imported and node.attr in _APP_METHODS):
+            return node.attr
+        return None
+
+    def is_binding(self, dec: ast.expr) -> bool:
+        """``@<app>.<name>`` that produces the SDK ``FunctionBuilder``."""
+        attribute = self._app_attribute(dec)
+        return attribute is not None and attribute not in _NOT_BUILDER_METHODS
+
+    def is_passthrough(self, dec: ast.expr) -> bool:
+        """``@<app>.<name>`` that returns its argument unchanged (``mcp_tool_property``)."""
+        return self._app_attribute(dec) in _PASSTHROUGH_METHODS
 
     def toolkit(self, dec: ast.expr) -> str | None:
         """``"openapi"``/``"validate_http"`` when *dec* is that toolkit decorator, else ``None``.
@@ -346,7 +367,7 @@ def _find_wrappers_above_binding(tree: ast.AST, source: Path | None = None) -> l
         decorators = node.decorator_list
         bindings = [provenance.is_binding(dec) for dec in decorators]
         for i, dec in enumerate(decorators):
-            if bindings[i] or provenance.toolkit(dec) is not None:
+            if bindings[i] or provenance.is_passthrough(dec) or provenance.toolkit(dec) is not None:
                 continue
             if any(bindings[i + 1 :]):
                 bad.append(node.name)
@@ -387,23 +408,37 @@ def test_installed_sdk_adds_no_unlisted_app_methods() -> None:
         for name in dir(cls)
         if not name.startswith("_")
     }
-    unlisted = installed - _BINDING_METHODS - _NON_DECORATOR_METHODS
+    unlisted = installed - _APP_METHODS - _NON_DECORATOR_METHODS
     assert not unlisted, (
         f"The installed Azure Functions SDK adds public app methods {sorted(unlisted)}. Add each "
-        "to _BINDING_METHODS if it is a decorator that registers a trigger or binding, or to "
-        "_NON_DECORATOR_METHODS if it is not, in tests/test_validate_http_decorator_order.py."
+        "to _BINDING_METHODS if it is a decorator that produces the FunctionBuilder, to "
+        "_PASSTHROUGH_METHODS or _PLAIN_WRAPPER_METHODS if it is another kind of decorator, or to "
+        "_NON_DECORATOR_METHODS if it is not one, in tests/test_validate_http_decorator_order.py."
     )
 
 
-# Decorators that do not go through ``_configure_function_builder``: ``mcp_tool_property`` returns
-# its argument unchanged after attaching metadata, ``durable_openai_agent_orchestrator`` returns a
-# plain wrapper. Both are still decorators applied on an app.
-_OTHER_DECORATORS = frozenset({"mcp_tool_property", "durable_openai_agent_orchestrator"})
+def _sdk_class(source: str, member: object, name: str) -> str:
+    """Classify an SDK method from its source: binding, passthrough, wrapper or non-decorator."""
+    if "_configure_function_builder" in source or "_invoke_df_decorator" in source:
+        # azure.functions delegates the Durable decorators to the durable blueprint
+        return "binding"
+    if (
+        isinstance(member, property)
+        or "def decorator(func)" not in source
+        and "wraps(func)" not in source
+    ):
+        return "non-decorator"
+    # Not builder-producing: it either hands its argument back or returns a new plain function.
+    return "passthrough" if "return func\n" in source else "wrapper"
 
 
 def test_method_lists_match_the_installed_sdk_source() -> None:
-    # Classification is by source, not by name: a decorator goes through
-    # ``_configure_function_builder`` or the Durable delegate (or is in ``_OTHER_DECORATORS``).
+    expected = {
+        **dict.fromkeys(_BINDING_METHODS, "binding"),
+        **dict.fromkeys(_PASSTHROUGH_METHODS, "passthrough"),
+        **dict.fromkeys(_PLAIN_WRAPPER_METHODS, "wrapper"),
+        **dict.fromkeys(_NON_DECORATOR_METHODS, "non-decorator"),
+    }
     wrong: list[str] = []
     for cls in (func.FunctionApp, func.Blueprint, df.DFApp, df.Blueprint):
         for name in dir(cls):
@@ -411,16 +446,11 @@ def test_method_lists_match_the_installed_sdk_source() -> None:
                 continue
             member = inspect.getattr_static(cls, name)
             source = "" if isinstance(member, property) else inspect.getsource(member)
-            is_decorator = (
-                "_configure_function_builder" in source
-                # azure.functions delegates the Durable decorators to the durable blueprint
-                or "_invoke_df_decorator" in source
-                or name in _OTHER_DECORATORS
-            )
-            if name in _BINDING_METHODS and not is_decorator:
-                wrong.append(f"{cls.__name__}.{name}: listed as a decorator but is not one")
-            if name in _NON_DECORATOR_METHODS and is_decorator:
-                wrong.append(f"{cls.__name__}.{name}: listed as a non-decorator but is one")
+            actual = _sdk_class(source, member, name)
+            if expected.get(name, actual) != actual:
+                wrong.append(
+                    f"{cls.__name__}.{name}: listed as {expected[name]}, source says {actual}"
+                )
     assert not wrong, wrong
 
 
@@ -647,3 +677,46 @@ def test_validate_http_not_from_the_toolkit_is_not_the_dead_handler_guards_conce
     )
     assert _find_dead_handlers(tree) == []
     assert _find_wrappers_above_binding(tree) == ["h"]
+
+
+def test_plain_wrapper_decorator_above_a_binding_is_flagged() -> None:
+    # durable_openai_agent_orchestrator returns a plain generator_wrapper, not a FunctionBuilder.
+    source = (
+        "import azure.durable_functions as df\napp = df.DFApp()\n"
+        "@app.durable_openai_agent_orchestrator\n@app.orchestration_trigger(context_name='c')\n"
+        "def h(c): ...\n"
+    )
+    assert _flagged(source) == ["h"]
+    imported = (
+        "from other import app\n@app.durable_openai_agent_orchestrator\n"
+        "@app.orchestration_trigger(context_name='c')\ndef h(c): ...\n"
+    )
+    assert _flagged(imported) == ["h"]
+
+
+def test_plain_wrapper_decorator_below_the_binding_is_accepted() -> None:
+    source = (
+        "from other import app\n@app.orchestration_trigger(context_name='c')\n"
+        "@app.durable_openai_agent_orchestrator\ndef h(c): ...\n"
+    )
+    assert _flagged(source) == []
+
+
+@pytest.mark.parametrize("receiver", ["local", "imported"])
+def test_passthrough_decorator_is_neither_a_binding_nor_a_wrapper(receiver: str) -> None:
+    head = (
+        "import azure.functions as func\napp = func.FunctionApp()\n"
+        if receiver == "local"
+        else "from other import app\n"
+    )
+    # Nothing builder-producing below it: not flagged.
+    assert (
+        _flagged(head + "@custom.wrap()\n@app.mcp_tool_property(arg_name='a')\ndef h(a): ...\n")
+        == []
+    )
+    # A real binding below it: the wrapper above is flagged, mcp_tool_property is not.
+    stack = "@app.mcp_tool_property(arg_name='a')\n@app.mcp_tool_trigger(arg_name='c')\n"
+    both = head + stack + "def h(a, c): ...\n"
+    assert _flagged(both) == []
+    wrapped = head + "@custom.wrap()\n" + stack + "def h(a, c): ...\n"
+    assert _flagged(wrapped) == ["h"]
