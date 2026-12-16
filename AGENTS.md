@@ -55,6 +55,12 @@ Use `make security-manifest`, `make security-static`, `make security-semgrep`,
 - Keep recipe examples, documentation, and tests synchronized.
 - When adding a new recipe, add a corresponding test and documentation entry.
 
+### Test suite maintainability
+- Before adding a test, identify the distinct public behavior, user-visible regression, failure mode or required local verification it protects. Prefer extending an existing case or fixture over creating a parallel test module; retain independently meaningful distinct runnable recipe and learning outcomes.
+- Use representative parameter sets rather than redundant Cartesian products. Avoid testing incidental implementation details or adding a second assertion of the same contract solely to increase coverage. Simplify repeated setup and maintainer-tool checks only when equivalent protection remains.
+- In ordinary PR review, explain material increases in test count or runtime using collected cases, existing pytest duration reports and the behavior protected. For test-only consolidation, show before/after evidence and identify retained coverage. No arbitrary test-count ceiling, separate audit framework or mandatory new CI job.
+- Preserve the existing coverage floor, compatibility, security, applicable integration and release gates. Do not remove tests solely because another repository has similar tests. Keep this repository independently buildable, testable and releasable; do not add a shared test repository, central CI or cross-repository testing dependency.
+
 ### Documentation & Translations
 - English documentation (`README.md`, `docs/`) is canonical. Translated READMEs are labeled snapshots that may lag; they are refreshed at releases or important user-facing changes, and a PR is not blocked by translation drift.
 - Exception: keep security/correctness warnings current in the translations in the same PR.
