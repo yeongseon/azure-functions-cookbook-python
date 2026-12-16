@@ -45,13 +45,17 @@ The timer trigger evaluates due records and emits queue payloads for downstream 
 
 ```python
 @app.timer_trigger(schedule="0 */5 * * * *", arg_name="timer", run_on_startup=False)
-@app.queue_output(arg_name="outbox", queue_name="scheduled-dispatch", connection="AzureWebJobsStorage")
+@app.queue_output(
+    arg_name="outbox", queue_name="scheduled-dispatch", connection="AzureWebJobsStorage"
+)
 @with_context
 def dispatch_due_messages(timer: func.TimerRequest, outbox: func.Out[str]) -> None:
     now = datetime.now(timezone.utc)
 ```
 
 The sample reads `SCHEDULED_DISPATCHES_JSON`, filters records where `scheduled_for <= now`, and logs `past_due`, `due_count`, and the chosen scheduling mode. It uses `azure-functions-logging` in the timer handler so operators can trace every release cycle.
+
+Each entry is checked on its own. An entry with a missing key, an unparsable date, or a `scheduled_for` without a UTC offset (for example `+00:00`) is logged as a warning and skipped, and malformed JSON dispatches nothing; neither fails the run, so valid entries are still released. When several entries are due in one run, each becomes its own queue message (the output binding enqueues a JSON array element by element).
 
 ## Run Locally
 1. `cd examples/scheduled-and-background/queue_scheduled_dispatch`
@@ -67,9 +71,9 @@ The sample reads `SCHEDULED_DISPATCHES_JSON`, filters records where `scheduled_f
 ```
 
 ## Production Considerations
-- Clock skew: keep schedule timestamps in UTC.
+- Clock skew: keep schedule timestamps in UTC; entries without a UTC offset are skipped.
 - Burst handling: a single release cycle can enqueue many jobs; size queue throughput accordingly.
-- Duplicate release: at-least-once still applies, so workers must be idempotent.
+- Duplicate release: the sample keeps no record of what it already sent, so every due entry is enqueued again on every 5-minute tick (the default entry, dated in the past, is re-sent forever). Workers must be idempotent; to send each item once, store a sent marker (for example in a table or blob) or remove entries after dispatch.
 - Data source: move from env-var schedules to a durable store for real workloads.
 - Broker choice: switch to Service Bus scheduled enqueue when you need deferral, sessions, or dead-letter features.
 
