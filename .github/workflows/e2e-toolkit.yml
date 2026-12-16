@@ -110,17 +110,28 @@ jobs:
             "azure-functions-validation @ git+https://github.com/yeongseon/azure-functions-validation-python@main" \
             "azure-functions-doctor @ git+https://github.com/yeongseon/azure-functions-doctor-python@main" \
             "azure-functions-db @ git+https://github.com/yeongseon/azure-functions-db-python@main" \
-            "azure-functions-langgraph @ git+https://github.com/yeongseon/azure-functions-langgraph-python@main"
+            "azure-functions-langgraph @ git+https://github.com/yeongseon/azure-functions-langgraph-python@main" \
+            "azure-functions-scaffold @ git+https://github.com/yeongseon/azure-functions-scaffold-python@main"
 
       # `latest` axis: deliberately installs the published releases from PyPI. This is a
       # consumer check of what the recipes advertise and is retained (docs/ci-package-downloads.md).
       - name: Install cookbook dependencies
         run: python -m pip install -e ".[dev]"
 
+      # Prints every toolkit package with its version and, on the main axis, the resolved commit,
+      # and keeps that list in the job summary so a run records exactly what it tested.
       - name: Verify the toolkit packages come from the axis under test
+        shell: bash
         env:
           AXIS: ${{ matrix.toolkit-source }}
-        run: python tools/verify_toolkit_source.py "$AXIS"
+        run: |
+          python tools/verify_toolkit_source.py "$AXIS" | tee toolkit-sources.txt
+          {
+            echo "### Toolkit packages ($AXIS axis)"
+            echo '```'
+            cat toolkit-sources.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record resolved toolkit versions
         run: |

@@ -114,6 +114,9 @@ Then send JSON messages to `orders-with-sessions`, making sure related messages 
 [Information] Service Bus session message received session_id=cust-99 step=payment.authorized sequence=1
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
+
 Messages for `cust-42` appear in order before the function moves on to later work from that same session. A different
 session such as `cust-99` can be processed independently.
 

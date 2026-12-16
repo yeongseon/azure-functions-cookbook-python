@@ -10,12 +10,12 @@ from typing import Any
 
 import azure.durable_functions as df
 import azure.functions as func
-from azure_functions_logging import setup_logging
+from azure_functions_logging import JsonFormatter, setup_logging
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = logging.getLogger(__name__)
 
 app = df.DFApp(http_auth_level=func.AuthLevel.ANONYMOUS)

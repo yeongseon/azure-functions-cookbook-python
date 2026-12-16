@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol, TypeVar, cast
 
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 
 F = TypeVar("F", bound=Callable[..., object])
 
@@ -72,8 +72,8 @@ except ImportError:
     func = _FallbackFuncModule()
 
 
-setup_logging(format="json")
-app_factory = cast(Callable[[], FunctionAppProtocol], getattr(func, "FunctionApp"))
+setup_logging(format="json", functions_formatter=JsonFormatter())
+app_factory = cast(Callable[[], FunctionAppProtocol], getattr(func, "FunctionApp"))  # noqa: B009
 app = app_factory()
 logger = get_logger(__name__)
 

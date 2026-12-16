@@ -72,6 +72,9 @@ The queue-triggered worker downloads the referenced blob and logs the recovered 
 [Information] Processed claim-check payload claim_id=9c1e payload_type=invoice.import payload_keys=['items', 'source', 'tenant']
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+
 ## Production Considerations
 - Lifecycle: add blob retention or cleanup after successful processing.
 - Security: encrypt payload blobs and restrict access tightly.

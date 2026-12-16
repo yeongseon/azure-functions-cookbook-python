@@ -149,6 +149,16 @@ def test_invalid_correlation_id_is_replaced_by_a_generated_id(bad_id: str) -> No
     assert bad_id not in response.get_body().decode()
 
 
+@pytest.mark.parametrize("bad_state", ["v=caf\u00e9", "k=" + "a" * 513, "k=v\x00"])
+def test_invalid_tracestate_is_not_echoed(bad_state: str) -> None:
+    handler = _handler()
+
+    response = handler(req=_request(VALID_TRACEPARENT, tracestate=bad_state), context=_context())
+
+    assert response.headers["traceparent"] == VALID_TRACEPARENT
+    assert response.headers.get("tracestate") is None
+
+
 def test_valid_correlation_id_is_reused() -> None:
     handler = _handler()
 

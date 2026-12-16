@@ -25,11 +25,11 @@ except ImportError:
         return default
 
 
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
@@ -126,7 +126,10 @@ def publish(
         )
     client = _build_webpubsub_client()
     client.send_to_group(group=body.room, message=body.message, content_type="text/plain")
-    logger.info("Forwarded WebSocket message through Web PubSub", extra=body.model_dump())
+    logger.info(
+        "Forwarded WebSocket message through Web PubSub",
+        extra={"user_id": body.user_id, "room": body.room, "message_length": len(body.message)},
+    )
     return func.HttpResponse(
         body=json.dumps({"status": "published", **body.model_dump()}), mimetype="application/json"
     )

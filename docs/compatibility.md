@@ -49,7 +49,7 @@ Runs: Test and Coverage run 48058736247 at commit `90c8359`.
 
 ## Reproducible tested set
 
-`constraints-tested.txt` pins the published releases of the tracked packages that the `Test (Py 3.11, latest deps)` job installed and passed the library suite on (Python 3.11, 2026-12-08). These pins come from one recorded CI run; they cover only direct toolkit and runtime packages (transitive dependencies are not pinned). Only Python 3.11 was exercised. A clean-app install using these pins installs a subset of packages (see the consumption recipe below).
+`constraints-tested.txt` pins the published releases of the tracked packages that the `Test (Py 3.11, latest deps)` job installed and passed the library suite on (Python 3.11, 2026-12-08). These pins come from one recorded CI run; they cover only direct toolkit and runtime packages (transitive dependencies are not pinned). Python 3.11 is the tested job; where the latest release differs on another Python the file carries a `python_version` marker taken from that Python's recorded `latest deps` job. A clean-app install using these pins installs a subset of packages (see the consumption recipe below).
 
 | Pin file | Meaning | Tier |
 |---|---|---|
@@ -68,7 +68,7 @@ pip install -c constraints-tested.txt \
 pip check
 ```
 
-`azure-functions-scaffold` is a project generator no test imports, so it is not pinned here.
+`azure-functions-scaffold` is a project generator that no recorded evidence run installed, so it is not pinned here.
 
 ## Not covered
 
