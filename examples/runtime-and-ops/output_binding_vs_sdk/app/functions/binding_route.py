@@ -4,7 +4,11 @@ import json
 
 import azure.functions as func
 
-from app.services.payload_service import build_payload
+from app.services.payload_service import (
+    PayloadTooLargeError,
+    build_payload,
+    payload_too_large_response,
+)
 
 binding_blueprint = func.Blueprint()
 
@@ -20,7 +24,10 @@ def enqueue_via_binding(
     req: func.HttpRequest,
     output_message: func.Out[str],
 ) -> func.HttpResponse:
-    payload = build_payload(req)
+    try:
+        payload = build_payload(req)
+    except PayloadTooLargeError as error:
+        return payload_too_large_response(error)
     payload["method"] = "binding"
     output_message.set(json.dumps(payload))
     return func.HttpResponse(

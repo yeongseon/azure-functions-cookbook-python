@@ -74,7 +74,10 @@ def enqueue_via_sdk(req: func.HttpRequest) -> func.HttpResponse:
     connection_string = os.getenv("StorageConnection", "")
     queue_client_module = __import__("azure.storage.queue", fromlist=["QueueClient"])
     queue_client_class: Any = getattr(queue_client_module, "QueueClient")
-    client = queue_client_class.from_connection_string(conn_str=connection_string, queue_name="work-items")
+    client = queue_client_class.from_connection_string(
+        conn_str=connection_string, queue_name="work-items"
+    )
+    client.create_queue()  # the SDK, unlike the output binding, does not create the queue
     client.send_message(json.dumps(payload))
     return func.HttpResponse(body=json.dumps(payload), mimetype="application/json", status_code=202)
 ```
@@ -116,6 +119,7 @@ Queue work-items receives both messages with consistent schema
 - Scaling: both approaches scale similarly; downstream queue throughput is the primary limiter.
 - Retries: SDK route can implement custom retry policy; binding route relies on runtime behaviors.
 - Idempotency: include a deterministic message key in payload for dedupe at consumer side.
+- Message size: a queue message is limited to 64 KiB, so both routes reject a `task` longer than 1,000 characters with `413`.
 - Observability: annotate payload with method field (`binding` or `sdk`) for comparative telemetry.
 - Security: prefer managed identity patterns over raw connection strings where possible.
 
