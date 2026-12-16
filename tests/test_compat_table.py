@@ -9,7 +9,9 @@ import subprocess
 import sys
 from typing import Any
 
+from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
+from packaging.utils import canonicalize_name
 from packaging.version import Version
 import pytest
 import yaml
@@ -22,6 +24,7 @@ pytestmark = pytest.mark.repo_infra
 
 ROOT = Path(__file__).resolve().parents[1]
 TAGS = {"installed", "host-tested"}
+PYTHONS = ("3.11", "3.12", "3.13", "3.14")
 
 
 def _evidence() -> dict[str, Any]:
@@ -186,13 +189,36 @@ def test_tested_constraints_are_exact_pins_from_the_recorded_job() -> None:
     evidence = _evidence()
     _, job = gen._tested_job(evidence)
     pins = [
-        line
+        line.split(";")[0]
         for line in gen.render_constraints(evidence).splitlines()
         if line and not line.startswith("#")
     ]
-    assert pins == [f"{n}=={job['installed'][n]}" for n in gen.TRACKED if n in job["installed"]]
+    assert set(pins) >= {
+        f"{n}=={job['installed'][n]}" for n in gen.TRACKED if n in job["installed"]
+    }
     assert job["python"] == "3.11" and "latest" in job["name"]
     assert f"Python: {job['python']}" in gen.render_constraints(evidence)
+
+
+def test_tested_constraints_select_the_version_each_python_resolved() -> None:
+    evidence = _evidence()
+    requirements = [
+        Requirement(line)
+        for line in gen.render_constraints(evidence).splitlines()
+        if line and not line.startswith("#")
+    ]
+    jobs = [j for r in evidence["runs"] for j in r["jobs"] if " latest deps)" in j["name"]]
+    assert {j["python"] for j in jobs} >= set(PYTHONS)
+    for job in jobs:
+        env = {"python_version": job["python"]}
+        for name, version in job["installed"].items():
+            selected = [
+                str(next(iter(r.specifier)).version)
+                for r in requirements
+                if canonicalize_name(r.name) == name
+                and (r.marker is None or r.marker.evaluate(env))
+            ]
+            assert selected == [version], (job["python"], name)
 
 
 def test_tested_constraints_require_a_recorded_job() -> None:
