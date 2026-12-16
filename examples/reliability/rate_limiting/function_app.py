@@ -7,12 +7,12 @@ import threading
 import time
 
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -113,7 +113,9 @@ def _json_response(payload: RateLimitResponse, status_code: int) -> func.HttpRes
 @app.route(route="rate-limit", methods=["GET"])
 @openapi(
     summary="Throttle requests with an in-memory token bucket",
-    description="Demonstrates function-level rate limiting that returns 429 when the bucket is empty.",
+    description=(
+        "Demonstrates function-level rate limiting that returns 429 when the bucket is empty."
+    ),
     responses={429: RateLimitResponse},
     tags=["reliability"],
 )

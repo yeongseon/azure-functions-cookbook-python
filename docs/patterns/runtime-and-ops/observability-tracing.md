@@ -86,7 +86,7 @@ Key behavior:
 - `tracestate` is forwarded only together with a reused `traceparent`, and only when it is printable ASCII of at most 512 characters; a non-ASCII or longer value is dropped instead of being echoed into a response header.
 - Log records carry `method` and the URL `path` but not the query string, because function keys (`?code=`) and personal data can appear there.
 - OpenTelemetry-compatible tools can stitch the same request path via W3C trace context.
-- Structured fields (`correlation_id`, `trace_id`, `span_id`) do not currently appear in the Functions host log line, and in the standalone JSON mode the logging package renames `trace_id`/`span_id` to `extra_trace_id`/`extra_span_id`. This is tracked in [#592](https://github.com/yeongseon/azure-functions-cookbook-python/issues/592); do not rely on those fields in Application Insights queries until it is resolved.
+- Under the Functions host the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`, so each application log line is a JSON object. `correlation_id` and the other structured fields are under `extra`; `with_context` adds `invocation_id` and `function_name` at the top level. The logging package stores the recipe's `trace_id` and `span_id` extras as `extra_trace_id` and `extra_span_id` because they collide with its own context fields (the top-level `trace_id` is the package's own value).
 - Application Insights: set `APPLICATIONINSIGHTS_CONNECTION_STRING` (see `local.settings.json.example`). The Bicep and Terraform in this recipe do **not** provision an Application Insights resource or set that setting.
 
 ## Behavior
@@ -121,19 +121,22 @@ curl -i \
 
 ## Expected Output
 ```text
-[Information] Received traced HTTP request.
-[Information] Emitted custom telemetry event.
+{"level": "INFO", "logger": "function_app", "message": "Received traced HTTP request.", "invocation_id": "<guid>", "function_name": "trace_demo", "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736", ..., "extra": {"correlation_id": "checkout-req-42", "extra_trace_id": "4bf92f3577b34da6a3ce929d0e0e4736", "extra_span_id": "00f067aa0ba902b7", "generated_traceparent": false, "method": "GET", "path": "/api/trace-demo"}}
+{"level": "INFO", "logger": "function_app", "message": "Emitted custom telemetry event.", "invocation_id": "<guid>", ..., "extra": {"telemetry_type": "custom_event", "event_name": "observability_trace_demo", "correlation_id": "checkout-req-42", ...}}
 HTTP/1.1 200 OK
 x-correlation-id: checkout-req-42
 traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`); `...` marks fields omitted here. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.trace_demo'` line for the same invocation, and `extra.correlation_id` carries the request's correlation header.
 
 ## Production Considerations
 - Sampling: verify Application Insights sampling so traces remain useful during peak load.
 - Privacy: avoid logging request bodies or sensitive headers alongside correlation fields.
 - Consistency: standardize one correlation header name across callers and downstream services.
 - Downstream calls: forward `traceparent`, `tracestate`, and correlation headers when calling other APIs.
-- Dashboards: build saved queries around `operation_Id` until the structured fields reach the host log ([#592](https://github.com/yeongseon/azure-functions-cookbook-python/issues/592)); then add `correlation_id` and the trace fields.
+- Dashboards: build saved queries around `operation_Id`, and add `correlation_id` and the trace fields (under `extra`; the recipe's `trace_id` and `span_id` extras are stored as `extra_trace_id` and `extra_span_id`).
 
 ## Related Links
 - [Monitor Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-monitoring)

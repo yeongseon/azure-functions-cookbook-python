@@ -7,9 +7,9 @@ import uuid
 from urllib.parse import urlsplit
 
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)

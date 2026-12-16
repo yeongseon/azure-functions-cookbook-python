@@ -49,7 +49,12 @@ The negotiate endpoint creates a Web PubSub access token through the SDK, and th
 ```python
 @app.route(route="websocket/publish", methods=["POST"])
 @with_context
-@openapi(summary="Publish Web PubSub message", tags=["Realtime"], route="/api/websocket/publish", method="post")
+@openapi(
+    summary="Publish Web PubSub message",
+    tags=["Realtime"],
+    route="/api/websocket/publish",
+    method="post",
+)
 @validate_http(body=PublishRequest)
 def publish(req: func.HttpRequest, body: PublishRequest) -> func.HttpResponse:
     client = _build_webpubsub_client()
@@ -73,6 +78,9 @@ The callback endpoint handles upstream events from Web PubSub and logs CloudEven
 [Information] Forwarded WebSocket message through Web PubSub room=ops user_id=ada message=service degraded
 [Information] Received Web PubSub upstream callback event_type=azure.webpubsub.sys.connected
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
 
 ## Production Considerations
 - Token scope: issue least-privilege roles and short expirations.
