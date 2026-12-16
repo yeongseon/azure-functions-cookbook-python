@@ -283,9 +283,8 @@ def render(inv: dict[str, Any], evidence: dict[str, Any]) -> str:
         "pip check",
         "```",
         "",
-        "`azure-functions-scaffold` is a project generator. The `E2E Toolkit Matrix` runs the "
-        "project it generates, but no run recorded in `docs/compat-evidence.json` installed it, "
-        "so it is not pinned here.",
+        "`azure-functions-scaffold` is a project generator that no recorded evidence run "
+        "installed, so it is not pinned here.",
         "",
         "## Not covered",
         "",
