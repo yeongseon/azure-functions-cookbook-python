@@ -54,8 +54,9 @@ other uses of the package.
   dead-lettering or session behavior has been exercised. Its checkpointer is process-local.
 - **No streaming in these recipes.** `personal_langgraph_agent` registers its graph with
   `stream=False`; streaming is not demonstrated or tested by any LangGraph recipe.
-- **`langgraph_agent` does not call the compiled graph** from its HTTP handler; it returns a
-  deterministic echo so it runs without model credentials. It shows registration, not execution.
+- **`langgraph_agent` runs the compiled graph** from its HTTP handler when LangGraph is
+  available. The graph returns a deterministic echo without model credentials or a
+  checkpointer; the handler returns the same echo if LangGraph is unavailable.
 - **Thread IDs are not authentication.** They separate checkpoints, not users.
 
 ## Constraints file versus a meta-package
