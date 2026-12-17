@@ -180,6 +180,7 @@ nav:
       - Compatibility evidence: compatibility.md
       - Versions and verification: snapshots-and-verification.md
       - Early snapshot tags: early-snapshot-tags.md
+      - "Migration: 0.5.x to 0.6.0": migration/0.6.0.md
   - Contributing:
       - Development: development.md
       - Testing: testing.md
