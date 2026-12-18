@@ -69,6 +69,22 @@ These recipes teach Azure Functions Python v2 patterns. Pick something else when
 - **Your LangGraph agent outgrows Functions.** The LangGraph recipes run short request/response graphs; none demonstrates streaming, and the persistent Blob memory in [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) does not promise exactly-once tool effects. For runs longer than the HTTP limit above, streaming, or durable execution across instances, look at [LangSmith Deployment](https://docs.langchain.com/langsmith/deployments) (it advertises durable execution, real-time streaming and horizontal scaling) or host the agent on [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview).
 - **A plain Functions recipe is enough.** Many recipes use only `azure-functions` ([Toolkit usage by recipe](docs/toolkit-usage.md) lists which). If you only need the trigger or binding pattern, start from those and add an optional toolkit package only for a need you actually have.
 
+## Azure-Native & Functions-First
+
+This cookbook follows a **Functions-first, Azure-native execution model**: choose the trigger and binding that fits the workload rather than treating Functions merely as an HTTP web framework.
+
+| Workload | Recommended Model | Connected Service | Starting Recipe |
+| --- | --- | --- | --- |
+| **Interactive API** | HTTP trigger | Direct HTTP endpoint (API Management optional) | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
+| **Background Job** | Service Bus / Queue trigger | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
+| **FIFO Processing** | Service Bus Sessions trigger | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
+| **File Arrival** | Event Grid Blob trigger | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
+| **Data Streams** | Cosmos DB trigger | Cosmos DB Change Feed | [Change Feed Processor](examples/data-and-pipelines/change_feed_processor/) |
+| **Workflows / Approval** | Durable Functions orchestration | Durable Task Hub | [Durable Hello Sequence](examples/orchestration-and-workflows/durable_hello_sequence/) |
+| **AI Assistants & RAG** | HTTP + LangGraph adapter | Azure OpenAI + AI Search | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+
+For the complete decision matrix, binding vs. SDK analysis, and 5 guided learning paths (AI & Agents, Event-Driven, Data & File Processing, Async Jobs, and Production Hardening), see the [Azure-Native Execution Guide](docs/foundations/azure-native-execution.md) and [Pattern Chooser](docs/foundations/pattern-chooser.md).
+
 ## Quick Index
 
 > **I have a working Function. What should I add before production?** See the [Production upgrade path](docs/foundations/production-upgrade-path.md), a decision guide with a baseline and optional upgrades.
