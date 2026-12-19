@@ -2,6 +2,6 @@ slug: managed-identity-storage
 title: Managed Identity Storage
 category: security-and-tenancy
 difficulty: Advanced
-description: This recipe shows an Azure Storage Queue trigger using `connection="StorageConnection"`. You can back that setting with either a connection string or managed identity settings.
+description: Process messages from the tasks queue using Azurite locally or identity-based AzureWebJobsStorage in Azure.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/security-and-tenancy/managed-identity-storage/
 verification: unit
