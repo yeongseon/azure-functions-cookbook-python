@@ -3,5 +3,4 @@ azure-functions-logging>=0.15.0
 azure-functions-openapi>=0.30.0
 azure-functions-validation>=0.16.0
 azure-functions>=1.23.0,<2.0.0
-orjson>=3.10.0
 pydantic>=2.11.0
