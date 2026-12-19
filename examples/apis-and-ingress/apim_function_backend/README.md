@@ -40,3 +40,18 @@ of the function.
 - `GET /api/catalog/health` provides a simple probe for APIM backend health checks. The Functions host
   resolves overlapping routes in function-name order, so the `catalog_health` function is named to sort
   before `get_catalog_item`; otherwise `health` would be treated as an item id.
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The `GET /api/catalog/{item_id}` response `200` uses `CatalogResponse`, with `item_id`, `routed_by`, `correlation_id`, and `cache_status`.

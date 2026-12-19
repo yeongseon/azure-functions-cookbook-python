@@ -23,23 +23,20 @@ HttpResponse`, which is what the worker requires to load it under `func start`.
 
 ## When Inference Does Nothing
 
-Inference only fires for a return annotation it can turn into a schema — in
-practice a Pydantic model. Everything else is **silently skipped**: no schema is
-produced, no warning is emitted, and the operation simply has no inferred `200`
-body.
+The generator infers typed responses for Pydantic models and supported typed
+containers. When the annotation does not describe a supported schema, it skips
+inference without a warning and falls back to a generic object response.
 
-| Return annotation | Inferred? |
+| Return annotation | Inferred schema |
 | --- | --- |
-| `-> GreetingResponse` (Pydantic model) | yes |
-| `-> func.HttpResponse` | no |
-| `-> None` | no |
-| `-> int` and other bare scalars | no |
+| `GreetingResponse` | Model schema |
+| `list[GreetingResponse]` | Array of models |
+| `dict[str, str]` or `dict[str, GreetingResponse]` | Map with typed values |
+| `GreetingResponse \| None` | Model schema |
+| `func.HttpResponse`, `None`, bare scalars, or bare `dict` | No typed inference |
 
-This matters because the failure mode is invisible. A handler annotated
-`-> func.HttpResponse` looks correctly decorated and produces a spec with no
-response body, so the omission surfaces only when a consumer reads the
-generated document. If you need a body documented for one of these handlers,
-pass `responses=` explicitly rather than relying on inference.
+Use explicit `responses=` metadata when an unsupported annotation needs a
+documented response shape.
 
 ## Files
 
@@ -75,3 +72,18 @@ func start
 ```bash
 curl "http://localhost:7071/api/openapi/inference/greeting?name=Ada"
 ```
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The `GET /api/openapi/inference/greeting` response `200` references `GreetingResponse`.
