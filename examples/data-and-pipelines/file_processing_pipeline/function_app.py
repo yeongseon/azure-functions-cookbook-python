@@ -5,6 +5,7 @@ import io
 import json
 import uuid
 from datetime import UTC, datetime
+from math import isfinite
 from pathlib import PurePosixPath
 from typing import TypedDict
 
@@ -132,7 +133,11 @@ def _validate_records(records: list[RawRecord], blob_name: str) -> list[Validate
 
         try:
             amount = float(amount_value)
-        except (TypeError, ValueError):
+        except (OverflowError, TypeError, ValueError):
+            invalid_rows.append(index)
+            continue
+
+        if not isfinite(amount):
             invalid_rows.append(index)
             continue
 
@@ -165,11 +170,15 @@ def _transform_records(records: list[ValidatedRecord]) -> list[TransformedRecord
         for record in records
     ]
 
+    total_amount = round(sum(item["amount"] for item in transformed_records), 2)
+    if not isfinite(total_amount):
+        raise ValueError("The total amount must be finite.")
+
     logger.info(
         "File transformed",
         extra={
             "normalized_count": len(transformed_records),
-            "total_amount": round(sum(item["amount"] for item in transformed_records), 2),
+            "total_amount": total_amount,
         },
     )
     return transformed_records
