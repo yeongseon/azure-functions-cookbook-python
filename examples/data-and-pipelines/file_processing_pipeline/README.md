@@ -62,4 +62,5 @@ Example JSON:
 
 - Logs show the start, validation, transformation, and persistence stages.
 - The `processed_files` table receives one record per successfully processed blob.
+- Amounts and the derived total must be finite. If an amount or the total is invalid, the file is rejected before the database output is set.
 - Invalid files raise validation errors and are retried according to Azure Functions behavior.
