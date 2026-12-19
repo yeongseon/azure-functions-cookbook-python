@@ -29,6 +29,17 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
+```
+
+For the PostgreSQL examples, install the optional driver in the same virtual environment:
+
+```bash
+pip install "azure-functions-db[postgres]>=0.8.1"
+```
+
+Create each tenant database separately, update its existing database URL, and run [schema.postgresql.sql](schema.postgresql.sql) in **each** database. The binding reads the existing `invoices` table; add invoice rows to the relevant tenant database before querying. These steps do not change tenant resolution or token verification.
+
+```bash
 func start
 ```
 
