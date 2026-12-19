@@ -107,6 +107,7 @@ sequenceDiagram
 ```bash
 cd examples/runtime-and-ops/observability_tracing
 pip install -e ".[dev]"
+cp local.settings.json.example local.settings.json
 func start
 ```
 

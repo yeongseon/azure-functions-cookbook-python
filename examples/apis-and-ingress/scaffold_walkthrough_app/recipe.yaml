@@ -1,6 +1,7 @@
 slug: scaffold-walkthrough-app
-title: scaffold_walkthrough_app
+title: Scaffold Walkthrough App
 category: apis-and-ingress
 difficulty: Beginner
-description: This recipe is the **committed output of `azure-functions-scaffold`** with the default `strict` preset. Use it to see exactly what the scaffold CLI generates for a fresh Azure Functions Python v2 HTTP project and to learn the recommended local dev loop.
+description: Explore a generated strict-preset Azure Functions app with OpenAPI, validation, logging, and Doctor diagnostics.
 verification: unit
+docs_url: https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/
