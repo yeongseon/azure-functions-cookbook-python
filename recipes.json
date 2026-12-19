@@ -379,7 +379,7 @@
     "category": "apis-and-ingress",
     "description": "Explore a generated strict-preset Azure Functions app with OpenAPI, validation, logging, and Doctor diagnostics.",
     "example_path": "apis-and-ingress/scaffold_walkthrough_app",
-    "docs_url": "https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/",
+    "docs_url": "https://yeongseon.dev/azure-functions-python/cookbook/patterns/apis-and-ingress/scaffold-walkthrough-app/",
     "difficulty": "Beginner",
     "tags": [
       "apis-and-ingress",
@@ -603,7 +603,7 @@
     "category": "guides",
     "description": "Test an Azure Functions Python app through a local host or by invoking its handler directly.",
     "example_path": "guides/local_run_and_direct_invoke",
-    "docs_url": "https://yeongseon.dev/azure-functions-python/cookbook/guides/local-run-and-direct-invoke/",
+    "docs_url": "https://yeongseon.dev/azure-functions-python/cookbook/patterns/guides/local-run-and-direct-invoke/",
     "difficulty": "Beginner",
     "tags": [
       "and",

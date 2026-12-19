@@ -4,4 +4,4 @@ category: guides
 difficulty: Beginner
 description: Test an Azure Functions Python app through a local host or by invoking its handler directly.
 verification: unit
-docs_url: https://yeongseon.dev/azure-functions-python/cookbook/guides/local-run-and-direct-invoke/
+docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/guides/local-run-and-direct-invoke/

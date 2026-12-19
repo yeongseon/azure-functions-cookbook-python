@@ -51,7 +51,7 @@ python scripts/check_ecosystem_counts.py --print
 | [OpenAPI Return-Type Inference](patterns/apis-and-ingress/openapi-inference.md) | apis-and-ingress | `azure-functions-openapi`, `azure-functions-logging` | docs |
 | [OpenAPI Return-Type Inference Opt-Out](patterns/apis-and-ingress/openapi-inference-opt-out.md) | apis-and-ingress | `azure-functions-openapi`, `azure-functions-logging` | docs |
 | [OpenAPI Validation Supersedes Inference](patterns/apis-and-ingress/openapi-supersedes.md) | apis-and-ingress | `azure-functions-openapi`, `azure-functions-validation`, `azure-functions-logging` | docs |
-| [Scaffold Walkthrough App](guides/scaffold-quick-start.md) | apis-and-ingress | `azure-functions-openapi`, `azure-functions-validation`, `azure-functions-logging`, `azure-functions-doctor` (CLI-generated) | unit |
+| [Scaffold Walkthrough App](patterns/apis-and-ingress/scaffold-walkthrough-app.md) | apis-and-ingress | `azure-functions-openapi`, `azure-functions-validation`, `azure-functions-logging`, `azure-functions-doctor` (CLI-generated) | unit |
 | [Async HTTP 202 Polling](patterns/async-apis-and-jobs/async-http-202-polling.md) | async-apis-and-jobs | `azure-functions-openapi`, `azure-functions-validation`, `azure-functions-logging` | docs |
 | [Callback Completion](patterns/async-apis-and-jobs/callback-completion.md) | async-apis-and-jobs | `azure-functions-validation`, `azure-functions-logging` | docs |
 | [Queue-Backed Job](patterns/async-apis-and-jobs/queue-backed-job.md) | async-apis-and-jobs | `azure-functions-openapi`, `azure-functions-validation`, `azure-functions-logging` | docs |
@@ -99,7 +99,7 @@ python scripts/check_ecosystem_counts.py --print
 | [Blob Event Grid Trigger](patterns/blob-and-file-triggers/blob-eventgrid-trigger.md) | blob-and-file-triggers | unit |
 | [Blob Upload Processor](patterns/blob-and-file-triggers/blob-upload-processor.md) | blob-and-file-triggers | unit |
 | [Change Feed Processor](patterns/data-and-pipelines/change-feed-processor.md) | data-and-pipelines | unit |
-| Local Run and Direct Invoke | guides | unit |
+| [Local Run and Direct Invoke](patterns/guides/local-run-and-direct-invoke.md) | guides | unit |
 | [Event Grid Domain Events](patterns/messaging-and-pubsub/eventgrid-domain-events.md) | messaging-and-pubsub | docs |
 | [Queue Consumer](patterns/messaging-and-pubsub/queue-consumer.md) | messaging-and-pubsub | unit |
 | [Queue Producer](patterns/messaging-and-pubsub/queue-producer.md) | messaging-and-pubsub | func-host |
