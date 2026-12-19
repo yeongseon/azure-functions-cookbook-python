@@ -44,6 +44,7 @@ nav:
           - APIM Function Backend: patterns/apis-and-ingress/apim-function-backend.md
           - Webhook GitHub: patterns/apis-and-ingress/webhook-github.md
           - BFF Facade API: patterns/apis-and-ingress/bff-facade-api.md
+          - Scaffold Walkthrough App: patterns/apis-and-ingress/scaffold-walkthrough-app.md
           - Full-Stack CRUD API: patterns/apis-and-ingress/full-stack-crud-api.md
           - OpenAPI Return-Type Inference: patterns/apis-and-ingress/openapi-inference.md
           - OpenAPI Return-Type Inference Opt-Out: patterns/apis-and-ingress/openapi-inference-opt-out.md
@@ -164,7 +165,8 @@ nav:
       - Durable Functions: reference/durable.md
       - Service Matrix: reference/service-matrix.md
   - Guides:
-      - Local Run and Direct Invoke: guides/local-run-and-direct-invoke.md
+      - Local Run and Direct Invoke recipe: patterns/guides/local-run-and-direct-invoke.md
+      - Local Run and Direct Invoke guide: guides/local-run-and-direct-invoke.md
       - Scaffold Quick Start: guides/scaffold-quick-start.md
       - Identity-Based Connections: guides/identity-based-connections.md
       - Deployment Patterns: guides/deployment-patterns.md

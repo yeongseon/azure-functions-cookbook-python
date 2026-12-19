@@ -15,8 +15,6 @@ repository it comes from. They differ: the repositories carry a `-python` suffix
 | `azure-functions-validation` | [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | Query/body validation and response shaping |
 | `azure-functions-openapi` | [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | Endpoint metadata |
 | `azure-functions-logging` | [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | Structured telemetry |
-| `azure-functions-doctor` | [azure-functions-doctor-python](https://github.com/yeongseon/azure-functions-doctor-python) | Environment and dependency health check before deploy |
-| `azure-functions-scaffold` | [azure-functions-scaffold-python](https://github.com/yeongseon/azure-functions-scaffold-python) | Generates the starting project skeleton this example builds on |
 
 ## Files
 
@@ -26,6 +24,10 @@ full_stack_crud_api/
 ├── host.json
 ├── local.settings.json.example
 ├── models.py
+├── main.bicep
+├── main.tf
+├── recipe.yaml
+├── requirements.txt
 ├── README.md
 └── pyproject.toml
 ```

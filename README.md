@@ -113,8 +113,8 @@ durable = find_recipe(tag="durable")
 | [OpenAPI Return-Type Inference](examples/apis-and-ingress/openapi_inference/) | Intermediate | Infer the OpenAPI 200 response schema directly from a handler's return-type annotation using azure-functions-openapi. |
 | [OpenAPI Return-Type Inference Opt-Out](examples/apis-and-ingress/openapi_inference_opt_out/) | Intermediate | Opt out of inferred OpenAPI 200 response schemas per handler with infer_return_types=False. |
 | [OpenAPI Validation Supersedes Inference](examples/apis-and-ingress/openapi_supersedes/) | Intermediate | Show how a validation response_model supersedes the return-type-inferred OpenAPI 200 schema. |
+| [Scaffold Walkthrough App](examples/apis-and-ingress/scaffold_walkthrough_app/) | Beginner | Explore a generated strict-preset Azure Functions app with OpenAPI, validation, logging, and Doctor diagnostics. |
 | [Webhook GitHub](examples/apis-and-ingress/webhook_github/) | Intermediate | GitHub webhook receiver example with HMAC-SHA256 signature verification. |
-| [scaffold_walkthrough_app](examples/apis-and-ingress/scaffold_walkthrough_app/) | Beginner | This recipe is the **committed output of `azure-functions-scaffold`** with the default `strict` preset. Use it to see exactly what the scaffold CLI generates for a fresh Azure Functions Python v2 HTTP project and to learn the recommended local dev loop. |
 
 ### Scheduled and Background
 
@@ -167,12 +167,12 @@ durable = find_recipe(tag="durable")
 
 | Recipe | Difficulty | Description |
 | --- | --- | --- |
-| [CQRS Read Projection](examples/data-and-pipelines/cqrs_read_projection/) | Advanced | CQRS sample for Azure Functions Python where: |
+| [CQRS Read Projection](examples/data-and-pipelines/cqrs_read_projection/) | Advanced | Build a read projection for a command/query responsibility segregation workflow with Azure Functions. |
 | [Change Feed Processor](examples/data-and-pipelines/change_feed_processor/) | Intermediate | Cosmos DB change feed-triggered Azure Function for downstream synchronization. |
 | [DB Input and Output Bindings](examples/data-and-pipelines/db_input_output/) | Intermediate | Demonstrates `azure-functions-db-python` input/output bindings with SQLAlchemy-backed storage, combined with `azure-functions-validation-python` and `azure-functions-openapi-python`. |
 | [ETL Enrichment](examples/data-and-pipelines/etl_enrichment/) | Intermediate | Blob-triggered ETL example that reads raw JSON customer records, enriches them with lookup data, and writes the enriched rows to a database. |
 | [File Processing Pipeline](examples/data-and-pipelines/file_processing_pipeline/) | Intermediate | Blob-triggered Azure Function that validates uploaded CSV or JSON files, transforms the records, and persists the processed result to a database. |
-| [SQLAlchemy REST Pagination](examples/data-and-pipelines/sqlalchemy_rest_pagination/) | Intermediate | HTTP API example that combines: |
+| [SQLAlchemy REST Pagination](examples/data-and-pipelines/sqlalchemy_rest_pagination/) | Intermediate | Paginate SQLAlchemy query results in an Azure Functions HTTP API. |
 
 ### Orchestration and Workflows
 
@@ -195,10 +195,10 @@ durable = find_recipe(tag="durable")
 | Recipe | Difficulty | Description |
 | --- | --- | --- |
 | [Circuit Breaker](examples/reliability/circuit_breaker/) | Intermediate | This recipe shows an HTTP-triggered Azure Function protecting a downstream API with a simple in-memory circuit breaker. |
-| [Outbox Pattern](examples/reliability/outbox_pattern/) | Advanced | Transactional outbox sample for Azure Functions Python where: |
+| [Outbox Pattern](examples/reliability/outbox_pattern/) | Advanced | Use a transactional outbox to record and publish events from Azure Functions. |
 | [Poison Message Handling](examples/reliability/poison_message_handling/) | Intermediate | Queue-triggered Azure Functions recipe that lets repeated failures move automatically to the poison queue and then logs the failed payload for operator follow-up. |
 | [Rate Limiting / Throttle](examples/reliability/rate_limiting/) | Intermediate | This recipe shows an HTTP-triggered Azure Function using an in-memory token bucket to throttle requests and return `429 Too Many Requests` when the local bucket is empty. |
-| [Retry and Idempotency](examples/reliability/retry_and_idempotency/) | Intermediate | This recipe shows two related resilience patterns: |
+| [Retry and Idempotency](examples/reliability/retry_and_idempotency/) | Intermediate | Handle transient failures and duplicate deliveries with retries and idempotent processing. |
 
 ### Security and Tenancy
 
@@ -214,11 +214,11 @@ durable = find_recipe(tag="durable")
 | Recipe | Difficulty | Description |
 | --- | --- | --- |
 | [Blueprint Modular App](examples/runtime-and-ops/blueprint_modular_app/) | Intermediate | This recipe demonstrates a modular Azure Functions app using `func.Blueprint`. |
-| [Cold Start Mitigation](examples/runtime-and-ops/cold_start_mitigation/) | Intermediate | This recipe demonstrates practical cold-start mitigation for Azure Functions Python: |
-| [Concurrency Tuning](examples/runtime-and-ops/concurrency_tuning/) | Advanced | This recipe demonstrates host-level dynamic concurrency: |
+| [Cold Start Mitigation](examples/runtime-and-ops/cold_start_mitigation/) | Intermediate | Reduce cold-start overhead with practical Azure Functions Python startup techniques. |
+| [Concurrency Tuning](examples/runtime-and-ops/concurrency_tuning/) | Advanced | Configure host-level dynamic concurrency for Azure Functions. |
 | [Doctor Diagnostics Endpoint](examples/runtime-and-ops/doctor_diagnostics_endpoint/) | Intermediate | Expose [`azure-functions-doctor`](https://github.com/yeongseon/azure-functions-doctor-python) diagnostics as authenticated HTTP endpoints so operators can query deployment health post-deploy without shelling into the container. |
 | [Observability Tracing](examples/runtime-and-ops/observability_tracing/) | Intermediate | HTTP-triggered tracing recipe showing correlation ID propagation, structured logging, and Application Insights-friendly trace context. |
-| [Output Binding vs SDK](examples/runtime-and-ops/output_binding_vs_sdk/) | Intermediate | This recipe compares two ways to send the same queue message: |
+| [Output Binding vs SDK](examples/runtime-and-ops/output_binding_vs_sdk/) | Intermediate | Compare an output binding and the Azure SDK for sending Storage Queue messages. |
 | [host.json Tuning](examples/runtime-and-ops/host_json_tuning/) | Advanced | This recipe focuses on host-level tuning using a timer trigger plus a richly configured `host.json`. |
 
 ### Realtime
@@ -237,7 +237,7 @@ durable = find_recipe(tag="durable")
 | [Durable AI Pipeline](examples/ai-and-agents/durable_ai_pipeline/) | Advanced | Durable Functions sample that orchestrates three AI steps: embedding, vector search, and answer generation. |
 | [Embedding Vector Search](examples/ai-and-agents/embedding_vector_search/) | Advanced | HTTP-triggered sample that creates Azure OpenAI embeddings and uses them to run a vector query against Azure AI Search. |
 | [LangGraph Agent](examples/ai-and-agents/langgraph_agent/) | Intermediate | Demonstrates `azure-functions-langgraph-python` adapter with `azure-functions-logging-python`, `azure-functions-validation-python`, and `azure-functions-openapi-python`. |
-| [LangGraph RAG Agent](examples/ai-and-agents/langgraph_rag_agent/) | Advanced | This example shows how to combine: |
+| [LangGraph RAG Agent](examples/ai-and-agents/langgraph_rag_agent/) | Advanced | Combine retrieval-augmented generation with a LangGraph workflow in an Azure Functions HTTP app. |
 | [Langgraph Tool Use](examples/ai-and-agents/langgraph_tool_use/) | Advanced | Tool-use LangGraph agent with azure-functions-langgraph, routing between a reasoning node and callable tools. |
 | [MCP Server Example](examples/ai-and-agents/mcp_server_example/) | Advanced | This example hosts a manual Model Context Protocol (MCP) server on Azure Functions using a standard HTTP trigger and JSON-RPC 2.0 messages. |
 | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) | Advanced | Build a tool-calling personal notes agent with deterministic local mode, Azure OpenAI, and restart-safe Blob memory. |
@@ -249,7 +249,7 @@ durable = find_recipe(tag="durable")
 
 | Recipe | Difficulty | Description |
 | --- | --- | --- |
-| [Local Run and Direct Invoke](examples/guides/local_run_and_direct_invoke/) | Beginner | This example shows two local testing workflows for an Azure Functions Python app: |
+| [Local Run and Direct Invoke](examples/guides/local_run_and_direct_invoke/) | Beginner | Test an Azure Functions Python app through a local host or by invoking its handler directly. |
 
 _84 recipes._
 
@@ -357,7 +357,7 @@ particular issue; see [contributor-reserved issues](CONTRIBUTING.md#contributor-
 
 ## Ecosystem
 
-This cookbook is the **dogfood** of the **Azure Functions Python DX Toolkit**: many examples are real, runnable Azure Functions that opt in to toolkit libraries in production-realistic scenarios, while others are plain Azure Functions examples that use no toolkit package. 47 of the 84 recipes declare at least one toolkit package and 36 are plain Azure Functions only; [Toolkit usage by recipe](docs/toolkit-usage.md) lists both kinds.
+This cookbook is the **dogfood** of the **Azure Functions Python DX Toolkit**: many examples are real, runnable Azure Functions that opt in to toolkit libraries in production-realistic scenarios, while others are plain Azure Functions examples that use no toolkit package. 48 of the 84 recipes declare at least one toolkit package and 36 are plain Azure Functions only; [Toolkit usage by recipe](docs/toolkit-usage.md) lists both kinds.
 
 The **Status** column reflects how each package is currently used in this repo: **Dogfooded** (declared as a dependency by example projects), **Experimental** (advertised but not yet used by any example), or **Planned** (integration tracked but not started). Counts are the number of example projects whose `pyproject.toml` declares the package, the same definition the repository tests use for the docs home page; one CLI-generated example (`scaffold_walkthrough_app`) declares the packages its template generates and is called out where it applies. A declared dependency is not evidence that the package was exercised in a Functions host or in Azure; see each recipe's `verification` level and [Stability and compatibility](docs/stability-and-compatibility.md).
 

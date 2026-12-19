@@ -4,3 +4,4 @@ category: ai-and-agents
 difficulty: Advanced
 description: Build a tool-calling personal notes agent with deterministic local mode, Azure OpenAI, and restart-safe Blob memory.
 verification: func-host
+docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/ai-and-agents/personal-langgraph-agent/
