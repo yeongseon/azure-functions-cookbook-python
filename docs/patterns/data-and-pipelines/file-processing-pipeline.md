@@ -94,19 +94,14 @@ Set these values in `local.settings.json` when running locally:
 |----------|---------|---------|
 | `AzureWebJobsStorage` | Storage account used by the blob trigger | `UseDevelopmentStorage=true` |
 | `FUNCTIONS_WORKER_RUNTIME` | Azure Functions language worker | `python` |
-| `DB_URL` | Connection string or URL consumed by `azure-functions-db-python` | `postgresql://postgres:postgres@localhost:5432/appdb` |
+| `DB_URL` | Connection string or URL consumed by `azure-functions-db-python` | `postgresql+psycopg://postgres:postgres@localhost:5432/appdb` |
 
 Use an `incoming` blob container for uploaded files such as `orders.csv` or `orders.json`.
 
 ## Run Locally
-```bash
-cd examples/data-and-pipelines/file_processing_pipeline
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
-func start
-```
+Follow the [recipe setup instructions](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/data-and-pipelines/file_processing_pipeline/README.md#postgresql-setup)
+to install the optional PostgreSQL driver and create the `processed_files` table
+before starting the Functions host. The binding does not create the table.
 
 Then upload a file into the `incoming` container.
 
