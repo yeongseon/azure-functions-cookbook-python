@@ -98,6 +98,157 @@ LangGraph producer/consumer schema cases failed with the published adapter
 The representative DB/validation flow above passed; do not generalize
 that result to a verified latest-version combination for the entire toolkit.
 
+## Add the toolkit to an existing HTTP app
+
+Start with a handwritten Azure Functions app and keep the route, auth level,
+and success response unchanged as you add Validation, OpenAPI, and Logging.
+This database-free orders example uses a stage flag only to let you compare
+each step in a fresh Python process; an existing app can apply the wrappers
+directly instead.
+
+In an empty scratch directory with Python 3.12, save these published pins as
+`requirements.txt`:
+
+```text
+azure-functions==1.26.0
+azure-functions-validation==0.18.1
+azure-functions-openapi==0.32.2
+azure-functions-logging==0.16.0
+pydantic==2.14.4
+```
+
+Install the app dependencies and the two offline verification tools:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt azure-functions-doctor==0.23.1 openapi-spec-validator==0.9.0
+```
+
+Save as `function_app.py`. Stage 0 is the original SDK handler. Stage 1 uses
+Validation below the route to inject the typed body. Stage 2 adds OpenAPI
+metadata and registers the docs handlers. Stage 3 logs the accepted order
+without changing the response.
+
+```python
+"""Small hand-written existing app; stage flags are for offline verification."""
+import io
+import json
+import logging
+import os
+
+import azure.functions as func
+from pydantic import BaseModel
+
+app = func.FunctionApp()
+stage = int(os.environ.get("TEST_TOOLKIT_STAGE", "3"))
+
+class Order(BaseModel):
+    item: str
+    quantity: int
+
+class OrderResult(BaseModel):
+    item: str
+    quantity: int
+
+def render_order(order):
+    result = {"item": order["item"], "quantity": order["quantity"]}
+    return func.HttpResponse(json.dumps(result), mimetype="application/json")
+
+def create_order(req: func.HttpRequest, body: Order | None = None) -> func.HttpResponse:
+    if stage == 3:
+        logger.info("Order accepted", extra={"event_name": "order.accepted"})
+    return render_order(req.get_json() if body is None else body.model_dump())
+
+handler = create_order
+if stage >= 1:
+    from azure_functions_validation import validate_http
+    handler = validate_http(body=Order)(handler)
+
+handler = app.route(route="orders", methods=["POST"], auth_level=func.AuthLevel.FUNCTION)(handler)
+if stage >= 2:
+    from azure_functions_openapi import openapi, register_openapi_routes
+    handler = openapi(summary="Create an order", requests=Order, responses=OrderResult)(handler)
+    register_openapi_routes(app, title="Existing Orders API", version="1.0.0", auth_level=func.AuthLevel.FUNCTION)
+if stage == 3:
+    from azure_functions_logging import get_logger, setup_logging
+    setup_logging(format="json", logger_name="scenario_b")
+    sink = io.StringIO()
+    for h in logging.getLogger("scenario_b").handlers:
+        if isinstance(h, logging.StreamHandler):
+            h.setStream(sink)
+    logger = get_logger("scenario_b")
+```
+
+Save as `verify.py`. This calls SDK-registered handlers directly; it does
+not open a listener or make HTTP requests.
+
+```python
+import json
+import azure.functions as f
+from openapi_spec_validator import validate
+import function_app as mod
+
+functions = {x.get_trigger().get_dict_repr()["route"]: x for x in mod.app.get_functions()}
+def post(payload):
+    return f.HttpRequest("POST", "http://localhost/api/orders", headers={"Content-Type":"application/json"},
+                         body=json.dumps(payload).encode())
+order = functions["orders"].get_user_function()
+resp = order(post({"item":"notebook","quantity":2}))
+assert resp.status_code == 200 and json.loads(resp.get_body()) == {"item":"notebook","quantity":2}
+print("stage", mod.stage, "valid", resp.status_code, resp.get_body().decode())
+assert functions["orders"].get_trigger().get_dict_repr()["authLevel"] == f.AuthLevel.FUNCTION
+if mod.stage:
+    missing = order(post({"item":"notebook"}))
+    err = json.loads(missing.get_body())
+    assert missing.status_code == 422 and err["detail"][0]["loc"] == ["body","quantity"]
+    print("invalid",missing.status_code,missing.get_body().decode())
+if mod.stage >= 2:
+    spec = functions["openapi.json"].get_user_function()(f.HttpRequest("GET","http://localhost/api/openapi.json",body=b""))
+    assert spec.status_code == 200
+    doc = json.loads(spec.get_body())
+    validate(doc)
+    operation = doc["paths"]["/api/orders"]["post"]
+    assert operation["requestBody"]["required"] and "200" in operation["responses"]
+    print("schema",doc["openapi"],sorted(doc["paths"]),sorted(operation["responses"]))
+if mod.stage == 3:
+    entries = [json.loads(line) for line in mod.sink.getvalue().splitlines()]
+    matches = [e for e in entries if e.get("event_name") == "order.accepted" or
+               e.get("extra",{}).get("event_name") == "order.accepted"]
+    assert len(matches) == 1, entries
+    print("logging", matches[0]["level"], matches[0]["message"], "event_name=order.accepted")
+```
+
+```bash
+for stage in 0 1 2 3; do
+  TEST_TOOLKIT_STAGE=$stage python verify.py
+done
+```
+
+Every stage returns `200` with `{"item":"notebook","quantity":2}` (JSON
+whitespace may differ). Stages 1–3 return `422` for missing `body.quantity`.
+Stages 2–3 return a valid OpenAPI 3.1.0 document for `POST /api/orders` with
+`200`, `400`, and `422` responses. Stage 3 records a JSON log with
+`event_name=order.accepted`; the HTTP response is unchanged.
+
+Now give Doctor an incorrect config version, observe the diagnostic, and
+apply the suggested fix:
+
+```bash
+printf '%s\n' '{"IsEncrypted":false,"Values":{"FUNCTIONS_WORKER_RUNTIME":"python"}}' > local.settings.json
+printf '%s\n' '{"version":"1.0"}' > host.json
+azure-functions-doctor doctor --path . --profile minimal --target-python 3.12 --format json
+# Expected exit 1: check_host_json_version fails and suggests 2.0.
+printf '%s\n' '{"version":"2.0"}' > host.json
+azure-functions-doctor doctor --path . --profile minimal --target-python 3.12 --format json
+# Expected exit 0: check_host_json_version passes.
+```
+
+Verified with Python 3.12.16 and the published pins above. Function-key auth
+is checked in SDK binding metadata only. The exercise does not verify actual
+key enforcement, live Functions Host indexing or routing, telemetry under
+Azure, Swagger UI in a browser, or deployment.
+
 ## Before production
 
 Keep the recipe's Function-key auth setting; a direct Python call does not test
