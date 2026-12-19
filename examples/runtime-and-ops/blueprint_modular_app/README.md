@@ -12,9 +12,9 @@ This recipe demonstrates a modular Azure Functions app using `func.Blueprint`.
 
 ## What it includes
 
-- `function_app.py` registers `bp_health` and `bp_users`
-- `bp_health.py` exposes `GET /api/health`
-- `bp_users.py` exposes:
+- `function_app.py` registers `health_blueprint` and `users_blueprint`.
+- `app/functions/health.py` defines `health_blueprint` and exposes `GET /api/health`.
+- `app/functions/users.py` defines `users_blueprint` and exposes:
   - `GET /api/users`
   - `GET /api/users/{id}`
   - `POST /api/users`
