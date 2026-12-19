@@ -1,6 +1,6 @@
 # Full Stack CRUD API
 
-> **Trigger**: HTTP | **State**: stateless | **Guarantee**: request-response | **Difficulty**: intermediate | **Showcase**: Full Toolkit
+> **Trigger**: HTTP | **State**: stateless | **Guarantee**: request-response | **Difficulty**: Advanced | **Showcase**: Full Toolkit
 
 ## Overview
 This showcase recipe demonstrates a complete REST CRUD API implemented in
@@ -19,7 +19,7 @@ and local project setup in one place.
 - **db**: `azure-functions-db` manages the shared SQLAlchemy engine lifecycle.
 - **validation**: `azure-functions-validation` enforces query and body contracts.
 - **openapi**: `azure-functions-openapi` documents the CRUD endpoints.
-- **logging**: `azure-functions-logging` emits structured request telemetry.
+- **logging**: `azure-functions-logging` formats application log records as JSON; the sample does not correlate them to individual requests.
 - **doctor**: `azure-functions-doctor` is the recommended pre-deploy health check.
 - **scaffold**: `azure-functions-scaffold` can generate the starting project structure.
 
@@ -92,8 +92,15 @@ sequenceDiagram
 The example keeps the app compact while still showing the toolkit integration points clearly.
 
 ```python
-@app.route(route="items", methods=["GET"])
-@openapi(summary="List items with pagination", responses={200: ItemListResponse}, tags=["items"])
+@app.route(route="items", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
+@openapi(
+    summary="List items with pagination",
+    description=(
+        "Returns a paginated item collection using toolkit validation, logging, "
+        "and database helpers."
+    ),
+    tags=["items"],
+)
 @validate_http(query=PaginationQuery, response_model=ItemListResponse)
 def list_items(req: func.HttpRequest, query: PaginationQuery) -> func.HttpResponse: ...
 ```
@@ -124,15 +131,36 @@ Key implementation details:
 | `PUT` | `/api/items/{id}` | Replace an existing item |
 | `DELETE` | `/api/items/{id}` | Delete an item |
 
+### Responses for missing items and repeated requests
+
+- An unknown integer ID returns `404` with an empty body for GET, PUT with a
+  valid body, and DELETE. It is not a problem-details response.
+- Only integer IDs match the item route. The
+  [local Host run recorded in #595](https://github.com/yeongseon/azure-functions-cookbook-python/issues/595)
+  returned `404` for a non-integer ID or an unsupported HTTP method; those
+  requests did not reach a CRUD handler.
+- Repeating the same valid POST creates a second row with a new ID and returns
+  `201` again. The sample does not deduplicate creates or return `409` for them.
+
+### OpenAPI document
+
+With the app running locally, open `http://localhost:7071/api/openapi.json`
+or run `curl http://localhost:7071/api/openapi.json`. The recipe serves the
+OpenAPI JSON document; it does not register a Swagger UI route.
+
 ## Project Structure
 ```text
 examples/apis-and-ingress/full_stack_crud_api/
 ├── function_app.py
 ├── host.json
 ├── local.settings.json.example
+├── main.bicep
+├── main.tf
 ├── models.py
+├── pyproject.toml
 ├── README.md
-└── pyproject.toml
+├── recipe.yaml
+└── requirements.txt
 ```
 
 ## Configuration
