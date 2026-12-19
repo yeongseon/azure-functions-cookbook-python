@@ -71,3 +71,10 @@ curl -s -X POST "http://localhost:7071/api/tenant/invoices/query" \
 - Tenant IDs are validated exactly as sent: lowercase letters, digits, and hyphens (up to 63 characters). Uppercase, surrounding whitespace, tabs and anything else return `400`; nothing is normalized. Errors never echo the caller's input.
 - Keep a separate database per tenant to avoid accidental cross-tenant reads.
 - Return an error when tenant mapping is missing instead of falling back to a shared default.
+
+## OpenAPI status
+
+The recipe does not expose an OpenAPI route. With OpenAPI 0.32.2, app-aware
+generation reports a conflict between the explicit empty `400` response and
+the validation error schema. A generated OpenAPI contract is not currently
+verified for this recipe.

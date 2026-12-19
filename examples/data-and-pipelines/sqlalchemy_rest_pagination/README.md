@@ -48,3 +48,18 @@ curl -X POST http://localhost:7071/api/items \
 
 curl "http://localhost:7071/api/items?page=1&page_size=20"
 ```
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The `GET /api/items` response `200` uses `PaginatedItemsResponse`.

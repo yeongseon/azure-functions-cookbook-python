@@ -59,6 +59,10 @@ def inferred_greeting(req: func.HttpRequest) -> GreetingResponse:
 Inference is silently skipped when the return annotation cannot be converted to
 a schema. Use an explicit `responses=` mapping for those handlers.
 
+## Inspect the OpenAPI contract
+
+Use the [recipe’s Python command](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/openapi_inference#inspect-the-openapi-contract) to print the document without starting the host.
+
 ## Run Locally
 
 ```bash

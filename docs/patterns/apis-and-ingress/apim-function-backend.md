@@ -46,13 +46,18 @@ The HTTP handler uses the canonical decorator order and returns a typed response
 
 ```python
 @app.route(route="catalog/{item_id}", methods=["GET"])
-@with_context
 @openapi(summary="APIM-backed function backend", tags=["Ingress"], route="/api/catalog/{item_id}", method="get")
+@with_context
 @validate_http(path=CatalogPath, response_model=CatalogResponse)
-def get_catalog_item(req: func.HttpRequest, path: CatalogPath) -> CatalogResponse:
+def get_catalog_item(req: func.HttpRequest, path: CatalogPath, context: func.Context) -> CatalogResponse:
+    ...
 ```
 
 The sample logs `routed_by`, `correlation_id`, and `cache_status` through `azure-functions-logging`, which mirrors the metadata APIM often injects during policy execution.
+
+## Inspect the OpenAPI contract
+
+Use the [recipe’s Python command](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/apim_function_backend#inspect-the-openapi-contract) to print the document without starting the host.
 
 ## Run Locally
 1. `cd examples/apis-and-ingress/apim_function_backend`
@@ -64,11 +69,11 @@ The sample logs `routed_by`, `correlation_id`, and `cache_status` through `azure
 
 ## Expected Output
 ```text
-[Information] Handled APIM backend request item_id=42 routed_by=azure-api-management correlation_id=6d9f cache_status=hit
+Handled APIM backend request
 ```
 
 !!! note "Log format under the Functions host"
-    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the catalog fields are passed separately in the logger’s `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
 
 ## Deployed Infrastructure
 
