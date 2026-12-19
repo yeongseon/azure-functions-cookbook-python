@@ -205,7 +205,7 @@ durable = find_recipe(tag="durable")
 | Recipe | Difficulty | Description |
 | --- | --- | --- |
 | [Managed Identity Service Bus](examples/security-and-tenancy/managed_identity_servicebus/) | Advanced | This recipe shows a Service Bus queue trigger using `connection="ServiceBusConnection"`. |
-| [Managed Identity Storage](examples/security-and-tenancy/managed_identity_storage/) | Advanced | This recipe shows an Azure Storage Queue trigger using `connection="StorageConnection"`. You can back that setting with either a connection string or managed identity settings. |
+| [Managed Identity Storage](examples/security-and-tenancy/managed_identity_storage/) | Advanced | Process messages from the tasks queue using Azurite locally or identity-based AzureWebJobsStorage in Azure. |
 | [Secretless Key Vault](examples/security-and-tenancy/secretless_keyvault/) | Intermediate | HTTP-triggered Azure Function that reads secrets from environment variables populated by Azure Key Vault references. The function uses standard environment access and `azure_functions_logging` only. |
 | [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | Advanced | HTTP recipe for resolving tenant context from a bearer token claim (`X-Tenant-ID` only behind a trusted gateway), then querying a tenant-specific database with `azure-functions-db-python`. |
 
