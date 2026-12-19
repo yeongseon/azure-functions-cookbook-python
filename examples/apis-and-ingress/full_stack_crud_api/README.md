@@ -14,7 +14,7 @@ repository it comes from. They differ: the repositories carry a `-python` suffix
 | `azure-functions-db` | [azure-functions-db-python](https://github.com/yeongseon/azure-functions-db-python) | Shared SQLAlchemy engine and session management |
 | `azure-functions-validation` | [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | Query/body validation and response shaping |
 | `azure-functions-openapi` | [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | Endpoint metadata |
-| `azure-functions-logging` | [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | Structured telemetry |
+| `azure-functions-logging` | [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | Structured application logs (no request correlation) |
 
 ## Files
 
@@ -39,6 +39,13 @@ full_stack_crud_api/
 - `POST /api/items` — create an item (`price` from 0 to 99,999,999.99 with at most two decimal places, matching the `Numeric(10, 2)` column)
 - `PUT /api/items/{id}` — replace an item
 - `DELETE /api/items/{id}` — delete an item
+
+An unknown integer ID returns an empty `404` on GET, valid PUT, or DELETE.
+Submitting the same valid POST twice creates two rows and returns `201` both
+times. See the full documentation for Host routing behavior.
+
+To view the OpenAPI document, open `http://localhost:7071/api/openapi.json`
+while the app is running. This recipe does not expose a Swagger UI route.
 
 ## Run Locally
 
