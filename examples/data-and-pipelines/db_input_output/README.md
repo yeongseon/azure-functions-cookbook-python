@@ -10,8 +10,11 @@ combined with `azure-functions-validation-python` and `azure-functions-openapi-p
 ```bash
 pip install -e ".[dev]"
 cp local.settings.sample.json local.settings.json
+python -c "import sqlite3; from pathlib import Path; sqlite3.connect('local.db').executescript(Path('schema.sql').read_text(encoding='utf-8'))"
 func start
 ```
+
+The sample uses SQLite and creates the table from [schema.sql](schema.sql). Run the initialization from this recipe directory, which is also where the SQLite URL resolves. For PostgreSQL, run `pip install "azure-functions-db[postgres]>=0.8.1"` in the same environment, set `DB_URL=postgresql+psycopg://...`, and apply the same table DDL in that database with your SQL client before starting the host. The bindings do not create the table.
 
 ## Endpoints
 

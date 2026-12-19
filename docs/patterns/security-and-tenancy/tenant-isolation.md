@@ -106,12 +106,7 @@ The HTTP handler validates the JSON body, emits structured logs, and returns ten
 
 ## Run Locally
 
-```bash
-cd examples/security-and-tenancy/tenant_isolation
-pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
-func start
-```
+Follow the [recipe setup instructions](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/security-and-tenancy/tenant_isolation/README.md#run-locally) to select the driver and prepare the database before starting the host.
 
 Configure one setting per tenant:
 

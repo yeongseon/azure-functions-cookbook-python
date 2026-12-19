@@ -36,7 +36,7 @@ flowchart TD
 ## Prerequisites
 - Python 3.11+
 - Azure Functions Core Tools v4
-- `azure-functions-db-python[postgres]` (or `[mysql]`, `[mssql]`)
+- SQLite needs no extra driver. For a server database, install the matching optional driver, such as `azure-functions-db[postgres]`.
 - A running database with an `items` table
 - `DB_URL` app setting with a SQLAlchemy connection string
 
@@ -151,11 +151,8 @@ sequenceDiagram
 ```
 
 ## Run Locally
-```bash
-cd my-db-api
-pip install -e ".[dev]"
-func start
-```
+
+Follow the [recipe setup instructions](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/data-and-pipelines/db_input_output/README.md#run) to select the driver and prepare the database before starting the host.
 
 Set `DB_URL` in `local.settings.json`:
 

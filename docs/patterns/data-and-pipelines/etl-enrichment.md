@@ -104,14 +104,8 @@ def _enrich_record(record: RawRecord) -> dict[str, str | float]:
 ```
 
 ## Run Locally
-```bash
-cd examples/data-and-pipelines/etl_enrichment
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
-func start
-```
+
+Follow the [recipe setup instructions](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/data-and-pipelines/etl_enrichment/README.md#run-locally) to select the driver and prepare the database before starting the host.
 
 Upload a blob such as `customers-2026-04-17.json` to the `raw-data` container:
 

@@ -32,7 +32,7 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
-The sample uses SQLite by default and creates the `items` table on startup.
+The sample uses SQLite by default and creates the `items` table on startup; SQLite needs no extra driver. For PostgreSQL, install `pip install "azure-functions-db[postgres]>=0.8.1"` in the same environment and set `DB_URL` to a `postgresql+psycopg://...` URL. Create the target database first. The application creates the table at startup if the configured role has DDL permission; it does not migrate existing tables.
 
 ## Endpoints
 
