@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.1](https://github.com/yeongseon/azure-functions-cookbook-python/compare/v0.6.0...v0.6.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **recipes:** align managed identity examples with their bindings ([#673](https://github.com/yeongseon/azure-functions-cookbook-python/issues/673)) ([78249dc](https://github.com/yeongseon/azure-functions-cookbook-python/commit/78249dc9b2d2765e41c567f312a705190e739d4a))
+* **recipes:** reject non-finite file amounts ([#678](https://github.com/yeongseon/azure-functions-cookbook-python/issues/678)) ([1c62194](https://github.com/yeongseon/azure-functions-cookbook-python/commit/1c621941a54185673cb7affbde806f7447b40510))
+* **scaffold-walkthrough:** remove unused orjson dependency ([#671](https://github.com/yeongseon/azure-functions-cookbook-python/issues/671)) ([409c392](https://github.com/yeongseon/azure-functions-cookbook-python/commit/409c392023bb42ea32869ab1086d3424111a455c))
+
 ## [0.6.0](https://github.com/yeongseon/azure-functions-cookbook-python/compare/v0.5.0...v0.6.0) (2026-12-17)
 
 
