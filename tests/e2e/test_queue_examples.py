@@ -7,6 +7,10 @@ output_binding_vs_sdk compares two enqueueing strategies.
 
 from __future__ import annotations
 
+import json
+import time
+
+from azure.storage.queue import QueueClient, TextBase64DecodePolicy
 import pytest
 import requests
 
@@ -26,17 +30,36 @@ class TestQueueProducer:
     EXAMPLE = "messaging-and-pubsub/queue_producer"
 
     def test_enqueue_valid_payload(self, azurite) -> None:  # noqa: ARG002
+        request_body = {"task_type": "email", "payload": {"to": "user@example.com"}}
         ensure_azurite_queue("outbound-tasks")
         with run_func_host(self.EXAMPLE) as base_url:
-            resp = requests.post(
-                f"{base_url}/api/enqueue",
-                json={"task_type": "email", "payload": {"to": "user@example.com"}},
-                timeout=10,
-            )
+            resp = requests.post(f"{base_url}/api/enqueue", json=request_body, timeout=10)
             assert resp.status_code == 202, f"Got {resp.status_code}: {resp.text}"
             data = resp.json()
             assert data["status"] == "accepted"
-            assert "message_id" in data
+            assert data["queue"] == "outbound-tasks"
+            assert isinstance(data["message_id"], str) and data["message_id"]
+
+            # This fixture owns an isolated loopback emulator; no consumer is running.
+            # Match the Functions queue binding's default base64 encoding without dequeuing.
+            with QueueClient.from_connection_string(
+                AZURITE_CONN_STR,
+                queue_name="outbound-tasks",
+                message_decode_policy=TextBase64DecodePolicy(),
+                connection_timeout=1,
+                read_timeout=2,
+                retry_total=0,
+            ) as queue:
+                for attempt in range(5):
+                    messages = queue.peek_messages(max_messages=1, timeout=2)
+                    if messages or attempt == 4:
+                        break
+                    time.sleep(0.2)
+            assert messages, "HTTP 202 did not leave a visible message in the emulator queue"
+            assert json.loads(messages[0].content) == {
+                "message_id": data["message_id"],
+                **request_body,
+            }
 
     def test_enqueue_missing_body_returns_400(self, azurite) -> None:  # noqa: ARG002
         ensure_azurite_queue("outbound-tasks")
