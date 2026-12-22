@@ -18,6 +18,8 @@ the HTTP blueprint; the route and protocol handling live in separate modules.
 
 - `initialize`: protocol handshake and server capabilities
 - `notifications/initialized`: completes initialization with HTTP 202 and an empty body
+- `ping`: returns an empty result
+- any other message without an `id` is a notification: HTTP 202, empty body, nothing is run
 - `tools/list`: returns available tools and JSON schemas
 - `tools/call`: invokes a named tool with provided arguments
 
