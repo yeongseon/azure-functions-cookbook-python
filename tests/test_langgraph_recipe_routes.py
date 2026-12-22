@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sys
 from types import ModuleType
+from typing import cast
 from unittest.mock import Mock
 
 import azure.functions as func
@@ -25,7 +26,7 @@ def _invoke(module: ModuleType, route: str, message: str) -> dict[str, str]:
     )
     response = handler(req=req, context=None)
     assert response.status_code == 200
-    return json.loads(response.get_body())
+    return cast(dict[str, str], json.loads(response.get_body()))
 
 
 @pytest.mark.parametrize(
