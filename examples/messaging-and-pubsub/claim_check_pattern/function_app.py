@@ -22,11 +22,11 @@ except ImportError:
         return default
 
 
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
@@ -36,7 +36,18 @@ class ClaimCheckRequest(BaseModel):
     payload: dict[str, object] = Field(..., description="Large JSON payload stored in Blob")
 
 
+class ClaimCheckAccepted(BaseModel):
+    status: str
+    claim_id: str
+    payload_type: str
+    container: str
+    blob_name: str
+
+
 @app.route(route="claim-check/enqueue", methods=["POST"])
+@app.queue_output(
+    arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage"
+)
 @with_context
 @openapi(
     summary="Create claim check",
@@ -44,14 +55,12 @@ class ClaimCheckRequest(BaseModel):
     route="/api/claim-check/enqueue",
     method="post",
 )
-@app.queue_output(
-    arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage"
-)
-@validate_http(body=ClaimCheckRequest)
+@validate_http(body=ClaimCheckRequest, response_model=ClaimCheckAccepted, status_code=202)
 def enqueue_claim_check(
     req: func.HttpRequest,
     body: ClaimCheckRequest,
-    claim_queue: func.Out[str], context: func.Context,
+    claim_queue: func.Out[str],
+    context: func.Context,
 ) -> func.HttpResponse:
     from azure.storage.blob import BlobClient
 

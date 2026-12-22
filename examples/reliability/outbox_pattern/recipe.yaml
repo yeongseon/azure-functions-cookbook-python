@@ -2,6 +2,6 @@ slug: outbox-pattern
 title: Outbox Pattern
 category: reliability
 difficulty: Advanced
-description: 'Transactional outbox sample for Azure Functions Python where:'
+description: Use a transactional outbox to record and publish events from Azure Functions.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/reliability/outbox-pattern/
 verification: docs

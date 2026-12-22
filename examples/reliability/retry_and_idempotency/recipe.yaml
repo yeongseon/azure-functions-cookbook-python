@@ -2,6 +2,6 @@ slug: retry-and-idempotency
 title: Retry and Idempotency
 category: reliability
 difficulty: Intermediate
-description: 'This recipe shows two related resilience patterns:'
+description: Handle transient failures and duplicate deliveries with retries and idempotent processing.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/reliability/retry-and-idempotency/
 verification: unit

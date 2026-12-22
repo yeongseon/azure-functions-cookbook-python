@@ -2,6 +2,6 @@ slug: langgraph-rag-agent
 title: LangGraph RAG Agent
 category: ai-and-agents
 difficulty: Advanced
-description: 'This example shows how to combine:'
+description: Combine retrieval-augmented generation with a LangGraph workflow in an Azure Functions HTTP app.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/ai-and-agents/langgraph-rag-agent/
 verification: docs

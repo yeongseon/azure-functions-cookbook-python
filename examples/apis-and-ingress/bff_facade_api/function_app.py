@@ -9,12 +9,12 @@ from urllib.parse import urlparse
 
 import azure.functions as func
 import requests
-from azure_functions_logging import setup_logging
+from azure_functions_logging import JsonFormatter, setup_logging
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
 
-_ = setup_logging(format="json")
+_ = setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = logging.getLogger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)

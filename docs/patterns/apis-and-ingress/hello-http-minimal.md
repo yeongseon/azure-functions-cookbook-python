@@ -1,10 +1,26 @@
 # Hello HTTP Minimal
 
-> **Trigger**: HTTP | **State**: stateless | **Guarantee**: at-most-once | **Difficulty**: beginner
+> **Trigger**: HTTP | **State**: stateless | **Delivery**: client-controlled requests | **Difficulty**: beginner
+
+Run the existing [Hello HTTP Minimal example](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/hello_http_minimal#run-locally)
+first, then use this page to understand its implementation.
+
+## Packages and Verification
+
+The only runtime dependency is the official `azure-functions>=1.21.0` SDK;
+no optional toolkit library is required. See the
+[SDK reference](https://learn.microsoft.com/python/api/azure-functions/azure.functions)
+and [Python developer guide](https://learn.microsoft.com/azure/azure-functions/functions-reference-python).
+
+The example's `recipe.yaml` declares `verification: func-host`: the required
+host-smoke matrix starts the local Functions host. This does not verify Azure
+deployment, cloud authentication or production readiness. See
+[verification levels](../../stability-and-compatibility.md#terms)
+for the scope of each label.
 
 ## Overview
 This recipe documents the smallest practical HTTP-triggered Azure Function in `examples/apis-and-ingress/hello_http_minimal/`.
-It is intentionally tiny: one `FunctionApp`, one route, one handler, and one string response.
+It has one `FunctionApp`, one registered Blueprint route, one handler, and one string response.
 
 Use it as a baseline when you want to validate your local Functions setup,
 teach trigger fundamentals,
@@ -29,8 +45,8 @@ and demos.
 ```mermaid
 flowchart LR
     client[Client]
-    route[/GET /api/hello]
-    fn[hello(req)]
+    route["GET /api/hello"]
+    fn["hello(req)"]
     response[Plain text greeting]
 
     client --> route --> fn --> response
@@ -51,6 +67,10 @@ sequenceDiagram
 ```text
 examples/apis-and-ingress/hello_http_minimal/
 ├── function_app.py
+├── app/
+│   ├── core/logging.py
+│   ├── functions/http.py
+│   └── services/hello_service.py
 ├── host.json
 ├── local.settings.json.example
 ├── pyproject.toml
@@ -58,23 +78,27 @@ examples/apis-and-ingress/hello_http_minimal/
 ```
 
 ## Implementation
-The app object is defined once,
-then decorated with a single route.
-The key behavior is fallback logic for `name` and a plain text response.
+The entrypoint configures standard-library logging and registers the HTTP
+Blueprint. These snippets include the actual example files rather than a
+separate implementation to copy and maintain.
 
 ```python
-import azure.functions as func
-
-app = func.FunctionApp()
-
-@app.route(route="hello", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-def hello(req: func.HttpRequest) -> func.HttpResponse:
-    """Return a greeting. Accepts an optional 'name' query parameter."""
-    name = req.params.get("name", "World")
-    return func.HttpResponse(f"Hello, {name}!")
+--8 < --"examples/apis-and-ingress/hello_http_minimal/function_app.py"
 ```
 
-Important details from `function_app.py`:
+`app/functions/http.py` owns the route and query-string fallback:
+
+```python
+--8 < --"examples/apis-and-ingress/hello_http_minimal/app/functions/http.py"
+```
+
+`app/services/hello_service.py` builds the response text:
+
+```python
+--8 < --"examples/apis-and-ingress/hello_http_minimal/app/services/hello_service.py"
+```
+
+Important details:
 
 - `methods=["GET"]` narrows this function to read-style requests.
 - `auth_level=func.AuthLevel.ANONYMOUS` means no key is required.
@@ -98,19 +122,12 @@ curl "http://localhost:7071/api/hello?name=Ada"
 ```
 
 ## Run Locally
-Prerequisites:
-
-- Python 3.11+
-- Azure Functions Core Tools v4
-- `azure-functions` dependency from `pyproject.toml`
-- Optional: `curl` for local endpoint checks
-- Local storage emulator (Azurite) is not required for this example
-
-```bash
-cd examples/apis-and-ingress/hello_http_minimal
-pip install -e ".[dev]"
-func start
-```
+Follow the example README's
+[local run instructions](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/hello_http_minimal#run-locally)
+for prerequisites, recipe-only installation, settings, Azurite and host startup.
+That is the canonical setup path; no cookbook package installation or Azure
+account is needed. The supplied local settings select Azurite, so start it before
+the host rather than relying on a storage-free startup path.
 
 ## Expected Output
 ```text
@@ -118,12 +135,13 @@ Functions:
 
     hello: [GET] http://localhost:7071/api/hello
 
-Executing 'Functions.hello' (Reason='This function was programmatically called via the host APIs.', Id=...)
-Executed 'Functions.hello' (Succeeded, Id=..., Duration=...ms)
-
 HTTP response body:
 Hello, Ada!
 ```
+
+After startup, send `GET /api/hello?name=Ada` with the curl command above or a
+browser. Expect HTTP `200` and `Hello, Ada!`; without the query parameter, expect
+`Hello, World!`. Host log timestamps and request identifiers vary.
 
 ## Production Considerations
 - Scaling: HTTP triggers scale with request volume; keep handlers lightweight and CPU-bound work short.

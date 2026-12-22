@@ -120,7 +120,18 @@ cd examples/streams-and-telemetry/eventhub_checkpoint_replay
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
+test -f local.settings.json || cp local.settings.json.example local.settings.json
+```
+
+Before starting the host, replace the placeholder `Values.EventHubConnection`
+in `local.settings.json` with your existing Azure Event Hubs connection string
+with Listen access to the hub named by `EVENTHUB_NAME` (default `telemetry`). If the string contains
+`EntityPath`, it must identify that hub. The literal placeholder has no valid
+namespace and can prevent the host from starting. Keep the connection string
+out of version control. Start Azurite separately for `AzureWebJobsStorage`;
+it does not replace the Event Hubs broker.
+
+```bash
 func start
 ```
 
@@ -130,6 +141,9 @@ func start
 [Information] Event Hub event processed {'event_id': '0:4102:1280440', 'device_id': 'sensor-17', 'status': 'processed'}
 [Warning] Event Hub replay detected; duplicate delivery skipped {'partition_id': '0', 'sequence_number': 4102, 'offset': 1280440}
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
 
 ## Production Considerations
 - Idempotency: store processed event IDs in durable infrastructure, not memory, when replay correctness matters.

@@ -18,6 +18,26 @@ The Cookbook makes **no SemVer promise** for recipe routes, settings, file layou
 modules. A snapshot is a pinned record of what was verified at that tag; see
 [Versions, snapshots, and verification](snapshots-and-verification.md).
 
+## Python and hosting compatibility
+
+Choose a Python version that satisfies both the published packages you use and
+your Azure hosting plan. A package's `Requires-Python` is an installation
+constraint, not proof that a build from `main` was published or that an app
+runs in Azure.
+
+| Python | Cookbook install declaration | Cookbook CI evidence | Azure Functions v4 Python runtime |
+| --- | --- | --- | --- |
+| 3.11 | Included | Ubuntu library and per-recipe tests; no entry in the recorded Host matrix | GA, including legacy Linux Consumption |
+| 3.12 | Included | Ubuntu library tests and local Core Tools/Azurite smoke for named recipes | GA; last Python version supported on legacy Linux Consumption |
+| 3.13 and 3.14 | Included | Ubuntu library tests; no entry in the recorded Host matrix | GA where offered by the hosting plan; not on legacy Linux Consumption |
+| 3.15 | Excluded by `>=3.11,<3.15`; see [qualification issue #544](https://github.com/yeongseon/azure-functions-cookbook-python/issues/544) | No supported Cookbook test lane | Preview; not on legacy Linux Consumption |
+
+See [Microsoft Learn's supported languages table](https://learn.microsoft.com/en-us/azure/azure-functions/supported-languages#languages-by-runtime-version)
+for current runtime status and plan restrictions. See [Compatibility evidence](compatibility.md)
+for the actual dated CI runs, resolved versions and named Host smoke routes.
+SDK tests do not start the Functions Host. Host smoke is not a deployed Azure
+test. Those CI rows also do not establish Windows or ARM64 coverage.
+
 ## What backs each integration path
 
 | Integration path | Evidence in this repository | Status |
@@ -49,7 +69,7 @@ other uses of the package.
   matrix, not a required PR check, and is not an Azure check. The recipe README states that its
   lock does not promise exactly-once tool effects.
 - **`servicebus_langgraph_agent` is unit-level only.** It uses the adapter's Service Bus trigger,
-  which that package documents as experimental, and declares `>=0.12.0,<0.14` (its tests passed locally on 0.12.2 and 0.13.0). Offline tests call the
+  which that package documents as experimental, and declares `>=0.12.0,<0.18` (its tests passed locally on 0.12.2, 0.13.0 and 0.17.0). Offline tests call the
   generated handler with synthetic messages; no Functions host, Service Bus broker, lock expiry,
   dead-lettering or session behavior has been exercised. Its checkpointer is process-local.
 - **No streaming in these recipes.** `personal_langgraph_agent` registers its graph with
@@ -57,6 +77,19 @@ other uses of the package.
 - **`langgraph_agent` does not call the compiled graph** from its HTTP handler; it returns a
   deterministic echo so it runs without model credentials. It shows registration, not execution.
 - **Thread IDs are not authentication.** They separate checkpoints, not users.
+
+## Constraints file versus a meta-package
+
+Consumers who want one tested set can use `constraints-tested.txt` (see [Compatibility evidence](compatibility.md#reproducible-tested-set)). This is a pip constraints file, not a new distribution. A proposed optional meta-package (for example extras for API, AI and DB setups) was compared against it:
+
+| | Constraints file (adopted) | Meta-package with extras (not introduced) |
+|---|---|---|
+| Ownership | This repository; generated from CI evidence, so it cannot name a set CI did not run | Needs a new PyPI project, publishing credentials and a release owner |
+| Dependency conflicts | Constrains only; never forces an install, so a consumer's own pins win or fail loudly under `pip check` | Pins become hard requirements of the installed distribution and can conflict with an app's own dependencies |
+| Update cadence | Re-recorded from a green CI run on the current manifests | Needs a release per toolkit release, and lags the siblings that release independently |
+| Scope | Direct packages the cookbook installs, tier `installed` | Would have to promise a support surface the cookbook explicitly does not make |
+
+Revisit a meta-package only if the sibling libraries adopt a shared release train and someone owns its releases.
 
 ## Breaking changes and deprecations
 

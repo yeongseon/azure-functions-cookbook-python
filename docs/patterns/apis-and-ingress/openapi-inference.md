@@ -35,9 +35,11 @@ flowchart LR
 ## Implementation
 
 The route keeps `GreetingResponse` as the handler's return annotation so the
-OpenAPI decorator can infer its schema. The `serialize` adapter preserves that
-annotation with `functools.wraps` and converts the model to the JSON
-`func.HttpResponse` required by the Azure Functions worker.
+OpenAPI decorator can infer its schema. `@openapi` reads that model annotation
+before `serialize` runs. The `serialize` adapter then converts the model to the
+JSON `func.HttpResponse` required by the Azure Functions worker, and the
+registered transport wrapper exposes `HttpRequest -> HttpResponse` (it does not
+carry over the handler's model annotation, which the worker would reject).
 
 ```python
 @app.route(route="openapi/inference/greeting", methods=["GET"])
@@ -56,6 +58,10 @@ def inferred_greeting(req: func.HttpRequest) -> GreetingResponse:
 
 Inference is silently skipped when the return annotation cannot be converted to
 a schema. Use an explicit `responses=` mapping for those handlers.
+
+## Inspect the OpenAPI contract
+
+Use the [recipe’s Python command](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/openapi_inference#inspect-the-openapi-contract) to print the document without starting the host.
 
 ## Run Locally
 
@@ -76,7 +82,7 @@ The endpoint returns a JSON greeting whose `source` is `return_annotation`.
 
 ## Production Considerations
 
-- Keep the model annotation visible through every wrapper so inference can inspect it.
+- Apply `@openapi` directly to the model-annotated handler, below any adapter, so it can inspect the annotation; the outermost registered function must be annotated `-> func.HttpResponse`.
 - Treat missing inference as silent: inspect the generated document or declare `responses=` explicitly.
 - Keep runtime serialization aligned with the documented Pydantic model.
 

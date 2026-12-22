@@ -63,9 +63,8 @@ sequenceDiagram
 ## Prerequisites
 - Python 3.11+
 - Azure Functions Core Tools v4
-- `azure-functions-durable` extension
-- `openai` SDK
-- Azure OpenAI resource and Azure AI Search index
+- A running Azurite instance for local Durable Functions state
+- Azure OpenAI and Azure AI Search resources only if you opt in to real provider calls. The default local sample does not need them.
 
 ## Project Structure
 ```text
@@ -81,17 +80,23 @@ examples/ai-and-agents/durable_ai_pipeline/
 The example project is `examples/ai-and-agents/durable_ai_pipeline/`.
 
 `function_app.py` creates a Durable Functions app, configures
-`azure-functions-logging-python`, and defines one HTTP starter plus three durable
-activities. The starter route uses the same cookbook decorator stack used by the
+`azure-functions-logging-python`, and defines an HTTP starter, an HTTP sample-result
+route, an orchestrator, and three Durable activities. The starter route uses the same cookbook decorator stack used by the
 HTTP AI recipes:
 
 ```python
 @app.route(route="pipeline/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
-@openapi(summary="Start durable AI pipeline", requests=PipelineRequest, responses={202: PipelineStartResponse}, tags=["ai"])
-@validate_http(body=PipelineRequest, response_model=PipelineStartResponse)
-def start_pipeline(req: func.HttpRequest, body: PipelineRequest, client: df.DurableOrchestrationClient) -> func.HttpResponse:
-    ...
+@openapi(
+    summary="Start durable AI pipeline",
+    description="Starts a durable workflow that embeds, searches, and generates an answer.",
+    tags=["ai"],
+)
+@validate_http(body=PipelineRequest, response_model=PipelineStartResponse, status_code=202)
+async def start_pipeline(
+    req: func.HttpRequest, body: PipelineRequest, client: Any, context: func.Context
+) -> func.HttpResponse: ...
 ```
 
 The activities use the `openai` SDK with Azure OpenAI for embedding and answer
@@ -100,14 +105,22 @@ vector. That keeps the workflow explicit:
 
 ```python
 vector = yield context.call_activity("embed_query", payload)
-matches = yield context.call_activity("search_documents", {"vector": vector, "top_k": payload["top_k"]})
-answer = yield context.call_activity("generate_answer", {"question": payload["question"], "documents": matches})
+matches = yield context.call_activity(
+    "search_documents", {"vector": vector, "top_k": payload.get("top_k", 3)}
+)
+answer = yield context.call_activity(
+    "generate_answer", {"question": payload.get("question", ""), "documents": matches}
+)
 ```
 
 This split makes retries, timeouts, and step-level logging easier to reason
 about than a single large handler.
 
 ## Run Locally
+Start Azurite before starting the Functions host. The copied settings leave the
+Azure OpenAI and Azure AI Search endpoints and API keys empty. Keep those
+values empty for deterministic fallback activities without paid provider calls.
+
 ```bash
 cd examples/ai-and-agents/durable_ai_pipeline
 pip install -e ".[dev]"
@@ -120,6 +133,7 @@ func start
 Functions:
 
     start_pipeline: [POST] http://localhost:7071/api/pipeline/start
+    sample_result: [GET] http://localhost:7071/api/pipeline/sample-result
     pipeline_orchestrator: durable orchestration trigger
     embed_query: durable activity trigger
     search_documents: durable activity trigger

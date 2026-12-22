@@ -43,5 +43,5 @@ def retry_orchestrator(
 
 
 @bp.activity_trigger(input_name="payload")
-def flaky_activity(payload: dict[str, str]) -> str:
+def flaky_activity(payload: dict) -> str:
     return execute_flaky_operation(payload)

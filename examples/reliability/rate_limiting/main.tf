@@ -52,16 +52,6 @@ resource "azurerm_service_plan" "plan" {
   sku_name            = "Y1"
 }
 
-resource "azurerm_redis_cache" "redis" {
-  name                = "${var.base_name}-redis"
-  location            = var.location
-  resource_group_name = var.resource_group_name
-  capacity            = 0
-  family              = "C"
-  sku_name            = "Basic"
-  minimum_tls_version = "1.2"
-}
-
 resource "azurerm_linux_function_app" "function_app" {
   name                       = local.function_app_name
   resource_group_name        = var.resource_group_name
@@ -84,6 +74,5 @@ resource "azurerm_linux_function_app" "function_app" {
     AzureWebJobsStorage            = azurerm_storage_account.storage.primary_connection_string
     RATE_LIMIT_CAPACITY            = "5"
     RATE_LIMIT_REFILL_PER_SECOND   = "1"
-    REDIS_URL                      = "rediss://:${azurerm_redis_cache.redis.primary_access_key}@${azurerm_redis_cache.redis.hostname}:${azurerm_redis_cache.redis.ssl_port}"
   }
 }

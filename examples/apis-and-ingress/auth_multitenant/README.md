@@ -41,6 +41,15 @@ func start
 > App Service. You can test by manually passing a base64-encoded principal
 > in the header (see Expected Output below).
 
+> **Security:** `X-MS-CLIENT-PRINCIPAL` is only trustworthy when App Service
+> Authentication (EasyAuth) sits in front of the function, because EasyAuth
+> strips and rewrites that header. If EasyAuth is off, any caller can send a
+> forged principal and impersonate any user or tenant. `main.bicep` and `main.tf` turn
+> EasyAuth on (`authsettingsV2` / `auth_settings_v2`, unauthenticated requests
+> get 401) and need `aadClientId` / `aad_client_id`, the allowed tenant list (`allowedTenantIds` / `allowed_tenant_ids`, set as `ALLOWED_TENANT_IDS`). Keep that
+> configuration if you adapt the template, and do not expose the app through
+> a path that skips EasyAuth.
+
 ## Expected Output Example
 
 ```bash

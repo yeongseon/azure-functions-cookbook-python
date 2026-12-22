@@ -13,6 +13,7 @@ prove the runtime response is itself valid JSON.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,14 @@ from unittest.mock import patch
 import azure.functions as func
 
 from tests._isolation import load_example_module
+
+
+def _bearer(tenant: str) -> str:
+    def segment(data: dict[str, str]) -> str:
+        return base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode()
+
+    return f"Bearer {segment({'alg': 'RS256'})}.{segment({'tid': tenant})}.sig"
+
 
 CQRS_SCHEMA = Path("examples/data-and-pipelines/cqrs_read_projection/schema.sql").read_text()
 
@@ -121,7 +130,10 @@ def test_tenant_isolation_queries_two_distinct_tenant_mappings() -> None:
             response_a = handler(
                 req=_request(
                     method="POST",
-                    headers={"Content-Type": "application/json", "X-Tenant-ID": "tenant-a"},
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": _bearer("tenant-a"),
+                    },
                     body=b"{}",
                 ),
                 context=None,
@@ -134,7 +146,10 @@ def test_tenant_isolation_queries_two_distinct_tenant_mappings() -> None:
             response_b = handler(
                 req=_request(
                     method="POST",
-                    headers={"Content-Type": "application/json", "X-Tenant-ID": "tenant-b"},
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": _bearer("tenant-b"),
+                    },
                     body=b"{}",
                 ),
                 context=None,
@@ -164,7 +179,10 @@ def test_tenant_isolation_rejects_unmapped_tenant_with_404() -> None:
     response = handler(
         req=_request(
             method="POST",
-            headers={"Content-Type": "application/json", "X-Tenant-ID": "unmapped-tenant"},
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": _bearer("unmapped-tenant"),
+            },
             body=b"{}",
         ),
         context=None,

@@ -6,11 +6,11 @@ from collections.abc import Callable
 from functools import wraps
 
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 from azure_functions_openapi import openapi
 from pydantic import BaseModel, Field
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -43,6 +43,11 @@ def serialize(
             mimetype="application/json",
         )
 
+    # ``@wraps`` would leave the handler's ``-> GreetingResponse`` visible on the registered
+    # function, and the worker rejects any HTTP return annotation other than ``HttpResponse``.
+    # ``@openapi`` has already read the handler annotation, so the wrapper can drop it.
+    del wrapper.__wrapped__
+    wrapper.__annotations__ = {"req": func.HttpRequest, "return": func.HttpResponse}
     return wrapper
 
 

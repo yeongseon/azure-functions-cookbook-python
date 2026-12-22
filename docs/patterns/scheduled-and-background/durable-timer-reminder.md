@@ -49,15 +49,17 @@ sequenceDiagram
 > **Maps to** `examples/scheduled-and-background/durable_timer_reminder/function_app.py`: `reminder_orchestrator` schedules a durable timer via `create_timer`, then calls `send_reminder` when the deadline fires.
 
 ## Implementation
-The starter uses the canonical decorator order for HTTP recipes: `@app.route`, `@with_context`, `@openapi`, `@validate_http`, then `@app.durable_client_input`.
+The starter uses the canonical decorator order for HTTP recipes: `@app.route`, `@app.durable_client_input`, `@with_context`, `@openapi`, then `@validate_http`. The binding decorator must sit directly under `@app.route`; wrappers above it leave the function without a trigger.
 
 ```python
 @app.route(route="reminders/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
 @openapi(summary="Start durable reminder", route="/api/reminders/start", method="post")
-@validate_http(body=ReminderRequest, response_model=ReminderAccepted)
-@app.durable_client_input(client_name="client")
-async def start_reminder(req: func.HttpRequest, body: ReminderRequest, client: df.DurableOrchestrationClient) -> func.HttpResponse:
+@validate_http(body=ReminderRequest, response_model=ReminderAccepted, status_code=202)
+async def start_reminder(
+    req: func.HttpRequest, body: ReminderRequest, client: df.DurableOrchestrationClient
+) -> func.HttpResponse:
     payload = body.model_dump()
     instance_id = await client.start_new("reminder_orchestrator", client_input=payload)
 ```
@@ -66,7 +68,9 @@ The orchestration computes the due time deterministically, waits with `create_ti
 
 ```python
 @app.orchestration_trigger(context_name="context")
-def reminder_orchestrator(context: df.DurableOrchestrationContext) -> Generator[Any, Any, dict[str, object]]:
+def reminder_orchestrator(
+    context: df.DurableOrchestrationContext,
+) -> Generator[Any, Any, dict[str, object]]:
     payload = context.get_input() or {}
     due_time = context.current_utc_datetime + timedelta(days=int(payload.get("delay_days", 7)))
     yield context.create_timer(due_time)
@@ -89,6 +93,9 @@ All handlers emit structured logs through `azure-functions-logging`, and the HTT
 [Information] Started reminder orchestration instance_id=abc123 recipient=ada@example.com delay_days=7
 [Information] Reminder callback reached delivery step recipient=ada@example.com subject=Trial expiry delivery=queued
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name` only for the HTTP starter `start_reminder`; the activity `send_reminder`, which writes the `Reminder callback reached delivery step` line, is not decorated, so that line has `invocation_id: null`.
 
 ## Production Considerations
 - Idempotency: reminder activities must tolerate replay or duplicate wake-ups.

@@ -5,7 +5,7 @@
 ## Overview
 
 This recipe demonstrates per-request tenant isolation in an Azure Functions Python v2 app.
-The function resolves a tenant ID from an explicit request header or a JWT claim,
+The function resolves a tenant ID from the bearer token claim,
 maps that tenant to isolated infrastructure, and executes the request against the tenant's own database.
 
 The example combines the `db`, `validation`, `openapi`, and `logging` integrations so the handler stays declarative while tenant routing remains visible and auditable.
@@ -28,7 +28,7 @@ The example combines the `db`, `validation`, `openapi`, and `logging` integratio
 
 ```mermaid
 flowchart LR
-    request[HTTP request] --> resolver[Tenant resolver\nheader or JWT]
+    request[HTTP request] --> resolver[Tenant resolver\nJWT claim]
     resolver --> policy[Validate tenant mapping]
     policy --> db1[(Tenant A DB)]
     policy --> db2[(Tenant B DB)]
@@ -49,7 +49,7 @@ sequenceDiagram
     participant DB as Tenant database
 
     Client->>Function: POST /api/tenant/invoices/query
-    Function->>Resolver: Read X-Tenant-ID or JWT tid
+    Function->>Resolver: Read JWT tid claim
     Resolver-->>Function: tenant-a
     Function->>Config: Resolve TENANT_TENANT_A_DB_URL
     Config-->>Function: SQLAlchemy URL
@@ -81,48 +81,32 @@ examples/security-and-tenancy/tenant_isolation/
 
 ## Implementation
 
-The tenant resolver follows a simple precedence order:
+The tenant resolver reads the tenant from the bearer token claim only:
 
-1. Use `X-Tenant-ID` when an upstream gateway already resolved the tenant.
-2. Otherwise inspect the bearer token payload and read `tid` or `tenant_id`.
-3. Convert the tenant ID into a tenant-specific app setting name such as `TENANT_TENANT_A_DB_URL`.
+1. Read `tid` or `tenant_id` from the bearer token payload (unsigned `alg: none` tokens are refused).
+2. `X-Tenant-ID` is client-controlled and is ignored. Set `TENANT_TRUST_GATEWAY_HEADER=true` only when a trusted gateway overwrites that header on every request; if a token claim is also present they must agree (otherwise `403`).
+3. Validate the raw tenant ID (lowercase letters, digits and hyphens only; no case folding or whitespace trimming) and convert it into a tenant-specific app setting name such as `TENANT_TENANT_A_DB_URL`.
 4. Pass that database URL into `azure-functions-db-python` so the injected reader targets the correct store.
 
 ```python
 def resolve_tenant_id(req: func.HttpRequest) -> str:
-    tenant_id = req.headers.get("X-Tenant-ID", "").strip()
-    if tenant_id:
-        return tenant_id
-
-    authorization = req.headers.get("Authorization", "")
-    if authorization.lower().startswith("bearer "):
-        claims = decode_jwt_without_validation(authorization.split(" ", 1)[1])
-        tenant_id = str(claims.get("tid") or claims.get("tenant_id") or "").strip()
-        if tenant_id:
-            return tenant_id
-
-    raise ValueError("Missing tenant context.")
-
-
-def resolve_tenant_db_url(req: func.HttpRequest) -> str:
-    tenant_id = resolve_tenant_id(req)
-    setting_name = f"TENANT_{normalize_tenant_key(tenant_id)}_DB_URL"
-    db_url = os.getenv(setting_name, "").strip()
-    if not db_url:
-        raise ValueError(f"No database mapping configured for tenant '{tenant_id}'.")
-    return db_url
+    claim_tenant = tenant_from_bearer_claim(req)  # tid / tenant_id, decoded without signature check
+    header_tenant = ""
+    if os.getenv("TENANT_TRUST_GATEWAY_HEADER", "").lower() == "true":
+        header_tenant = req.headers.get("X-Tenant-ID", "")
+    if claim_tenant and header_tenant and claim_tenant != header_tenant:
+        raise TenantConflictError("Tenant header does not match the token.")
+    chosen = claim_tenant or header_tenant
+    if not chosen:
+        raise ValueError("Tenant context is missing.")
+    return validated(chosen)  # raw value must match [a-z0-9][a-z0-9-]{0,62}; nothing is normalized
 ```
 
 The HTTP handler validates the JSON body, emits structured logs, and returns tenant-scoped rows from the isolated database.
 
 ## Run Locally
 
-```bash
-cd examples/security-and-tenancy/tenant_isolation
-pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
-func start
-```
+Follow the [recipe setup instructions](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/security-and-tenancy/tenant_isolation/README.md#run-locally) to select the driver and prepare the database before starting the host.
 
 Configure one setting per tenant:
 
@@ -139,7 +123,7 @@ Configure one setting per tenant:
 
 ```text
 POST /api/tenant/invoices/query
-X-Tenant-ID: tenant-a
+Authorization: Bearer <token with tid=tenant-a>
 
 -> 200 {
      "tenant_id": "tenant-a",
@@ -155,7 +139,7 @@ X-Tenant-ID: tenant-a
 
 - **Isolation model**: tenant-specific databases provide stronger blast-radius reduction than shared tables, but increase provisioning and migration overhead.
 - **Tenant registry**: move tenant-to-resource mapping to App Configuration, Key Vault, or a control-plane database when static app settings become hard to manage.
-- **JWT handling**: the sample only decodes claims for routing. In production, validate signature, issuer, audience, and tenant policy before trusting the token.
+- **JWT handling**: the sample only decodes claims for routing and does not verify the signature, so a forged token with a valid shape is still accepted. This recipe is not an isolation boundary until you validate signature, issuer, audience, and tenant policy before trusting the token. Never let the client choose the tenant: `X-Tenant-ID` is ignored unless a trusted gateway sets it (`TENANT_TRUST_GATEWAY_HEADER=true`).
 - **Observability**: log tenant ID, request correlation, and selected resource without logging secrets or raw tokens.
 - **Fail closed**: return an error when tenant context is missing or unmapped; never fall back to a default shared database.
 

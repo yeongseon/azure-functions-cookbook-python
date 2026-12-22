@@ -14,7 +14,12 @@ HTTP trigger example that demonstrates anonymous, function-key, and admin-key en
 
 - `AuthLevel.ANONYMOUS` route with no key requirement
 - `AuthLevel.FUNCTION` route requiring a function key
-- `AuthLevel.ADMIN` route requiring the master/admin key
+- `AuthLevel.ADMIN` route (`/api/only-admin`) requiring the master/admin key
+
+> **Note:** `func start` does not enforce function or master keys. Locally every route
+> answers 200 with no key, a wrong key or the real key; a deployed Function App answers 401
+> without a valid key. The admin route is `only-admin` because the host reserves routes that
+> start with `admin` or `runtime`.
 
 ## Run Locally
 

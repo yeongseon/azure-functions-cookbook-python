@@ -39,6 +39,9 @@ flowchart TD
 ## Project Structure
 ```text
 examples/guides/local_run_and_direct_invoke/
+|- app/
+|- tests/
+|- Makefile
 |- function_app.py
 |- invoke.py
 |- host.json
@@ -48,23 +51,29 @@ examples/guides/local_run_and_direct_invoke/
 ```
 
 ## Implementation
-The HTTP handler supports query string and JSON body input for `name`.
+`function_app.py` registers `greet_blueprint`. The handler delegates query and JSON
+name parsing to `extract_name` from `app/services/greet_service.py`.
 
 ```python
-@app.route(route="greet", methods=["GET", "POST"], auth_level=func.AuthLevel.ANONYMOUS)
+@greet_blueprint.route(route="greet", methods=["GET", "POST"], auth_level=func.AuthLevel.ANONYMOUS)
 def greet(req: func.HttpRequest) -> func.HttpResponse:
-    name = req.params.get("name")
+    name = extract_name(
+        params=req.params,
+        body=req.get_body(),
+        content_type=req.headers.get("Content-Type", ""),
+    )
     if not name:
-        try:
-            body = req.get_json()
-            name = body.get("name")
-        except ValueError:
-            pass
-    if not name:
-        return func.HttpResponse(json.dumps({"error": "Please provide a 'name' query param or JSON body."}),
-                                 mimetype="application/json", status_code=400)
-    return func.HttpResponse(json.dumps({"greeting": f"Hello, {name}!"}),
-                             mimetype="application/json", status_code=200)
+        return func.HttpResponse(
+            json.dumps({"error": "Please provide a 'name' query param or JSON body."}),
+            mimetype="application/json",
+            status_code=400,
+        )
+
+    return func.HttpResponse(
+        json.dumps(build_greeting(name)),
+        mimetype="application/json",
+        status_code=200,
+    )
 ```
 
 `invoke.py` constructs three request variants and prints responses.
@@ -91,9 +100,15 @@ Why both paths matter:
 ## Run Locally
 ```bash
 cd examples/guides/local_run_and_direct_invoke
-pip install -e ".[dev]"
-func start
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+python invoke.py
 ```
+
+For a separate host check, start Azurite, copy the settings template with
+`cp local.settings.json.example local.settings.json`, then run `func start`.
+The direct command above needs neither.
 
 ## Expected Output
 ```text

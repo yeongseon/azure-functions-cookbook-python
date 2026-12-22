@@ -68,6 +68,42 @@ def count_declaring() -> dict[str, int]:
     return counts
 
 
+def _recipe_group_drift(readme: str, usage: str) -> list[str]:
+    packages = set(PACKAGES)
+    toolkit = sum(
+        bool(_declared(pyproject) & packages)
+        for recipe in RECIPES
+        if (pyproject := recipe.directory / "pyproject.toml").is_file()
+    )
+    total = len(RECIPES)
+    plain = total - toolkit
+    readme_count = re.search(
+        r"(\d+) of the (\d+) recipes declare at least one toolkit package and (\d+) are plain",
+        readme,
+    )
+    usage_count = re.search(
+        r"\*\*(\d+) recipes\*\* declare at least one toolkit package\.\n"
+        r"- \*\*(\d+) recipes\*\* are plain",
+        usage,
+    )
+    problems = []
+    if readme_count is None or readme_count.groups() != (str(toolkit), str(total), str(plain)):
+        problems.append(f"README.md: expected {toolkit} toolkit + {plain} plain = {total} recipes")
+    if usage_count is None or usage_count.groups() != (str(toolkit), str(plain)):
+        problems.append(
+            f"docs/toolkit-usage.md: expected {toolkit} toolkit and {plain} plain recipes"
+        )
+
+    toolkit_table, _, plain_table = usage.partition("## Plain Azure Functions recipes")
+    toolkit_table = toolkit_table.partition("## Recipes that use toolkit packages")[2]
+    row = re.compile(r"^\| (?!Recipe \||---)[^\n]+", re.MULTILINE)
+    if (len(row.findall(toolkit_table)), len(row.findall(plain_table))) != (toolkit, plain):
+        problems.append(
+            "docs/toolkit-usage.md: recipe table row totals differ from recipe manifests"
+        )
+    return problems
+
+
 def _readme_rows(text: str) -> dict[str, int | None]:
     rows: dict[str, int | None] = {}
     for line in text.splitlines():
@@ -100,7 +136,10 @@ def find_drift(counts: dict[str, int]) -> list[str]:
                 problems.append(
                     f"{source}: {package} shows {actual} but recipes declare it in {expected}"
                 )
-    return problems
+    return problems + _recipe_group_drift(
+        (REPO_ROOT / "README.md").read_text(encoding="utf-8"),
+        USAGE_DOC.read_text(encoding="utf-8"),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
