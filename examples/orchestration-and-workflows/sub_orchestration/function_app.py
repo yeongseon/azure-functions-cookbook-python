@@ -7,9 +7,9 @@ from typing import Any, TypedDict, cast
 
 import azure.durable_functions as df
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = df.DFApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -79,7 +79,8 @@ def _build_input(req: func.HttpRequest) -> WorkflowInput:
 @with_context
 async def start_sub_orchestration(
     req: func.HttpRequest,
-    client: df.DurableOrchestrationClient, context: func.Context,
+    client: df.DurableOrchestrationClient,
+    context: func.Context,
 ) -> func.HttpResponse:
     workflow_input = _build_input(req)
     instance_id = await client.start_new("parent_workflow_orchestrator", None, workflow_input)

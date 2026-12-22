@@ -70,7 +70,9 @@ Starter function launches `retry_orchestrator` with default input.
 ```python
 @bp.route(route="start-retry", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @bp.durable_client_input(client_name="client")
-async def start_retry(req: func.HttpRequest, client: df.DurableOrchestrationClient) -> func.HttpResponse:
+async def start_retry(
+    req: func.HttpRequest, client: df.DurableOrchestrationClient
+) -> func.HttpResponse:
     instance_id = await client.start_new("retry_orchestrator", None, {"input": "demo"})
     return client.create_check_status_response(req, instance_id)
 ```
@@ -93,7 +95,7 @@ The activity simulates transient failure.
 
 ```python
 @bp.activity_trigger(input_name="payload")
-def flaky_activity(payload: dict[str, str]) -> str:
+def flaky_activity(payload: dict) -> str:
     failure_roll = random.random()
     if failure_roll < 0.6:
         raise RuntimeError("Transient activity failure. Please retry.")

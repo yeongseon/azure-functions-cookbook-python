@@ -2,6 +2,6 @@ slug: cqrs-read-projection
 title: CQRS Read Projection
 category: data-and-pipelines
 difficulty: Advanced
-description: 'CQRS sample for Azure Functions Python where:'
+description: Build a read projection for a command/query responsibility segregation workflow with Azure Functions.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/data-and-pipelines/cqrs-read-projection/
 verification: docs

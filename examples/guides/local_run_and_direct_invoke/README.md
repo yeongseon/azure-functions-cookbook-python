@@ -17,7 +17,10 @@ The HTTP function is `greet`, available at `GET/POST /api/greet`.
 
 ## Files
 
-- `function_app.py`: function definition and request handling
+- `function_app.py`: registers the greeting blueprint
+- `app/`: greeting handler, services, and logging
+- `tests/`: direct handler tests
+- `Makefile`: local development commands
 - `invoke.py`: direct invocation script using `azure.functions.HttpRequest`
 - `host.json`: Functions host config
 - `local.settings.json.example`: local environment template
@@ -26,7 +29,7 @@ The HTTP function is `greet`, available at `GET/POST /api/greet`.
 ## Option 1: Run with Azure Functions Host
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
 cp local.settings.json.example local.settings.json
@@ -43,6 +46,9 @@ curl -X POST "http://localhost:7071/api/greet" \
 ```
 
 ## Option 2: Direct Python Invocation (No Host)
+
+If you have not installed the recipe yet, first create the environment and run
+`pip install -e .` as above. Do not copy host settings or start Azurite for this option.
 
 ```bash
 python invoke.py

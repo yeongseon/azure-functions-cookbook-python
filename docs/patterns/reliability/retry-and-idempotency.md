@@ -1,14 +1,13 @@
 # Retry and Idempotency
 
-> **Trigger**: Queue Storage | **State**: stateless | **Guarantee**: at-least-once | **Difficulty**: intermediate
+> **Trigger**: Queue Storage | **State**: process-local | **Guarantee**: at-least-once | **Difficulty**: intermediate
 
 ## Overview
 The `examples/reliability/retry_and_idempotency/` sample combines two resilience patterns in one app:
-function-level retry on a timer function and idempotent queue processing for duplicate-safe handling.
-It uses `@app.retry(...)` with a fixed-delay strategy and an in-memory `_seen_ids` set for dedupe.
+function-level retry on a timer function and duplicate detection for queue messages in one Python worker process.
 
-These two ideas are complementary. Retry increases delivery success under transient failures, while
-idempotency prevents duplicate side effects when retries or redeliveries occur.
+Retries can recover from transient failures. Production idempotency must also account for
+redeliveries across processes; this sample only demonstrates the process-local case.
 
 ## When to Use
 - You want to tolerate transient failures without manual replay.
@@ -28,7 +27,7 @@ flowchart LR
     queue --> consumer[queue_with_idempotency]
     consumer --> decision{duplicate id?}
     decision -->|yes| skip[skip duplicate]
-    decision -->|no| process[process message]
+    decision -->|no| process[log first-seen message]
 ```
 
 ## Behavior
@@ -47,20 +46,22 @@ sequenceDiagram
     alt duplicate id
         Consumer-->>Queue: log and skip
     else first-seen id
-        Consumer-->>Queue: process payload
+        Consumer-->>Queue: log first-seen message
     end
 ```
 
 ## Prerequisites
 - Python 3.11+
 - Azure Functions Core Tools v4
-- Azure Storage account or Azurite for queue trigger
-- Queue `orders` available in the configured storage account
+- Azurite for local Storage, or an Azure Storage account configured in `AzureWebJobsStorage`
+- An `orders` queue in that storage
 
 ## Project Structure
 ```text
 examples/reliability/retry_and_idempotency/
 |-- function_app.py
+|-- app/functions/retry.py
+|-- app/services/idempotency_service.py
 |-- host.json
 |-- local.settings.json.example
 |-- pyproject.toml
@@ -68,51 +69,42 @@ examples/reliability/retry_and_idempotency/
 ```
 
 ## Implementation
-The timer function demonstrates fixed-delay retry at function scope. This is useful when a transient
-downstream dependency outage should be retried before the next schedule tick.
+In `app/functions/retry.py`, the timer blueprint registers the following retry policy:
 
 ```python
-@app.function_name(name="scheduled_with_retry")
-@app.schedule(
-    schedule="0 */5 * * * *",
-    arg_name="timer",
-    run_on_startup=False,
-    use_monitor=True,
-)
-@app.retry(strategy="fixed_delay", max_retry_count="3", delay_interval="00:00:05")
-def scheduled_with_retry(timer: func.TimerRequest) -> None:
-    logging.info(
-        "Timer fired. past_due=%s. This function retries up to 3 times every 5 seconds.",
-        timer.past_due,
-    )
+@retry_blueprint.retry(strategy="fixed_delay", max_retry_count="3", delay_interval="00:00:05")
 ```
 
-The queue function parses JSON, extracts an idempotency key (`id`), and skips already-seen messages.
-The in-memory set is for demonstration only; production should use durable dedupe storage.
+An uncaught timer execution failure can trigger up to three retries at five-second
+intervals (up to four executions including the first). The sample timer only logs
+when it fires. A successful run does not demonstrate the retry policy, and this
+timer setting does not control how an unsuccessful Queue Storage delivery is retried.
 
-```python
-_seen_ids: set[str] = set()
-
-@app.function_name(name="queue_with_idempotency")
-@app.queue_trigger(arg_name="msg", queue_name="orders", connection="AzureWebJobsStorage")
-def queue_with_idempotency(msg: func.QueueMessage) -> None:
-    payload = json.loads(msg.get_body().decode("utf-8"))
-    dedupe_id = str(payload.get("id", "")).strip()
-    if dedupe_id in _seen_ids:
-        logging.info("Duplicate message detected; skipping id=%s", dedupe_id)
-        return
-    _seen_ids.add(dedupe_id)
-    logging.info("Processing idempotent message id=%s payload=%s", dedupe_id, payload)
-```
+The queue function parses JSON, checks for a nonempty `id`, and calls
+`is_duplicate` and `mark_processed` in `app/services/idempotency_service.py`.
+It logs a first-seen message and skips an ID already recorded in that worker.
+The in-memory `_seen_ids` set is cleared on restart and is not shared by
+other Python workers or scaled-out instances. It does not provide durable
+deduplication or exactly-once processing.
 
 ## Run Locally
+Start Azurite and create the `orders` queue before starting the app. The copied
+settings use Azurite. To use a Storage account instead, point
+`AzureWebJobsStorage` to that account in your local settings and create the queue there.
+
 ```bash
 cd examples/reliability/retry_and_idempotency
-pip install -e ".[dev]"
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+cp local.settings.json.example local.settings.json
 func start
 ```
 
 ## Expected Output
+Enqueue the same JSON message with a nonempty `id` twice, using the queue trigger’s
+configured message encoding. The skip line applies when both deliveries reach the same worker.
+
 ```text
 [Information] Timer fired. past_due=False. This function retries up to 3 times every 5 seconds.
 [Information] Processing idempotent message id=order-123 payload={'id': 'order-123', 'amount': 42}
@@ -121,7 +113,9 @@ func start
 ```
 
 ## Production Considerations
-- Scaling: in-memory `_seen_ids` is per-instance; use Redis/Cosmos/SQL for distributed dedupe.
+- Scaling: persist dedupe records in a shared store such as Redis, Cosmos DB, or SQL.
+  Design the dedupe claim and the business side effect together; simply storing an ID
+  does not make processing exactly-once.
 - Retries: configure retry count and interval based on downstream recovery characteristics.
 - Idempotency: choose stable business keys and expiration strategy for dedupe records.
 - Observability: tag logs with retry attempt and idempotency key to simplify incident analysis.

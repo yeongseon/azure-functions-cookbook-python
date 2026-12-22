@@ -16,8 +16,8 @@ and Application Insights-friendly trace context.
 ## What It Demonstrates
 
 - Reuse of inbound `traceparent` when an upstream caller already started a trace
-- Fallback generation of `traceparent` and `x-correlation-id` when headers are missing
-- Structured logging with `correlation_id`, `trace_id`, `span_id`, and telemetry markers
+- Fallback generation of `traceparent` and `x-correlation-id` when headers are missing; an invalid `x-correlation-id` (non-ASCII, control characters, over 128 characters) is replaced the same way
+- Structured logging with `correlation_id`, `trace_id`, `span_id`, and telemetry markers, logging the URL path but never the query string
 - Response header propagation so downstream hops can continue the same correlation chain
 
 ## Run Locally
@@ -51,5 +51,6 @@ traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 ## Notes
 
 - Locally, you mainly validate propagation behavior and structured logs.
-- In Azure, Application Insights correlates request telemetry with emitted logs.
+- Set `APPLICATIONINSIGHTS_CONNECTION_STRING` (see `local.settings.json.example`) to send telemetry to Application Insights. The Bicep and Terraform here do not provision an Application Insights resource or set that setting.
+- Structured fields may not reach the Functions host log, and the standalone JSON mode renames `trace_id`/`span_id` to `extra_trace_id`/`extra_span_id`; see [#592](https://github.com/yeongseon/azure-functions-cookbook-python/issues/592).
 - Forward `traceparent`, `tracestate`, and `x-correlation-id` when this function calls downstream APIs.

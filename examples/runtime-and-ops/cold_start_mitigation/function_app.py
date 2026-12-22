@@ -9,9 +9,9 @@ import time
 from typing import Any
 
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -62,13 +62,18 @@ def _maybe_probe_upstream(session: Any) -> dict[str, Any]:
     if not upstream_url:
         return {"enabled": False}
 
-    timeout_seconds = float(os.getenv("UPSTREAM_TIMEOUT_SECONDS", "2"))
-    response = session.get(upstream_url, timeout=timeout_seconds)
+    try:
+        timeout_seconds = float(os.getenv("UPSTREAM_TIMEOUT_SECONDS", "2"))
+        response = session.get(upstream_url, timeout=timeout_seconds)
+    except (ValueError, OSError):
+        # requests.RequestException is an OSError; a bad timeout setting is a ValueError.
+        logger.warning("Upstream probe failed.", extra={"upstream_url": upstream_url})
+        return {"enabled": True, "error": "Upstream probe failed", "url": upstream_url}
     return {"enabled": True, "statusCode": response.status_code, "url": upstream_url}
 
 
 @app.warm_up_trigger("warmup_context")
-def warmup(warmup_context: object) -> None:
+def warmup(warmup_context) -> None:
     _ = warmup_context
     metrics = _preload_dependencies()
     logger.info("Warmup trigger invoked; preloaded cold-start dependencies.", extra=metrics)

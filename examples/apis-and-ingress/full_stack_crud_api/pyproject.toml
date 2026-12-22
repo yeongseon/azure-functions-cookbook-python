@@ -2,11 +2,10 @@
 requires = ["hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
+# Flat modules go into the wheel at the top level. Unlike "force-include", "include" keeps
+# editable installs pointing at this directory, so "func start" runs the working tree.
 [tool.hatch.build.targets.wheel]
-
-[tool.hatch.build.targets.wheel.force-include]
-"function_app.py" = "function_app.py"
-"models.py" = "models.py"
+include = ["function_app.py", "models.py"]
 
 [project]
 name = "full_stack_crud_api"

@@ -91,18 +91,32 @@ Starter endpoint:
 ```python
 @bp.route(route="start-approval", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @bp.durable_client_input(client_name="client")
-async def start_approval(req: func.HttpRequest, client: df.DurableOrchestrationClient) -> func.HttpResponse:
+async def start_approval(
+    req: func.HttpRequest, client: df.DurableOrchestrationClient
+) -> func.HttpResponse:
     instance_id = await client.start_new("approval_orchestrator")
     return client.create_check_status_response(req, instance_id)
 ```
 
-Approval endpoint raises the external event for a specific orchestration instance.
+Approval endpoint raises the external event for a specific orchestration instance. It answers `404` for an unknown instance and `409` for one that already finished, so callers do not retry a request that cannot succeed.
 
 ```python
 @bp.route(route="approve/{instance_id}", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @bp.durable_client_input(client_name="client")
-async def approve_instance(req: func.HttpRequest, client: df.DurableOrchestrationClient) -> func.HttpResponse:
+async def approve_instance(
+    req: func.HttpRequest, client: df.DurableOrchestrationClient
+) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
+    status = await client.get_status(instance_id)
+    if status is None or status.runtime_status is None:
+        return func.HttpResponse(f"Instance {instance_id} was not found.", status_code=404)
+    if status.runtime_status in {
+        Completed,
+        Failed,
+        Terminated,
+        Canceled,
+    }:  # df.OrchestrationRuntimeStatus
+        return func.HttpResponse(f"Instance {instance_id} has already finished.", status_code=409)
     await client.raise_event(instance_id, "ApprovalEvent", "Approved by API")
     return func.HttpResponse(f"ApprovalEvent raised for instance {instance_id}.")
 ```

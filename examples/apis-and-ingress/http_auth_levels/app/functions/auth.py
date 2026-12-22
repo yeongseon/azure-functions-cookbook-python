@@ -19,7 +19,7 @@ def protected_endpoint(req: func.HttpRequest) -> func.HttpResponse:
     return func.HttpResponse(get_protected_message())
 
 
-@auth_blueprint.route(route="admin-only", methods=["GET"], auth_level=func.AuthLevel.ADMIN)
+@auth_blueprint.route(route="only-admin", methods=["GET"], auth_level=func.AuthLevel.ADMIN)
 def admin_endpoint(req: func.HttpRequest) -> func.HttpResponse:
     del req
     return func.HttpResponse(get_admin_message())

@@ -1,119 +1,22 @@
 # Managed Identity Storage
 
-> **Trigger**: Queue | **State**: stateless | **Guarantee**: at-least-once | **Difficulty**: intermediate
+> **Trigger**: Queue | **State**: stateless | **Guarantee**: at-least-once | **Difficulty**: advanced
 
-## Overview
-The `examples/security-and-tenancy/managed_identity_storage/` recipe demonstrates a queue trigger that uses
-`connection="StorageConnection"` and can be backed by either a connection string or managed identity.
-The key identity pattern is the `StorageConnection__queueServiceUri` suffix.
+The [Managed Identity Storage recipe](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/security-and-tenancy/managed_identity_storage) reads messages from the `tasks` queue using `connection="AzureWebJobsStorage"`. The same setting supplies the Functions host's storage. The binding does not change between environments.
 
-This approach removes secret rotation burden and aligns Azure Functions with centralized identity and
-RBAC governance. It is recommended for production workloads where keyless connectivity is preferred.
+- **Local:** Set `AzureWebJobsStorage=UseDevelopmentStorage=true` with a running Azurite instance. Follow the [recipe's local setup](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/security-and-tenancy/managed_identity_storage/README.md#run-locally), create the `tasks` queue, and enqueue a base64-encoded UTF-8 message.
+- **Azure:** Enable managed identity and, for standard Azure public cloud endpoints, replace the `AzureWebJobsStorage` connection string with `AzureWebJobsStorage__accountName`. Do not set both. For other endpoints use the documented service URIs. Grant the identity host storage and queue trigger roles as described in the [recipe's deployed setup](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/security-and-tenancy/managed_identity_storage/README.md#configure-a-deployed-app). Local Azurite does not verify managed identity or RBAC.
 
-## When to Use
-- You want to eliminate storage connection strings from app settings.
-- Your organization standardizes on Entra ID and RBAC for data access.
-- You need one binding name that works in local and cloud environments.
-
-## When NOT to Use
-- The target service does not support identity-based connections for your binding scenario.
-- Local-only demos are simpler with a disposable connection string and no cloud identity setup.
-- You cannot grant the managed identity least-privilege RBAC on the storage account.
-
-## Architecture
-```mermaid
-flowchart LR
-    local[Local dev connection string] --> binding[StorageConnection binding]
-    cloud[Managed identity + queueServiceUri] --> binding
-    binding --> trigger[storage_queue_trigger_identity]
-    trigger --> queue[orders queue message]
-```
-
-## Behavior
-```mermaid
-sequenceDiagram
-    participant Config as App settings
-    participant Runtime as Functions runtime
-    participant Queue as Storage Queue
-    participant Func as storage_queue_trigger_identity
-
-    Config->>Runtime: resolve StorageConnection
-    alt Local development
-        Runtime->>Queue: use connection string
-    else Azure managed identity
-        Runtime->>Queue: use queueServiceUri + RBAC
-    end
-    Queue->>Func: deliver queue message
-    Func-->>Queue: log processed payload
-```
-
-## Prerequisites
-- Python 3.11+
-- Azure Functions Core Tools v4
-- Azure Storage Queue named `orders`
-- Managed identity with `Storage Queue Data Message Processor` or equivalent role
-
-## Project Structure
-```text
-examples/security-and-tenancy/managed_identity_storage/
-|-- function_app.py
-|-- host.json
-|-- local.settings.json.example
-|-- pyproject.toml
-`-- README.md
-```
-
-## Implementation
-The binding itself is unchanged between secret-based and identity-based connectivity.
-Only app settings differ by environment.
-
-```python
-@app.function_name(name="storage_queue_trigger_identity")
-@app.queue_trigger(
-    arg_name="message",
-    queue_name="orders",
-    connection="StorageConnection",
-)
-def storage_queue_trigger_identity(message: func.QueueMessage) -> None:
-    payload = message.get_body().decode("utf-8")
-    logging.info("Received queue message through StorageConnection: %s", payload)
-```
-
-For local development, a connection string is common. In Azure, prefer the URI suffix pattern.
-
-```text
-# Local / test
-StorageConnection="DefaultEndpointsProtocol=https;AccountName=...;AccountKey=..."
-
-# Production (managed identity)
-StorageConnection__queueServiceUri="https://<account>.queue.core.windows.net"
-```
-
-This keeps function code stable while infra evolves from secrets to RBAC.
-
-## Run Locally
-```bash
-cd examples/security-and-tenancy/managed_identity_storage
-pip install -e ".[dev]"
-func start
-```
-
-## Expected Output
-```text
-[Information] Executing 'Functions.storage_queue_trigger_identity'
-[Information] Received queue message through StorageConnection: {"id":"order-901","total":99.5}
-[Information] Executed 'Functions.storage_queue_trigger_identity' (Succeeded)
-```
+The trigger logs `Processed storage queue message from tasks` without including the message body. Queue deliveries are at-least-once; make any real side effects idempotent and monitor poison messages.
 
 ## Production Considerations
-- Scaling: queue trigger scales with backlog; monitor account transaction limits.
-- Retries: storage queue redelivery can reprocess messages; keep business writes idempotent.
-- Idempotency: persist processed message IDs when side effects are not naturally idempotent.
-- Observability: log queue name and business key; emit metrics for dequeue count and failures.
-- Security: grant least-privilege RBAC and block public network paths where feasible.
+
+- Watch the backlog and storage transaction limits when scaling.
+- Retain a way to inspect failed deliveries without logging queue payloads.
+- Prefer least-privilege RBAC and restrict public network access where feasible.
 
 ## Related Links
+
 - [Managed Identity Service Bus](./managed-identity-servicebus.md)
 - [Queue Consumer](../messaging-and-pubsub/queue-consumer.md)
-- [Output Binding vs SDK](../runtime-and-ops/output-binding-vs-sdk.md)
-- [Identity-based connections tutorial](https://learn.microsoft.com/en-us/azure/azure-functions/functions-identity-based-connections-tutorial)
+- [Azure Functions identity-based connections](https://learn.microsoft.com/azure/azure-functions/manage-connections)

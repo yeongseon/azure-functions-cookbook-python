@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 import azure.functions as func
 
-from app.services.storage_identity_service import process_identity_message
-
+logger = logging.getLogger(__name__)
 queue_identity_blueprint = func.Blueprint()
 
 
@@ -17,7 +18,5 @@ queue_identity_blueprint = func.Blueprint()
 )
 def queue_identity_trigger(message: func.QueueMessage) -> None:
     """Process queue messages using identity-based connection."""
-    body = message.get_body().decode("utf-8")
-    result = process_identity_message(body)
-    if not result:
-        raise ValueError("Failed to process identity message")
+    message.get_body().decode("utf-8")
+    logger.info("Processed storage queue message from tasks")

@@ -262,6 +262,23 @@ def test_a_port_squatter_on_10000_is_not_mistaken_for_azurite(
     assert "port 10000 is already in use" in capsys.readouterr().err
 
 
+def test_an_azurite_that_exits_fails_at_once_and_its_log_is_shown(
+    fake_host: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(smoke, "_port_open", lambda port: False)
+    azurite = fake_host.parent / "bin" / "azurite"
+    azurite.write_text(
+        f"#!{sys.executable}\nimport sys\nprint('EADDRINUSE fake', flush=True)\nsys.exit(1)\n"
+    )
+    code = smoke.main(
+        ["--recipe-dir", str(fake_host), "--route", "/api/hello", "--startup-timeout", "5"]
+    )
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "Azurite exited before opening port 10000" in err
+    assert "EADDRINUSE fake" in err
+
+
 def _workflow() -> dict[str, Any]:
     return yaml.safe_load(_WORKFLOW.read_text())  # type: ignore[no-any-return]
 
