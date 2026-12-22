@@ -9,6 +9,9 @@ from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
+# Value shipped in local.settings.json.example. It is public, so it is never accepted as a secret.
+WEBHOOK_PLACEHOLDER_VALUE = "replace-with-strong-random-string"
+
 
 def _generate_delivery_id() -> str:
     """Generate a unique delivery identifier."""
@@ -85,9 +88,13 @@ class WebhookStore:
 
 
 def get_webhook_secret() -> str:
-    """Return the webhook secret from environment."""
+    """Return the webhook secret from environment.
+
+    Raises ``RuntimeError`` when the secret is unset, blank, or still the example placeholder.
+    """
     secret = os.environ.get("WEBHOOK_SECRET", "")
-    if not secret:
+    normalized = secret.strip()
+    if not normalized or normalized == WEBHOOK_PLACEHOLDER_VALUE:
         raise RuntimeError("WEBHOOK_SECRET is not configured")
     return secret
 

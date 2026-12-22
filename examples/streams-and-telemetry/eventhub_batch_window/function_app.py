@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections import defaultdict
-from typing import TypedDict
+from typing import List, TypedDict  # noqa: UP035
 
 import azure.functions as func
 
@@ -90,7 +90,7 @@ def aggregate_batch(events: list[func.EventHubEvent]) -> BatchSummary:
     connection="EventHubConnection",
     cardinality=func.Cardinality.MANY,
 )
-def process_eventhub_batch_window(events: list[func.EventHubEvent]) -> None:
+def process_eventhub_batch_window(events: List[func.EventHubEvent]) -> None:  # noqa: UP006
     summary = aggregate_batch(events)
 
     logger.info(

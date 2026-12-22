@@ -3,6 +3,6 @@
   "Values": {
     "AzureWebJobsStorage": "UseDevelopmentStorage=true",
     "FUNCTIONS_WORKER_RUNTIME": "python",
-    "DB_URL": "postgresql://postgres:postgres@localhost:5432/appdb"
+    "DB_URL": "postgresql+psycopg://postgres:postgres@localhost:5432/appdb"
   }
 }

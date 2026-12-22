@@ -23,15 +23,6 @@ resource plan 'Microsoft.Web/serverfarms@2023-01-01' = {
     reserved: true
   }
 }
-resource openai 'Microsoft.CognitiveServices/accounts@2023-05-01' = {
-  name: '${baseName}-openai'
-  location: location
-  kind: 'OpenAI'
-  sku: { name: 'S0' }
-  properties: {
-    publicNetworkAccess: 'Enabled'
-  }
-}
 resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
   name: functionAppName
   location: location
@@ -47,10 +38,6 @@ resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
         { name: 'FUNCTIONS_WORKER_RUNTIME', value: 'python' }
         { name: 'AzureWebJobsStorage', value: 'DefaultEndpointsProtocol=https;AccountName=${storage.name};AccountKey=${storage.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}' }
         { name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', value: '1' }
-        { name: 'AZURE_OPENAI_ENDPOINT', value: 'https://${baseName}-openai.openai.azure.com/' }
-        { name: 'AZURE_OPENAI_API_KEY', value: 'replace-me' }
-        { name: 'AZURE_OPENAI_CHAT_DEPLOYMENT', value: 'gpt-4o-mini' }
-        { name: 'AZURE_OPENAI_EMBEDDING_DEPLOYMENT', value: 'text-embedding-3-small' }
       ]
     }
   }

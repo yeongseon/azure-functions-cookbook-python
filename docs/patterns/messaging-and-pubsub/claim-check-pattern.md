@@ -49,10 +49,10 @@ The ingress route uses `@openapi`, `@validate_http`, and queue output binding to
 
 ```python
 @app.route(route="claim-check/enqueue", methods=["POST"])
+@app.queue_output(arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage")
 @with_context
 @openapi(summary="Create claim check", tags=["Messaging"], route="/api/claim-check/enqueue", method="post")
-@validate_http(body=ClaimCheckRequest)
-@app.queue_output(arg_name="claim_queue", queue_name="claim-check-jobs", connection="AzureWebJobsStorage")
+@validate_http(body=ClaimCheckRequest, response_model=ClaimCheckAccepted, status_code=202)
 def enqueue_claim_check(req: func.HttpRequest, body: ClaimCheckRequest, claim_queue: func.Out[str]) -> func.HttpResponse:
 ```
 
@@ -71,6 +71,9 @@ The queue-triggered worker downloads the referenced blob and logs the recovered 
 [Information] Stored claim-check payload and queued reference claim_id=9c1e payload_type=invoice.import container=claim-check-payloads
 [Information] Processed claim-check payload claim_id=9c1e payload_type=invoice.import payload_keys=['items', 'source', 'tenant']
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
 
 ## Production Considerations
 - Lifecycle: add blob retention or cleanup after successful processing.

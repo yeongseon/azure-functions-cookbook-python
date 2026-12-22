@@ -94,6 +94,8 @@ Use separate app settings per environment while keeping trigger code unchanged.
 ```bash
 cd examples/security-and-tenancy/managed_identity_servicebus
 pip install -e ".[dev]"
+cp local.settings.json.example local.settings.json
+# Replace the ServiceBusConnection placeholder and start Azurite.
 func start
 ```
 

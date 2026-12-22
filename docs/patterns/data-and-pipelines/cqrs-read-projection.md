@@ -98,8 +98,9 @@ table and returns the already-shaped view.
     container_name="orders",
     connection="CosmosDBConnection",
 )
-def create_order(req: func.HttpRequest, body: OrderWriteRequest, order_doc: func.Out[str]) -> func.HttpResponse:
-    ...
+def create_order(
+    req: func.HttpRequest, body: OrderWriteRequest, order_doc: func.Out[str]
+) -> func.HttpResponse: ...
 
 
 @app.cosmos_db_trigger(
@@ -111,8 +112,7 @@ def create_order(req: func.HttpRequest, body: OrderWriteRequest, order_doc: func
     create_lease_container_if_not_exists=True,
 )
 @db.output("projection_out", url="%READ_DB_URL%", table="order_read_models")
-def project_order_read_models(documents: list[dict[str, Any]], projection_out: DbOut) -> None:
-    ...
+def project_order_read_models(documents: list[dict[str, Any]], projection_out: DbOut) -> None: ...
 ```
 
 ## Project Structure
@@ -153,7 +153,7 @@ Example:
 Initialize the SQLite projection table before starting the Functions host:
 
 ```bash
-sqlite3 readmodels.db < schema.sql
+python -c "import sqlite3; from pathlib import Path; sqlite3.connect('readmodels.db').executescript(Path('schema.sql').read_text(encoding='utf-8'))"
 ```
 
 ## Run Locally
@@ -163,7 +163,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
-sqlite3 readmodels.db < schema.sql
+python -c "import sqlite3; from pathlib import Path; sqlite3.connect('readmodels.db').executescript(Path('schema.sql').read_text(encoding='utf-8'))"
 func start
 ```
 
@@ -191,6 +191,9 @@ GET /api/orders/order-1001/projection
      "updated_at": "2026-04-17T00:00:00Z"
    }
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name` only for the HTTP handlers (`create_order`, `get_order_projection`); the Cosmos DB trigger `project_order_read_models`, which writes the projection log lines shown above, is not decorated, so those lines have `invocation_id: null`.
 
 ## Production Considerations
 - **Idempotency**: change feed delivery is at-least-once, so projection writes must be safe to replay.

@@ -2,57 +2,111 @@ from __future__ import annotations
 
 # pyright: reportMissingImports=false, reportAttributeAccessIssue=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownParameterType=false, reportUntypedFunctionDecorator=false, reportUntypedBaseClass=false, reportExplicitAny=false, reportAny=false, reportUnknownArgumentType=false, reportUnusedParameter=false, reportImplicitRelativeImport=false
 import os
+import threading
 from decimal import Decimal
+from functools import lru_cache
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import azure.functions as func
-from azure_functions_db import EngineProvider
-from azure_functions_db.core.config import DbConfig
-from azure_functions_logging import get_logger, setup_logging
-from azure_functions_openapi import get_openapi_json, openapi, scan_endpoint_metadata
+from azure_functions_db import DbConfig, EngineProvider
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
+from azure_functions_openapi import (
+    OpenAPIRegistry,
+    get_openapi_json,
+    openapi,
+    scan_endpoint_metadata,
+)
 from azure_functions_validation import validate_http
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func as sql_func
 from sqlalchemy import select
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from models import Base, Item
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
-DB_URL = os.getenv("DB_URL", "sqlite:///./items.db")
-ENGINE_PROVIDER = EngineProvider()
-ENGINE = ENGINE_PROVIDER.get_engine(
-    DbConfig(
-        connection_url=DB_URL,
-        connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else None,
+_schema_lock = threading.Lock()
+_schema_ready: set[str] = set()
+
+
+def _db_url() -> str:
+    return os.getenv("DB_URL", "sqlite:///./items.db")
+
+
+@lru_cache(maxsize=4)
+def _engine_for(db_url: str) -> Engine:
+    # create_engine is lazy: no connection is opened until the first query.
+    return EngineProvider().get_engine(
+        DbConfig(
+            connection_url=db_url,
+            connect_args={"check_same_thread": False} if db_url.startswith("sqlite") else None,
+        )
     )
-)
-SessionLocal = sessionmaker(bind=ENGINE, autoflush=False, expire_on_commit=False, class_=Session)
-Base.metadata.create_all(bind=ENGINE)
+
+
+def init_schema() -> None:
+    """Create the ``items`` table. Explicit step for deployments and the local quickstart."""
+    Base.metadata.create_all(bind=_engine_for(_db_url()))
+
+
+def _ensure_schema() -> None:
+    """First-use schema creation, only for SQLite (the local quickstart default).
+
+    Other databases are expected to be prepared with ``python function_app.py`` as a
+    deployment step. Nothing touches storage at import time, so function indexing
+    never depends on the database being reachable.
+    """
+    db_url = _db_url()
+    if db_url in _schema_ready or not db_url.startswith("sqlite"):
+        return
+    with _schema_lock:
+        if db_url not in _schema_ready:
+            init_schema()
+            _schema_ready.add(db_url)
+
+
+def SessionLocal() -> Session:  # noqa: N802 - kept as the session-factory name used below
+    _ensure_schema()
+    return sessionmaker(
+        bind=_engine_for(_db_url()), autoflush=False, expire_on_commit=False, class_=Session
+    )()
 
 
 @app.route(route="openapi.json", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
 def openapi_json(req: func.HttpRequest) -> func.HttpResponse:
-    scan_endpoint_metadata(app)
+    # A fresh registry per request scopes the document to this app. Relying on `app=` alone
+    # leaks other apps' routes from the default registry before azure-functions-openapi 0.31.
+    registry = OpenAPIRegistry()
+    scan_endpoint_metadata(app, registry=registry)
     return func.HttpResponse(
-        get_openapi_json(title="Full Stack CRUD API", version="1.0.0"),
+        get_openapi_json(title="Full Stack CRUD API", version="1.0.0", registry=registry),
         mimetype="application/json",
     )
 
 
 class PaginationQuery(BaseModel):
-    page: int = Field(default=1, ge=1)
+    # The upper bound keeps (page - 1) * page_size inside the database's integer range.
+    page: int = Field(default=1, ge=1, le=1_000_000)
     page_size: int = Field(default=20, ge=1, le=100)
 
 
 class ItemCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(min_length=1, max_length=2000)
-    price: float = Field(ge=0)
+    # The bound and the two decimal places match the Numeric(10, 2) column in models.py.
+    price: float = Field(ge=0, le=99_999_999.99)
+
+    @field_validator("price")
+    @classmethod
+    def _price_has_at_most_two_decimals(cls, value: float) -> float:
+        if Decimal(str(value)).as_tuple().exponent < -2:
+            raise ValueError("price must have at most 2 decimal places")
+        return value
 
 
 class ItemUpdate(ItemCreate):
@@ -247,3 +301,7 @@ def delete_item(req: func.HttpRequest) -> func.HttpResponse:
 
     logger.info("Deleted item.", extra={"operation": "delete_item", "item_id": item_id})
     return func.HttpResponse(status_code=204)
+
+
+if __name__ == "__main__":
+    init_schema()

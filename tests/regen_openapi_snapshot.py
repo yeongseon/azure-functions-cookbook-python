@@ -12,21 +12,11 @@ from __future__ import annotations
 
 import json
 
-from azure_functions_openapi import (
-    clear_openapi_registry,
-    get_openapi_json,
-    scan_endpoint_metadata,
-)
-
-from tests._isolation import load_example_module
-from tests.test_openapi_endpoint_convergence import EXAMPLE, SNAPSHOT_PATH
+from tests.test_openapi_endpoint_convergence import SNAPSHOT_PATH, _generate_spec
 
 
 def main() -> None:
-    clear_openapi_registry()
-    module = load_example_module(EXAMPLE)
-    scan_endpoint_metadata(module.app)
-    spec = json.loads(get_openapi_json())
+    spec = _generate_spec()
     SNAPSHOT_PATH.write_text(
         json.dumps(spec, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
