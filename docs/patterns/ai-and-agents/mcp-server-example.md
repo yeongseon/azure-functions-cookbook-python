@@ -12,7 +12,8 @@ After `initialize`, clients send `notifications/initialized` without an `id`.
 The endpoint acknowledges this notification with HTTP 202 and an empty body,
 as required by the [MCP 2025-03-26 HTTP transport](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#sending-messages-to-the-server).
 Ordinary requests still receive JSON-RPC responses; malformed initialized
-notifications are rejected with HTTP 400.
+notifications are rejected with HTTP 400. `ping` returns an empty result, and
+any other message without an `id` is accepted with HTTP 202 and not executed.
 
 The example keeps protocol handling explicit in `function_app.py`.
 A tool registry defines metadata and input schemas, and a handler map dispatches
