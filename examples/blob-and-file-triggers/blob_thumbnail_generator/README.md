@@ -21,6 +21,11 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
+## Limitations
+
+- An animated image becomes a single still frame.
+- The color mode is kept, so a CMYK JPEG stays CMYK.
+
 ## Expected Output
 
 - Blob-created Event Grid notifications invoke the function.

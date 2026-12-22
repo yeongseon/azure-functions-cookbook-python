@@ -21,6 +21,14 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
+## Input Rules
+
+- The file must be UTF-8 (a byte order mark is accepted).
+- Columns named `PartitionKey`, `RowKey` or `Timestamp` are ignored.
+- A file that is not UTF-8, or has a row with more cells than the header, fails
+  before any row is written.
+- With duplicate header names, the last value wins.
+
 ## Expected Output
 
 - New CSV uploads emit Event Grid notifications.
