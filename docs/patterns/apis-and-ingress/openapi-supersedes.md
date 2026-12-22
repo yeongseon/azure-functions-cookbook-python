@@ -64,6 +64,10 @@ The canonical decorator order is `@app.route`, `@openapi`, then
 `@validate_http`. The validation decorator also serializes the returned model,
 so this recipe does not need the manual adapter used by return-type inference.
 
+## Inspect the OpenAPI contract
+
+Use the [recipe’s Python command](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/openapi_supersedes#inspect-the-openapi-contract) to print the document without starting the host.
+
 ## Run Locally
 
 ```bash

@@ -86,3 +86,18 @@ curl "http://localhost:7071/api/dashboard?customer_id=cust-123&include_headers=t
   "sources": ["profile", "orders", "recommendations"]
 }
 ```
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The `GET /api/dashboard` response `200` uses `DashboardResponse`.

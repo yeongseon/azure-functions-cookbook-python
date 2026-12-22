@@ -6,9 +6,9 @@ from typing import TypedDict
 
 import azure.functions as func
 from azure_functions_db import DbBindings, DbOut
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 db = DbBindings()

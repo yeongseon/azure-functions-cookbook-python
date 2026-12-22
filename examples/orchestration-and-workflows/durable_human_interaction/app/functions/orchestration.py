@@ -37,6 +37,18 @@ async def approve_instance(
     client: df.DurableOrchestrationClient,
 ) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
+    status = await client.get_status(instance_id)
+    # A missing instance comes back as a status object whose runtime_status is None.
+    if status is None or status.runtime_status is None:
+        return func.HttpResponse(f"Instance {instance_id} was not found.", status_code=404)
+    if status.runtime_status in {
+        df.OrchestrationRuntimeStatus.Completed,
+        df.OrchestrationRuntimeStatus.Failed,
+        df.OrchestrationRuntimeStatus.Terminated,
+        df.OrchestrationRuntimeStatus.Canceled,
+    }:
+        return func.HttpResponse(f"Instance {instance_id} has already finished.", status_code=409)
+
     await client.raise_event(instance_id, APPROVAL_EVENT_NAME, "Approved by API")
     return func.HttpResponse(f"{APPROVAL_EVENT_NAME} raised for instance {instance_id}.")
 

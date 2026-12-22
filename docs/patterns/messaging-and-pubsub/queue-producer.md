@@ -101,6 +101,7 @@ Validation enforces a non-empty `task_type` and optional object `payload`, keepi
 ```bash
 cd examples/messaging-and-pubsub/queue_producer
 pip install -e ".[dev]"
+cp local.settings.json.example local.settings.json
 func start
 ```
 

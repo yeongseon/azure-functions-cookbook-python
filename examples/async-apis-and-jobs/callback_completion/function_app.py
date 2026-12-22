@@ -14,7 +14,7 @@ from typing import Any, Protocol, TypeVar, cast
 from urllib import error, parse, request
 from uuid import uuid4
 
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field, field_validator
 
@@ -146,7 +146,7 @@ except ImportError:
     func = _FallbackFuncModule()
 
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 AUTH_LEVEL_ANONYMOUS = getattr(
     getattr(func, "AuthLevel", AuthLevelProtocol), "ANONYMOUS", "anonymous"
@@ -154,7 +154,7 @@ AUTH_LEVEL_ANONYMOUS = getattr(
 TASK_QUEUE_NAME = os.getenv("TASK_QUEUE_NAME", "callback-tasks")
 TASK_PROCESSING_DELAY_SECONDS = int(os.getenv("TASK_PROCESSING_DELAY_SECONDS", "3"))
 
-app_factory = cast(Callable[..., FunctionAppProtocol], getattr(func, "FunctionApp"))
+app_factory = cast(Callable[..., FunctionAppProtocol], getattr(func, "FunctionApp"))  # noqa: B009
 app = app_factory(http_auth_level=AUTH_LEVEL_ANONYMOUS)
 
 
@@ -176,7 +176,7 @@ def _utc_now_iso() -> str:
 
 
 def _json_response(payload: dict[str, Any], *, status_code: int) -> HttpResponseProtocol:
-    response_factory = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))
+    response_factory = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))  # noqa: B009
     return response_factory(
         body=json.dumps(payload),
         status_code=status_code,

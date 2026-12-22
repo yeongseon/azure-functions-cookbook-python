@@ -187,7 +187,7 @@ durable = find_recipe(tag="durable")
 | [Managed Identity Service Bus](examples/security-and-tenancy/managed_identity_servicebus/) | 고급 | 이 레시피는 `connection="ServiceBusConnection"`을 사용하는 Service Bus 큐 트리거를 보여줍니다. |
 | [Managed Identity Storage](examples/security-and-tenancy/managed_identity_storage/) | 고급 | 이 레시피는 `connection="StorageConnection"`을 사용하는 Azure Storage Queue 트리거를 보여줍니다. 해당 설정은 연결 문자열 또는 관리 ID 설정으로 뒷받침할 수 있습니다. |
 | [Secretless Key Vault](examples/security-and-tenancy/secretless_keyvault/) | 중급 | Azure Key Vault 참조로 채워진 환경 변수에서 비밀을 읽는 HTTP 트리거 Azure Function. 이 함수는 표준 환경 접근과 `azure_functions_logging`만 사용합니다. |
-| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | 고급 | `X-Tenant-ID` 또는 Bearer 토큰 클레임에서 테넌트 컨텍스트를 확인한 뒤 `azure-functions-db-python`으로 테넌트별 데이터베이스를 쿼리하는 HTTP 레시피. |
+| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | 고급 | Bearer 토큰 클레임(`X-Tenant-ID`는 신뢰할 수 있는 게이트웨이 뒤에서만)에서 테넌트 컨텍스트를 확인한 뒤 `azure-functions-db-python`으로 테넌트별 데이터베이스를 쿼리하는 HTTP 레시피. |
 
 ### Runtime and Ops
 

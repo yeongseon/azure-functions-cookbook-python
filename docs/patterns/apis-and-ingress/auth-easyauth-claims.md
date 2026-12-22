@@ -124,9 +124,12 @@ type:
 def extract_claims(principal: Principal) -> dict[str, str]:
     return {c["typ"]: c["val"] for c in principal.get("claims", []) if c.get("typ")}
 
+
 def get_roles(principal: Principal) -> list[str]:
     role_types = ("roles", "http://schemas.microsoft.com/ws/2008/06/identity/claims/role")
-    return [c["val"] for c in principal.get("claims", []) if c.get("typ") in role_types and c.get("val")]
+    return [
+        c["val"] for c in principal.get("claims", []) if c.get("typ") in role_types and c.get("val")
+    ]
 ```
 
 ### Role-based access control decorator
@@ -166,6 +169,15 @@ func start
 
 > **Note:** Locally, the `X-MS-CLIENT-PRINCIPAL` header is not injected by
 > App Service. Test by manually passing a base64-encoded principal in the header.
+
+> **Security:** `X-MS-CLIENT-PRINCIPAL` is only trustworthy when App Service
+> Authentication (EasyAuth) sits in front of the function, because EasyAuth
+> strips and rewrites that header. If EasyAuth is off, any caller can send a
+> forged principal and impersonate any user. `main.bicep` and `main.tf` turn
+> EasyAuth on (`authsettingsV2` / `auth_settings_v2`, unauthenticated requests
+> get 401) and need `aadClientId` / `aad_client_id` plus the tenant ID. Keep that
+> configuration if you adapt the template, and do not expose the app through
+> a path that skips EasyAuth.
 
 ## Expected Output
 

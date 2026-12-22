@@ -1,4 +1,4 @@
-"""Verify where the six toolkit packages in the current environment were installed from.
+"""Verify where the seven toolkit packages in the current environment were installed from.
 
 Used by ``e2e-toolkit.yml``. The ``main`` axis must test sibling-repository source, and the
 ``latest`` axis must test published releases, so a run whose installed packages come from the other
@@ -22,6 +22,7 @@ TOOLKIT_PACKAGES = (
     "azure-functions-langgraph",
     "azure-functions-logging",
     "azure-functions-openapi",
+    "azure-functions-scaffold",
     "azure-functions-validation",
 )
 AXES = ("main", "latest")
@@ -35,6 +36,15 @@ def installed_source(package: str) -> str:
     return "git" if "vcs_info" in json.loads(text) else "other-direct-url"
 
 
+def installed_commit(package: str) -> str | None:
+    """Return the resolved git commit of a VCS install, or ``None`` for any other install."""
+    text = metadata.distribution(package).read_text("direct_url.json")
+    if text is None:
+        return None
+    commit: object = json.loads(text).get("vcs_info", {}).get("commit_id")
+    return commit if isinstance(commit, str) else None
+
+
 def check(axis: str, packages: Sequence[str] = TOOLKIT_PACKAGES) -> list[str]:
     """Describe each package whose install source does not match *axis* (empty means a match)."""
     wanted = "git" if axis == "main" else "index"
@@ -46,7 +56,8 @@ def check(axis: str, packages: Sequence[str] = TOOLKIT_PACKAGES) -> list[str]:
             problems.append(f"{package}: not installed")
             continue
         version = metadata.version(package)
-        print(f"{package}=={version} installed from {source}")
+        commit = installed_commit(package)
+        print(f"{package}=={version} installed from {source}" + (f" @ {commit}" if commit else ""))
         if source != wanted:
             problems.append(f"{package}=={version}: installed from {source}, expected {wanted}")
     return problems

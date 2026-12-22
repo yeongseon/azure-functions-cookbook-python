@@ -10,23 +10,24 @@ from typing import Any
 
 import azure.durable_functions as df
 import azure.functions as func
-from azure_functions_logging import setup_logging
+from azure_functions_logging import JsonFormatter, setup_logging
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = logging.getLogger(__name__)
 
 app = df.DFApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
-TERMINAL_STATUSES = {"Completed", "Failed", "Terminated"}
+TERMINAL_STATUSES = {"Completed", "Failed", "Terminated", "Canceled"}
 LIFECYCLE_STATE_MAP = {
     "Pending": "pending",
     "Running": "running",
     "Completed": "completed",
     "Failed": "failed",
     "Terminated": "cancelled",
+    "Canceled": "cancelled",
 }
 
 
@@ -102,6 +103,20 @@ def _runtime_status_name(status: Any) -> str:
     return str(getattr(runtime_status, "value", runtime_status))
 
 
+def _is_missing(status: Any) -> bool:
+    # azure-functions-durable returns a status object with no runtime status, not None,
+    # for an instance that does not exist or whose history was purged.
+    return status is None or getattr(status, "runtime_status", None) is None
+
+
+def _public_output(output: Any) -> Any:
+    # A failed orchestration reports the host's wrapper text plus a JSON blob with the remote
+    # stack trace and local file paths; return only the first line to API callers.
+    if isinstance(output, str):
+        return output.splitlines()[0].strip() if output else output
+    return output
+
+
 def _project_job_status(status: Any, instance_id: str) -> dict[str, Any]:
     runtime_status = _runtime_status_name(status)
     return {
@@ -111,14 +126,16 @@ def _project_job_status(status: Any, instance_id: str) -> dict[str, Any]:
         "createdTime": _to_json_value(getattr(status, "created_time", None)),
         "lastUpdatedTime": _to_json_value(getattr(status, "last_updated_time", None)),
         "customStatus": getattr(status, "custom_status", None),
-        "output": getattr(status, "output", None),
+        "output": _public_output(getattr(status, "output", None)),
     }
 
 
 @app.route(route="jobs", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @openapi(
     summary="Create a durable async job",
-    description="Starts a Durable Functions orchestration and returns built-in HTTP management URLs.",
+    description=(
+        "Starts a Durable Functions orchestration and returns built-in HTTP management URLs."
+    ),
     tags=["async-jobs"],
 )
 @app.durable_client_input(client_name="client")
@@ -171,7 +188,7 @@ async def get_job_status(
 ) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
     status = await client.get_status(instance_id)
-    if status is None:
+    if _is_missing(status):
         return _json_response(
             {"error": "Job instance not found.", "instanceId": instance_id},
             status_code=404,
@@ -205,7 +222,7 @@ async def cancel_job(
 ) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
     status = await client.get_status(instance_id)
-    if status is None:
+    if _is_missing(status):
         return _json_response(
             {"error": "Job instance not found.", "instanceId": instance_id},
             status_code=404,
@@ -231,7 +248,9 @@ async def cancel_job(
         {
             "status": "cancellation-requested",
             "instanceId": instance_id,
-            "message": "Termination has been queued. Poll status until lifecycleState becomes cancelled.",
+            "message": (
+                "Termination has been queued. Poll status until lifecycleState becomes cancelled."
+            ),
             "reason": query.reason,
         },
         status_code=202,
@@ -245,7 +264,9 @@ async def cancel_job(
 )
 @openapi(
     summary="Purge async job history",
-    description="Purges Durable Functions history for a completed, failed, or cancelled job instance.",
+    description=(
+        "Purges Durable Functions history for a completed, failed, or cancelled job instance."
+    ),
     responses={202: OperationResponse, 404: dict[str, str], 409: dict[str, str]},
     tags=["async-jobs"],
 )
@@ -256,7 +277,7 @@ async def purge_job_history(
 ) -> func.HttpResponse:
     instance_id = req.route_params["instance_id"]
     status = await client.get_status(instance_id)
-    if status is None:
+    if _is_missing(status):
         return _json_response(
             {"error": "Job instance not found or already purged.", "instanceId": instance_id},
             status_code=404,
@@ -310,7 +331,7 @@ def async_job_orchestrator(
 
 
 @app.activity_trigger(input_name="job_request")
-def run_async_job_activity(job_request: dict[str, Any]) -> dict[str, Any]:
+def run_async_job_activity(job_request: dict) -> dict[str, Any]:
     job_type = str(job_request.get("job_type", "unknown-job"))
     customer_id = str(job_request.get("customer_id", "unknown-customer"))
     duration_seconds = int(job_request.get("duration_seconds", 10))

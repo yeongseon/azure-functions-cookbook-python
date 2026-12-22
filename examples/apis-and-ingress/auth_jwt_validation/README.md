@@ -20,6 +20,10 @@ JWT Bearer token validation with claim-based access control for Azure Functions.
 
 Set in `local.settings.json` under `Values`. Copy `local.settings.json.example` as a starting template.
 
+`main.bicep` and `main.tf` set `AZURE_TENANT_ID` and `AZURE_CLIENT_ID` from
+`aadTenantId` / `aadClientId` (`aad_tenant_id` / `aad_client_id` in Terraform).
+Without them every token is rejected with 401.
+
 ## What It Demonstrates
 
 - Extracting Bearer tokens from the `Authorization` header

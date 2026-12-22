@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import azure.functions as func
 
@@ -19,7 +18,7 @@ logger = logging.getLogger(__name__)
     lease_container_name="leases",
     create_lease_container_if_not_exists=True,
 )
-def process_cosmos_changes(docs: list[dict[str, Any]]) -> None:
+def process_cosmos_changes(docs: func.DocumentList) -> None:
     """Handle changed Cosmos DB documents from the change feed."""
     if not docs:
         logger.info("No documents found in this change feed batch.")

@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol, TypeVar, cast
 
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 
 F = TypeVar("F", bound=Callable[..., object])
 
@@ -95,7 +95,7 @@ except ImportError:
     func = _FallbackFuncModule()
 
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
 
@@ -107,7 +107,11 @@ def secretless_keyvault(req: func.HttpRequest) -> func.HttpResponse:
     secret_name = os.getenv("UPSTREAM_SECRET_NAME", "demo-api-key")
     app_name = os.getenv("UPSTREAM_APP_NAME", "sample-upstream")
 
-    secret_loaded = bool(upstream_api_key)
+    # A Key Vault reference that failed to resolve stays in the setting as the
+    # literal "@Microsoft.KeyVault(...)" text, so presence alone is not enough.
+    upstream_api_key = upstream_api_key.strip()
+    reference_unresolved = upstream_api_key.lower().startswith("@microsoft.keyvault(")
+    secret_loaded = bool(upstream_api_key) and not reference_unresolved
     logger.info(
         "Resolved Key Vault-backed app setting",
         extra={
@@ -115,21 +119,23 @@ def secretless_keyvault(req: func.HttpRequest) -> func.HttpResponse:
             "app_name": app_name,
             "secret_name": secret_name,
             "secret_loaded": secret_loaded,
+            "reference_unresolved": reference_unresolved,
             "source": "environment-variable",
         },
     )
 
-    response_factory = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))
+    response_factory = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))  # noqa: B009
     return response_factory(
         json.dumps(
             {
                 "app": app_name,
                 "secretName": secret_name,
                 "secretLoaded": secret_loaded,
+                "referenceUnresolved": reference_unresolved,
                 "source": "environment-variable",
                 "usesSdk": False,
             }
         ),
         mimetype="application/json",
-        status_code=200,
+        status_code=200 if secret_loaded else 503,
     )

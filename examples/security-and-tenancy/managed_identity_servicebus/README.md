@@ -9,7 +9,7 @@ This recipe shows a Service Bus queue trigger using `connection="ServiceBusConne
 - Python 3.11+
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
 - [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) (local Storage emulator)
-- An Azure Service Bus namespace with a queue named `tasks`
+- An Azure Service Bus namespace with a queue named `orders` and a connection string with Listen permission for the local example
 
 ## Environment Variables
 
@@ -20,7 +20,7 @@ This recipe shows a Service Bus queue trigger using `connection="ServiceBusConne
 
 Use **either** `ServiceBusConnection` (connection string) **or** `ServiceBusConnection__fullyQualifiedNamespace` (managed identity), not both.
 
-Set in `local.settings.json` under `Values`. Copy `local.settings.json.example` as a starting template.
+Set in `local.settings.json` under `Values`. The sample uses the connection string form; replace its placeholder before starting. For a deployed app with managed identity, remove the connection string and set the namespace form in the app settings.
 
 ## Connection Setting Patterns
 
@@ -39,10 +39,11 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e .
 cp local.settings.json.example local.settings.json
+# Replace the ServiceBusConnection placeholder and start Azurite.
 func start
 ```
 
 ## Expected Output
 
-- Queue messages on `tasks` trigger the function and log processing status.
+- Queue messages on `orders` trigger the function and log processing status.
 - When using managed identity, ensure the identity has **Azure Service Bus Data Receiver** role.
