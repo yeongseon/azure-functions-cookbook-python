@@ -21,6 +21,12 @@ cp local.settings.json.example local.settings.json
 func start
 ```
 
+## Payload Cleanup
+
+The stored payload blob is not deleted after processing, so the container keeps
+growing. Add a storage lifecycle rule, or delete the blob once your processing no
+longer needs it for retries or auditing.
+
 ## Expected Output
 
 - `POST /api/claim-check/enqueue` stores the large payload in Blob Storage and queues a claim reference.

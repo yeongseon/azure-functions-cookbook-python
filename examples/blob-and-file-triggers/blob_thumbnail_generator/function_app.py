@@ -24,14 +24,18 @@ def _blob_parts(blob_url: str) -> tuple[str, str]:
     return path_parts[0], unquote(path_parts[1])
 
 
-def _generate_thumbnail(source_bytes: bytes) -> bytes:
-    from PIL import Image
+def _generate_thumbnail(source_bytes: bytes) -> tuple[bytes, str]:
+    """Return the thumbnail bytes and their content type."""
+    from PIL import Image, ImageOps
 
-    image = Image.open(io.BytesIO(source_bytes))
+    source = Image.open(io.BytesIO(source_bytes))
+    image_format = source.format or "PNG"
+    # Apply the camera's EXIF rotation, which the saved thumbnail would otherwise lose.
+    image = ImageOps.exif_transpose(source)
     image.thumbnail((320, 320))
     buffer = io.BytesIO()
-    image.save(buffer, format=image.format or "PNG")
-    return buffer.getvalue()
+    image.save(buffer, format=image_format)
+    return buffer.getvalue(), Image.MIME.get(image_format, "application/octet-stream")
 
 
 @app.function_name(name="blob_thumbnail_generator")
@@ -43,7 +47,7 @@ def blob_thumbnail_generator(event: func.EventGridEvent, context: func.Context) 
     source_container, blob_name = _blob_parts(blob_url)
     output_container = os.getenv("THUMBNAIL_CONTAINER", "thumbnails")
 
-    from azure.storage.blob import BlobClient
+    from azure.storage.blob import BlobClient, ContentSettings
 
     connection = os.environ["AzureWebJobsStorage"]
     source_blob = BlobClient.from_connection_string(
@@ -53,8 +57,12 @@ def blob_thumbnail_generator(event: func.EventGridEvent, context: func.Context) 
         connection, container_name=output_container, blob_name=blob_name
     )
 
-    thumbnail_bytes = _generate_thumbnail(source_blob.download_blob().readall())
-    output_blob.upload_blob(thumbnail_bytes, overwrite=True)
+    thumbnail_bytes, content_type = _generate_thumbnail(source_blob.download_blob().readall())
+    output_blob.upload_blob(
+        thumbnail_bytes,
+        overwrite=True,
+        content_settings=ContentSettings(content_type=content_type),
+    )
     logger.info(
         "Generated thumbnail from blob event",
         extra={
