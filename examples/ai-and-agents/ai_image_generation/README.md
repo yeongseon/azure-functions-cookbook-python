@@ -17,8 +17,8 @@ func start
 
 ## Environment Variables
 
-Copy `local.settings.json.example` to `local.settings.json` and fill these in. In Azure, set
-them as app settings.
+Copy `local.settings.json.example` to `local.settings.json`. The endpoint and key are empty in
+the example, so the app runs offline; fill them in for real calls. In Azure, set them as app settings.
 
 | Setting | Required | Default | Purpose |
 | --- | --- | --- | --- |

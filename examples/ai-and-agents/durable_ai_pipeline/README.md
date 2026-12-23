@@ -17,8 +17,9 @@ func start
 
 ## Environment Variables
 
-Copy `local.settings.json.example` to `local.settings.json` and fill these in. In Azure, set
-them as app settings.
+Copy `local.settings.json.example` to `local.settings.json`. The endpoints and keys are empty in
+the example, so the pipeline runs offline; fill them in for real calls. In Azure, set them as app
+settings.
 
 | Setting | Required | Default | Purpose |
 | --- | --- | --- | --- |

@@ -67,6 +67,9 @@ The sample uses `BlobClient` to download the CSV, `TableServiceClient` to upsert
 [Information] Loaded CSV blob into Table Storage blob_name=daily/orders.csv table_name=CsvRows processed=42
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+
 ## Production Considerations
 - Schema drift: validate required headers before writing any rows.
 - Partitioning: choose partition keys that support your most common queries.

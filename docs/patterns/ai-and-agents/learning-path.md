@@ -131,7 +131,7 @@ flowchart TD
 * **Reference recipes**:
   - [Azure RAG Path](azure-rag-path.md) — end-to-end composition guide.
   - [Blob RAG Ingestion](blob-rag-ingestion.md) — Event Grid blob trigger that chunks, embeds and indexes documents.
-  - [RAG Knowledge API](rag-knowledge-api.md) — vector search knowledge endpoint.
+  - [RAG Knowledge API](rag-knowledge-api.md) — local-stub RAG API shape with optional Search and OpenAI extension points.
   - [Embedding Vector Search](embedding-vector-search.md) — direct embedding generation and query.
   - [LangGraph RAG Agent](langgraph-rag-agent.md) — agent graph with search tool integration.
 

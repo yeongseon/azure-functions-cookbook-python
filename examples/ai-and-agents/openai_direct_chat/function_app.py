@@ -6,7 +6,7 @@ import os
 from typing import Final
 
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
@@ -20,7 +20,7 @@ except ImportError:
         pass
 
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 MAX_REQUEST_BYTES: Final = 32_768
 MAX_PROMPT_CHARS: Final = 4_000

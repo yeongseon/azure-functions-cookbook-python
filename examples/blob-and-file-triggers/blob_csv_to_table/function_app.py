@@ -6,11 +6,14 @@ import os
 from urllib.parse import quote, unquote, urlparse
 
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = func.FunctionApp()
+
+# Columns Table Storage (or this recipe) owns; CSV columns with these names are ignored.
+RESERVED_COLUMNS = ("PartitionKey", "RowKey", "Timestamp")
 
 
 def _blob_parts(blob_url: str) -> tuple[str, str]:
@@ -24,6 +27,19 @@ def _blob_parts(blob_url: str) -> tuple[str, str]:
     # through unchanged would encode it a second time. unquote (not a
     # form-style plus-to-space decode) recovers the original logical name.
     return parts[0], unquote(parts[1])
+
+
+def _read_rows(data: bytes, blob_name: str) -> list[dict[str, str]]:
+    """Parse the whole CSV before writing, so a bad file leaves no partial rows."""
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ValueError(f"CSV blob '{blob_name}' is not UTF-8 encoded.") from error
+    rows = list(csv.DictReader(io.StringIO(text)))
+    for number, row in enumerate(rows, start=1):
+        if None in row:
+            raise ValueError(f"CSV blob '{blob_name}' row {number} has more cells than the header.")
+    return rows
 
 
 @app.function_name(name="blob_csv_to_table")
@@ -44,17 +60,17 @@ def blob_csv_to_table(event: func.EventGridEvent, context: func.Context) -> None
     table_client = TableServiceClient.from_connection_string(connection).get_table_client(
         table_name
     )
-    csv_text = blob_client.download_blob().readall().decode("utf-8")
-    reader = csv.DictReader(io.StringIO(csv_text))
+    rows = _read_rows(blob_client.download_blob().readall(), blob_name)
 
     processed = 0
-    for index, row in enumerate(reader, start=1):
+    for index, row in enumerate(rows, start=1):
         # Table Storage forbids '/', '\\', '#', '?' in PartitionKey. Percent-
         # encoding (not a naive '/' -> '-' replace) is injective: distinct
         # blob names -- e.g. 'reports/2026.csv' and 'reports-2026.csv' --
         # can no longer collide on the same PartitionKey and silently
         # overwrite each other's rows (#373).
-        entity = {"PartitionKey": quote(blob_name, safe=""), "RowKey": str(index), **row}
+        columns = {key: value for key, value in row.items() if key not in RESERVED_COLUMNS}
+        entity = {**columns, "PartitionKey": quote(blob_name, safe=""), "RowKey": str(index)}
         table_client.upsert_entity(entity=entity)
         processed += 1
 

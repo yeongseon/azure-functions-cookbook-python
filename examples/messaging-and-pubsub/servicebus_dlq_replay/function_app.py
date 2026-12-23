@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Protocol, TypeVar, cast
 
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 
 F = TypeVar("F", bound=Callable[..., object])
 Decorator = Callable[[Callable[..., object]], Callable[..., object]]
@@ -247,13 +247,16 @@ except ImportError:
 try:
     servicebus_module = importlib.import_module("azure.servicebus")
     ServiceBusClient = cast(
-        ServiceBusClientProtocol, getattr(servicebus_module, "ServiceBusClient")
+        ServiceBusClientProtocol,
+        getattr(servicebus_module, "ServiceBusClient"),  # noqa: B009
     )
     ServiceBusMessage = cast(
-        ServiceBusMessageFactoryProtocol, getattr(servicebus_module, "ServiceBusMessage")
+        ServiceBusMessageFactoryProtocol,
+        getattr(servicebus_module, "ServiceBusMessage"),  # noqa: B009
     )
     ServiceBusSubQueue = cast(
-        ServiceBusSubQueueProtocol, getattr(servicebus_module, "ServiceBusSubQueue")
+        ServiceBusSubQueueProtocol,
+        getattr(servicebus_module, "ServiceBusSubQueue"),  # noqa: B009
     )
 except ImportError:
     ServiceBusClient = cast(ServiceBusClientProtocol, _FallbackServiceBusClient)
@@ -264,20 +267,20 @@ except ImportError:
 
 try:
     servicebus_exceptions = importlib.import_module("azure.servicebus.exceptions")
-    ServiceBusError = cast(type[Exception], getattr(servicebus_exceptions, "ServiceBusError"))
+    ServiceBusError = cast(type[Exception], getattr(servicebus_exceptions, "ServiceBusError"))  # noqa: B009
 except ImportError:
     ServiceBusError = Exception
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 QUEUE_NAME = os.getenv("SERVICEBUS_QUEUE_NAME", "orders")
 DLQ_BATCH_SIZE = int(os.getenv("DLQ_REPLAY_BATCH_SIZE", "10"))
 SERVICE_BUS_CONNECTION_SETTING = "ServiceBusConnection"
 
-auth_level = cast(AuthLevelProtocol, getattr(func, "AuthLevel"))
-app_factory = cast(Callable[..., FunctionAppProtocol], getattr(func, "FunctionApp"))
-http_response = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))
+auth_level = cast(AuthLevelProtocol, getattr(func, "AuthLevel"))  # noqa: B009
+app_factory = cast(Callable[..., FunctionAppProtocol], getattr(func, "FunctionApp"))  # noqa: B009
+http_response = cast(Callable[..., HttpResponseProtocol], getattr(func, "HttpResponse"))  # noqa: B009
 app = app_factory(http_auth_level=auth_level.FUNCTION)
 
 
@@ -412,6 +415,17 @@ def inspect_dead_letter_queue(req: func.HttpRequest) -> func.HttpResponse:
             status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
             mimetype="application/json",
         )
+    except ValueError:
+        # The exception text is not logged or returned: it may echo the connection string.
+        logger.error(
+            "Invalid Service Bus connection setting",
+            extra={"setting": SERVICE_BUS_CONNECTION_SETTING},
+        )
+        return http_response(
+            body=json.dumps({"error": f"Invalid app setting: {SERVICE_BUS_CONNECTION_SETTING}"}),
+            status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
+            mimetype="application/json",
+        )
 
     try:
         with client:
@@ -475,6 +489,17 @@ def replay_dead_letter_queue(req: func.HttpRequest, context: func.Context) -> fu
         )
         return http_response(
             body=json.dumps({"error": f"Missing app setting: {SERVICE_BUS_CONNECTION_SETTING}"}),
+            status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
+            mimetype="application/json",
+        )
+    except ValueError:
+        # The exception text is not logged or returned: it may echo the connection string.
+        logger.error(
+            "Invalid Service Bus connection setting",
+            extra={"setting": SERVICE_BUS_CONNECTION_SETTING},
+        )
+        return http_response(
+            body=json.dumps({"error": f"Invalid app setting: {SERVICE_BUS_CONNECTION_SETTING}"}),
             status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
             mimetype="application/json",
         )

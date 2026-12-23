@@ -5,9 +5,9 @@ Azure Functions Python DX Toolkit packages from PyPI on a schedule and after sib
 some of the downloads a toolkit package reports are attributable to CI rather than to people. This
 page records what this repository does, what it deliberately keeps, and how to read the numbers.
 The cookbook is not published to PyPI (see [Versions, snapshots, and verification](snapshots-and-verification.md)),
-so it contributes no downloads of its own; its effect is on the six toolkit packages it consumes:
+so it contributes no downloads of its own; its effect is on the seven toolkit packages it consumes:
 `azure-functions-db`, `azure-functions-doctor`, `azure-functions-langgraph`, `azure-functions-logging`,
-`azure-functions-openapi` and `azure-functions-validation`.
+`azure-functions-openapi`, `azure-functions-scaffold` and `azure-functions-validation`.
 
 ## Audit of schedule-triggered workflows
 
@@ -20,7 +20,7 @@ too.
 
 | Workflow | Job | Installs toolkit packages from PyPI? | Decision |
 | --- | --- | --- | --- |
-| `e2e-toolkit.yml` | `E2E (latest toolkit)` | Yes, all six, through `pip install -e ".[dev]"` | **Retained.** This axis exists to check what the recipes advertise against the published releases. |
+| `e2e-toolkit.yml` | `E2E (latest toolkit)` | Yes, all seven, through `pip install -e ".[dev]"` | **Retained.** This axis exists to check what the recipes advertise against the published releases. |
 | `e2e-toolkit.yml` | `E2E (main toolkit)` | **No longer.** It used to install the published wheels and then override them with sibling `main`. | **Changed (#459).** Sibling `main` is installed first, so the published toolkit wheels are not downloaded, and `tools/verify_toolkit_source.py` fails the job if any toolkit package is not a git install. |
 | `dependency-audit.yml` | `pip-audit` | Yes, through `pip install -e ".[dev]"` | **Retained.** The subject is the published dependency set, so it must be the published packages. |
 | `dependency-audit.yml` | `recipe-runtime-policy` | Yes, each recipe's requirement closure is resolved by `pip-audit` | **Retained.** The subject is how the recipes' requirement ranges resolve on PyPI. |

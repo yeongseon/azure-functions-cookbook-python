@@ -5,19 +5,28 @@ examples, and docs in this repository.
 
 ## Local setup
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first: the
+Makefile uses it to create `.venv` and install Hatch, and Hatch then uses its own
+uv installer for the Python 3.11 default environment. An already bootstrapped
+checkout needs no uv.
+
 ```bash
 git clone https://github.com/yeongseon/azure-functions-cookbook-python.git
 cd azure-functions-cookbook-python
-python -m venv .venv
-source .venv/bin/activate
 make install
 ```
 
 If you do not use Make:
 
 ```bash
-pip install -e ".[dev,docs]"
+uv venv --no-python-downloads --python 3.11 .venv
+uv pip install --python .venv/bin/python hatch
+.venv/bin/hatch env create
 ```
+
+See [Contributing](contributing.md) and the repository
+[CONTRIBUTING.md](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/CONTRIBUTING.md#local-development-quickstart)
+for the native PowerShell path and its WSL 2 caveat.
 
 ## Development workflow
 

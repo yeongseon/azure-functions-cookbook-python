@@ -52,14 +52,6 @@ resource "azurerm_service_plan" "plan" {
   sku_name            = "Y1"
 }
 
-resource "azurerm_cognitive_account" "openai" {
-  name                = "${var.base_name}-openai"
-  resource_group_name = var.resource_group_name
-  location            = var.location
-  kind                = "OpenAI"
-  sku_name            = "S0"
-  custom_subdomain_name = "${var.base_name}-openai"
-}
 resource "azurerm_linux_function_app" "function_app" {
   name                       = local.function_app_name
   resource_group_name        = var.resource_group_name
@@ -80,9 +72,5 @@ resource "azurerm_linux_function_app" "function_app" {
     FUNCTIONS_WORKER_RUNTIME       = "python"
     SCM_DO_BUILD_DURING_DEPLOYMENT = "1"
     AzureWebJobsStorage            = azurerm_storage_account.storage.primary_connection_string
-    AZURE_OPENAI_ENDPOINT            = "https://${var.base_name}-openai.openai.azure.com/"
-    AZURE_OPENAI_API_KEY             = "replace-me"
-    AZURE_OPENAI_CHAT_DEPLOYMENT     = "gpt-4o-mini"
-    AZURE_OPENAI_EMBEDDING_DEPLOYMENT = "text-embedding-3-small"
   }
 }

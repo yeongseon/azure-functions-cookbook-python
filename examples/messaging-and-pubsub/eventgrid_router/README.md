@@ -36,6 +36,11 @@ curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=rout
   -d '[{"id":"1","topic":"demo","subject":"/blobServices/default/containers/inbound-blobs/blobs/report.csv","eventType":"Microsoft.Storage.BlobCreated","eventTime":"2026-01-01T00:00:00Z","data":{"url":"https://example.blob.core.windows.net/inbound-blobs/report.csv","api":"PutBlob"},"dataVersion":"1.0","metadataVersion":"1"}]'
 ```
 
+## Supported Event Schema
+
+Only the Event Grid event schema is supported. Configure the subscription with that
+schema; a CloudEvents delivery fails.
+
 ## Expected Output
 
 - Blob-created events are logged with `route_key=blob_created` and blob details.

@@ -2,6 +2,6 @@ slug: sqlalchemy-rest-pagination
 title: SQLAlchemy REST Pagination
 category: data-and-pipelines
 difficulty: Intermediate
-description: 'HTTP API example that combines:'
+description: Paginate SQLAlchemy query results in an Azure Functions HTTP API.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/data-and-pipelines/sqlalchemy-rest-pagination/
 verification: docs

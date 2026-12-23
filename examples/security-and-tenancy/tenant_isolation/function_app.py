@@ -5,18 +5,26 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 
 import azure.functions as func
 from azure_functions_db import DbReader
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel, Field
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
+
+
+_TENANT_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+
+
+class TenantConflictError(ValueError):
+    pass
 
 
 class TenantInvoiceQuery(BaseModel):
@@ -43,49 +51,72 @@ def _decode_jwt_without_validation(token: str) -> dict:
     if len(parts) != 3:
         return {}
 
-    payload = parts[1]
-    padding = "=" * (-len(payload) % 4)
     try:
-        decoded = base64.urlsafe_b64decode(payload + padding)
-        return json.loads(decoded.decode("utf-8"))
+        header = json.loads(_b64url_decode(parts[0]))
+        claims = json.loads(_b64url_decode(parts[1]))
     except (ValueError, json.JSONDecodeError):
         return {}
+    # An unsigned token proves nothing; refuse it outright.
+    if not isinstance(header, dict) or str(header.get("alg", "none")).strip().lower() == "none":
+        return {}
+    return claims if isinstance(claims, dict) else {}
+
+
+def _b64url_decode(segment: str) -> str:
+    padding = "=" * (-len(segment) % 4)
+    return base64.urlsafe_b64decode(segment + padding).decode("utf-8")
 
 
 def _normalize_tenant_key(tenant_id: str) -> str:
-    return tenant_id.strip().upper().replace("-", "_")
+    return tenant_id.upper().replace("-", "_")
+
+
+def _validated_tenant_id(raw: str) -> str:
+    # Validate the raw value as-is: no strip, no case folding, so different
+    # spellings can never alias one tenant database.
+    if not _TENANT_ID_PATTERN.fullmatch(raw):
+        raise ValueError("Tenant context is invalid.")
+    return raw
 
 
 def resolve_tenant_id(req: func.HttpRequest) -> str:
-    tenant_id = req.headers.get("X-Tenant-ID", "").strip()
-    if tenant_id:
-        return tenant_id
+    """Resolve the tenant from the bearer token claim.
 
+    ``X-Tenant-ID`` is client-controlled, so it is ignored unless
+    ``TENANT_TRUST_GATEWAY_HEADER=true``, which is only safe when a trusted
+    gateway overwrites the header on every request. When both a token claim
+    and a trusted header are present they must agree.
+    """
+    claim_tenant = ""
     authorization = req.headers.get("Authorization", "")
     if authorization.lower().startswith("bearer "):
         claims = _decode_jwt_without_validation(authorization.split(" ", 1)[1].strip())
-        tenant_id = str(claims.get("tid") or claims.get("tenant_id") or "").strip()
-        if tenant_id:
-            return tenant_id
+        claim_tenant = str(claims.get("tid") or claims.get("tenant_id") or "")
 
-    raise ValueError("Tenant context is missing. Provide X-Tenant-ID or a bearer token with tid.")
+    header_tenant = ""
+    if os.getenv("TENANT_TRUST_GATEWAY_HEADER", "").strip().lower() == "true":
+        header_tenant = req.headers.get("X-Tenant-ID", "")
+
+    if claim_tenant and header_tenant and claim_tenant != header_tenant:
+        raise TenantConflictError("Tenant header does not match the token.")
+    chosen = claim_tenant or header_tenant
+    if not chosen:
+        raise ValueError("Tenant context is missing. Provide a bearer token with tid.")
+    return _validated_tenant_id(chosen)
 
 
-def resolve_tenant_db_url(req: func.HttpRequest) -> str:
-    tenant_id = resolve_tenant_id(req)
+def resolve_tenant_db_url(tenant_id: str) -> str:
     setting_name = f"TENANT_{_normalize_tenant_key(tenant_id)}_DB_URL"
     db_url = os.getenv(setting_name, "").strip()
     if not db_url:
-        raise ValueError(
-            f"No DB mapping configured for tenant '{tenant_id}'. Expected setting '{setting_name}'."
-        )
+        raise LookupError("No database is configured for this tenant.")
     return db_url
 
 
 @app.route(route="tenant/invoices/query", methods=["POST"])
 @openapi(
     summary="Query invoices from a tenant-isolated database",
-    responses={400: None, 404: None},
+    responses={400: None, 403: None, 404: None},
     tags=["security", "tenancy", "db"],
 )
 @with_context
@@ -98,22 +129,23 @@ def query_tenant_invoices(
     try:
         tenant_id = resolve_tenant_id(req)
     except ValueError as exc:
-        logger.warning("Rejected request without tenant context", extra={"reason": str(exc)})
+        status_code = 403 if isinstance(exc, TenantConflictError) else 400
+        logger.warning("Rejected request without valid tenant context", extra={"reason": str(exc)})
         return func.HttpResponse(
             body=json.dumps({"error": str(exc)}),
-            status_code=400,
+            status_code=status_code,
             mimetype="application/json",
         )
 
     try:
-        tenant_db_url = resolve_tenant_db_url(req)
-    except ValueError as exc:
+        tenant_db_url = resolve_tenant_db_url(tenant_id)
+    except LookupError as exc:
         logger.warning(
             "Rejected request for unmapped tenant",
             extra={"tenant_id": tenant_id, "reason": str(exc)},
         )
         return func.HttpResponse(
-            body=json.dumps({"error": str(exc), "tenant_id": tenant_id}),
+            body=json.dumps({"error": str(exc)}),
             status_code=404,
             mimetype="application/json",
         )

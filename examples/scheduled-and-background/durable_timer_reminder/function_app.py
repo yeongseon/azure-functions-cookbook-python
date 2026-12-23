@@ -24,11 +24,11 @@ except ImportError:
         return default
 
 
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = df.DFApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 F = TypeVar("F")
@@ -48,6 +48,7 @@ class ReminderAccepted(BaseModel):
 
 
 @app.route(route="reminders/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
 @openapi(
     summary="Start durable reminder",
@@ -57,8 +58,7 @@ class ReminderAccepted(BaseModel):
     route="/api/reminders/start",
     method="post",
 )
-@app.durable_client_input(client_name="client")
-@validate_http(body=ReminderRequest, response_model=ReminderAccepted)
+@validate_http(body=ReminderRequest, response_model=ReminderAccepted, status_code=202)
 async def start_reminder(
     req: func.HttpRequest,
     body: ReminderRequest,
@@ -96,7 +96,7 @@ def reminder_orchestrator(
 
 
 @app.activity_trigger(input_name="payload")
-def send_reminder(payload: dict[str, object]) -> dict[str, object]:
+def send_reminder(payload: dict) -> dict[str, object]:
     result = {
         "recipient": payload.get("recipient", "unknown@example.com"),
         "subject": payload.get("subject", "Reminder"),

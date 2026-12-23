@@ -51,31 +51,43 @@ sequenceDiagram
 ```
 
 ## Implementation
-The starter uses decorator order compatible with the cookbook's HTTP toolkit integration:
+Put the Durable client binding above the validation wrapper so validation receives
+the plain handler. The following excerpts match the shipped implementation with
+logging omitted:
 
 ```python
 @app.route(route="jobs/reports", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @openapi(
     summary="Start a durable report job",
-    description="Accepts work, returns 202, and provides the Durable statusQueryGetUri for polling.",
-    requests=ReportJobRequest,
+    description=(
+        "Accepts work, returns 202, and provides the Durable statusQueryGetUri for polling."
+    ),
     responses={202: dict[str, Any]},
     tags=["async-jobs"],
 )
-@validate_http(body=ReportJobRequest)
 @app.durable_client_input(client_name="client")
-async def start_report_job(req, body, client):
-    instance_id = await client.start_new("report_job_orchestrator", None, body.model_dump())
+@validate_http(body=ReportJobRequest)
+async def start_report_job(
+    req: func.HttpRequest,
+    body: ReportJobRequest,
+    client: df.DurableOrchestrationClient,
+) -> func.HttpResponse:
+    payload = body.model_dump()
+    instance_id = await client.start_new("report_job_orchestrator", None, payload)
+
     check_status = client.create_check_status_response(req, instance_id)
     management_payload = json.loads(check_status.get_body().decode("utf-8"))
+
+    response_payload = {
+        "status": "accepted",
+        "instanceId": instance_id,
+        "statusQueryGetUri": management_payload["statusQueryGetUri"],
+        "sendEventPostUri": management_payload.get("sendEventPostUri"),
+        "terminatePostUri": management_payload.get("terminatePostUri"),
+    }
+
     return func.HttpResponse(
-        body=json.dumps(
-            {
-                "status": "accepted",
-                "instanceId": instance_id,
-                "statusQueryGetUri": management_payload["statusQueryGetUri"],
-            }
-        ),
+        body=json.dumps(response_payload),
         status_code=202,
         mimetype="application/json",
         headers=dict(check_status.headers),
@@ -86,19 +98,34 @@ The orchestrator keeps state durable while the activity performs the actual long
 
 ```python
 @app.orchestration_trigger(context_name="context")
-def report_job_orchestrator(context):
+def report_job_orchestrator(
+    context: df.DurableOrchestrationContext,
+) -> Generator[Any, Any, dict[str, Any]]:
     job_request = context.get_input() or {}
     result = yield context.call_activity("generate_report_activity", job_request)
-    return {"status": "completed", "instanceId": context.instance_id, "result": result}
+    return {
+        "status": "completed",
+        "instanceId": context.instance_id,
+        "result": result,
+    }
 
 
 @app.activity_trigger(input_name="job_request")
-def generate_report_activity(job_request):
-    time.sleep(int(job_request.get("delay_seconds", 5)))
-    return {
-        "customerId": job_request["customer_id"],
-        "operation": job_request.get("operation", "rebuild-report"),
+def generate_report_activity(job_request: dict) -> dict[str, Any]:
+    customer_id = str(job_request.get("customer_id", "unknown"))
+    operation = str(job_request.get("operation", "rebuild-report"))
+    delay_seconds = int(job_request.get("delay_seconds", 5))
+
+    time.sleep(delay_seconds)
+
+    result = {
+        "customerId": customer_id,
+        "operation": operation,
+        "artifactUrl": f"https://example.invalid/reports/{customer_id}/{operation}.json",
+        "processedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
+
+    return result
 ```
 
 ## Project Structure
@@ -143,6 +170,11 @@ curl -X POST "http://localhost:7071/api/jobs/reports" \
 Then poll the returned `statusQueryGetUri` until the orchestration finishes.
 
 ## Expected Output
+
+These are response excerpts. The starter forwards the Durable SDK's `Location`
+and `Retry-After` headers, and its body may include event and termination URLs.
+The completed result also includes `artifactUrl` and `processedAt`.
+
 ```text
 POST /api/jobs/reports {"customer_id":"cust-123","operation":"rebuild-report","delay_seconds":5}
 -> 202 {"status":"accepted","instanceId":"<instance-id>","statusQueryGetUri":"http://localhost:7071/runtime/webhooks/durabletask/..."}

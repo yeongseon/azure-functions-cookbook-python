@@ -126,12 +126,36 @@ Local development requires Python 3.11 through 3.14, as declared by
 Azure Functions Core Tools, Azurite, Docker, or other cloud credentials are
 required for the standard contributor checks.
 
-From a fresh clone, bootstrap the repository-managed virtual environment and
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. The
+Makefile uses it to create the local virtual environment and install Hatch, and
+Hatch then uses its uv installer to create the Python 3.11 default environment. uv
+does not download an interpreter here: `make bootstrap` needs a Python on `PATH`
+(set `PYTHON=python3.11` to choose one). An already bootstrapped checkout needs no
+uv. From a fresh clone, bootstrap the repository-managed virtual environment and
 Hatch environment with the existing Makefile target:
 
 ```bash
+git clone https://github.com/yeongseon/azure-functions-cookbook-python.git
+cd azure-functions-cookbook-python
 make install
 ```
+
+The Makefile needs a POSIX `make` and shell, so these commands work on Linux,
+macOS and WSL 2 (recommended on Windows; clone inside the Linux filesystem). In
+native PowerShell, `make` and `.venv\Scripts\hatch.exe` are not available. Install
+uv, then create the environment and run the Hatch scripts the `make` targets wrap
+(they are defined in `pyproject.toml`) yourself:
+
+```powershell
+uv venv --no-python-downloads --python 3.11 .venv
+uv pip install --python .venv\Scripts\python.exe hatch
+.venv\Scripts\hatch.exe env create
+.venv\Scripts\hatch.exe run lint
+```
+
+The native PowerShell sequence has not been run end to end; WSL 2 is the
+supported route on Windows. Any command that goes through the Makefile -- or a
+lint/typecheck script that calls it -- needs WSL 2.
 
 Then run the standard verification commands:
 

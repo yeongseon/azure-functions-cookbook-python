@@ -1,19 +1,25 @@
 VENV_DIR := .venv
-# The interpreter you select: it builds the virtual environment, `make doctor` checks it and
-# `make install-ci` installs into it.
+# The interpreter that creates $(VENV_DIR), which only hosts Hatch. Hatch chooses the interpreter of
+# its own default environment (Python 3.11, see [tool.hatch.envs.default] in pyproject.toml).
+# `make install-ci` installs into it directly, never through Hatch.
 PYTHON ?= python3
-PIP := $(VENV_DIR)/bin/pip
+UV ?= uv
 HATCH := $(VENV_DIR)/bin/hatch
 
 # POSIX sh helper: a tool counts only if `command -v` resolves it to an executable regular file.
 # dash's `command -v ./path` accepts any existing path, and `-x` alone is also true for a directory.
 HAVE := have() { p="$$(command -v "$$1")"; [ -f "$$p" ] && [ -x "$$p" ]; };
 
-# Idempotent: creates .venv and installs Hatch only while they are missing; never upgrades pip.
+# uv builds the bootstrap environment and installs Hatch into it. It is required only when there is
+# something to create or install, so a checkout that is already bootstrapped needs no uv.
+REQUIRE_UV = command -v "$(UV)" >/dev/null || { echo "uv is required to run bootstrap; install it from https://docs.astral.sh/uv/getting-started/installation/" >&2; exit 1; }
+
+# Idempotent: creates .venv and installs Hatch only while they are missing. uv puts no pip in the
+# environment and is never upgraded or reinstalled.
 .PHONY: bootstrap
 bootstrap:
-	@test -d "$(VENV_DIR)" || { echo "Creating virtual environment..."; $(PYTHON) -m venv "$(VENV_DIR)"; }
-	@$(HAVE) have "$(HATCH)" || { echo "Installing Hatch..."; "$(PIP)" install --disable-pip-version-check --quiet hatch; }
+	@test -d "$(VENV_DIR)" || { $(REQUIRE_UV); echo "Creating virtual environment..."; "$(UV)" venv --no-python-downloads --python "$(PYTHON)" "$(VENV_DIR)"; }
+	@$(HAVE) have "$(HATCH)" || { $(REQUIRE_UV); echo "Installing Hatch..."; "$(UV)" pip install --quiet --python "$(VENV_DIR)/bin/python" hatch; }
 
 .PHONY: ensure-hatch
 ensure-hatch: bootstrap
@@ -30,7 +36,8 @@ install: ensure-hatch
 # Installs into the selected interpreter (PYTHON), never into Hatch's default environment.
 .PHONY: install-ci
 install-ci:
-	@$(PYTHON) -m pip install -e ".[dev]"
+	@$(REQUIRE_UV)
+	@"$(UV)" pip install --system --python "$(PYTHON)" -e ".[dev]"
 
 .PHONY: shell
 shell: ensure-hatch
@@ -212,10 +219,6 @@ cov: ensure-hatch
 .PHONY: build
 build: ensure-hatch
 	@$(HATCH) build
-
-.PHONY: publish-test
-publish-test: ensure-hatch
-	@$(HATCH) publish --repo test
 
 .PHONY: version
 version: ensure-hatch

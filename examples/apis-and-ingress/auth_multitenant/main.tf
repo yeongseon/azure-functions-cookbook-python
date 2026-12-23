@@ -2,7 +2,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 3.0"
+      version = ">= 3.85, < 4.0"
     }
   }
 }
@@ -18,6 +18,22 @@ variable "base_name" {
 variable "location" {
   type    = string
   default = "eastus"
+}
+
+variable "aad_client_id" {
+  type        = string
+  description = "Application (client) ID of the Entra ID app registration that protects the API"
+}
+
+variable "allowed_tenant_ids" {
+  type        = string
+  description = "Entra ID tenant IDs allowed to call the API, comma-separated (read as ALLOWED_TENANT_IDS)"
+}
+
+variable "tenant_auth_endpoint" {
+  type        = string
+  default     = "https://login.microsoftonline.com/organizations/v2.0"
+  description = "Token issuer EasyAuth accepts; the organizations endpoint accepts work and school accounts from any tenant"
 }
 
 locals {
@@ -62,9 +78,27 @@ resource "azurerm_linux_function_app" "func" {
     }
   }
 
+  auth_settings_v2 {
+    auth_enabled           = true
+    require_authentication = true
+    unauthenticated_action = "Return401"
+    default_provider       = "azureactivedirectory"
+
+    login {
+      token_store_enabled = false
+    }
+
+    active_directory_v2 {
+      client_id            = var.aad_client_id
+      tenant_auth_endpoint = var.tenant_auth_endpoint
+      allowed_audiences    = [var.aad_client_id, "api://${var.aad_client_id}"]
+    }
+  }
+
   app_settings = {
     FUNCTIONS_EXTENSION_VERSION   = "~4"
     FUNCTIONS_WORKER_RUNTIME      = "python"
     SCM_DO_BUILD_DURING_DEPLOYMENT = "1"
+    ALLOWED_TENANT_IDS             = var.allowed_tenant_ids
   }
 }

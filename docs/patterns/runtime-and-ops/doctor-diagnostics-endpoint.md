@@ -44,6 +44,9 @@ flowchart LR
 - `azure-functions-doctor` installed in the function app environment
 
 ## Project Structure
+
+This abbreviated tree shows the files most relevant to the walkthrough.
+
 ```text
 examples/runtime-and-ops/doctor_diagnostics_endpoint/
 ├── function_app.py
@@ -122,7 +125,10 @@ Key behavior:
 - `/api/health` never invokes Doctor, so it stays fast enough for a platform probe.
 - `/api/diagnostics` returns the full `SectionResult` list exactly as Doctor produces it.
 - `/api/diagnostics/summary` reduces that list to `overall` plus one status per section.
-- `overall` is `pass` only when every section passes.
+- `overall` is `pass` only when every reported section has status `pass`.
+  An individual check can warn or be skipped without changing the section's
+  status, so a passing summary does not mean every check passed or ran. For
+  those details, use the full report at `/api/diagnostics`.
 
 ## Endpoints
 
@@ -157,16 +163,23 @@ curl "http://localhost:7071/api/diagnostics/summary?code=$FUNCTION_KEY"
 ```
 
 ## Expected Output
+
+`GET /api/health`:
+
 ```json
 {"status": "healthy"}
 ```
+
+`GET /api/diagnostics/summary` (excerpt from a passing report using
+`azure-functions-doctor` 0.23.1; only two of its sections are shown). Your
+section statuses depend on the project and environment Doctor scans.
 
 ```json
 {
   "overall": "pass",
   "sections": [
-    {"title": "Python Environment", "category": "python", "status": "pass"},
-    {"title": "Project Structure", "category": "structure", "status": "pass"}
+    {"title": "Python Env", "category": "python_env", "status": "pass"},
+    {"title": "Project Structure", "category": "project_structure", "status": "pass"}
   ]
 }
 ```
