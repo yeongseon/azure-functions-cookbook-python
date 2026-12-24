@@ -141,7 +141,7 @@ def _load_float_setting(name: str, default: float) -> float:
 
 FAILURE_THRESHOLD = _load_int_setting("CIRCUIT_BREAKER_FAILURE_THRESHOLD", 3)
 COOLDOWN_SECONDS = _load_float_setting("CIRCUIT_BREAKER_COOLDOWN_SECONDS", 15.0)
-DOWNSTREAM_API_BASE_URL = os.getenv("DOWNSTREAM_API_BASE_URL", "https://httpstat.us")
+DOWNSTREAM_API_BASE_URL = os.getenv("DOWNSTREAM_API_BASE_URL", "https://httpbin.org/status")
 
 breaker = InMemoryCircuitBreaker(
     failure_threshold=FAILURE_THRESHOLD,
