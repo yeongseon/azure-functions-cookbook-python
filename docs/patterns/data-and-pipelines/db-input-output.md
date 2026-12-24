@@ -66,9 +66,12 @@ db = DbBindings()
 
 
 @app.route(route="items", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-@db.input("items", url="%DB_URL%",
-             query="SELECT * FROM items WHERE active = :active",
-             params={"active": True})
+@db.input(
+    "items",
+    url="%DB_URL%",
+    query="SELECT * FROM items WHERE active = :active",
+    params={"active": True},
+)
 def list_items(req: func.HttpRequest, items: list[dict]) -> func.HttpResponse:
     return func.HttpResponse(
         json.dumps(items, default=str),
@@ -83,8 +86,7 @@ The `%DB_URL%` syntax resolves from app settings at runtime.
 
 ```python
 @app.route(route="items/{id}", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-@db.input("item", url="%DB_URL%", table="items",
-             pk=lambda req: {"id": req.route_params["id"]})
+@db.input("item", url="%DB_URL%", table="items", pk=lambda req: {"id": req.route_params["id"]})
 def get_item(req: func.HttpRequest, item: dict | None) -> func.HttpResponse:
     if item is None:
         return func.HttpResponse("Not found", status_code=404)
@@ -127,8 +129,8 @@ def create_item(
     raises `TypeError: ... takes from 0 to 1 positional arguments but 3 were given`
     when the Python worker invokes the handler. `@validate_http` exposes `out` as a
     positional-or-keyword parameter but accepts only `req` positionally, and
-    0.9.0 forwards the exposed signature positionally. The order above works on
-    `azure-functions-db` 0.8.1, 0.8.3 and 0.9.0.
+    0.9.0 forwards the exposed signature positionally. 0.9.1 accepts either order.
+    The order above works on every release this recipe allows, so keep it.
 
 ## Behavior
 ```mermaid

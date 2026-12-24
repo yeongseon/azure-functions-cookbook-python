@@ -67,12 +67,10 @@ if _db_available:
             mimetype="application/json",
         )
 
-    # Decorator order matters: ``@db.output`` must sit BELOW ``@validate_http``.
-    # ``validate_http`` advertises ``out`` as a positional-or-keyword parameter
-    # but only accepts ``req`` positionally; ``azure-functions-db>=0.9.0`` binds
-    # by the advertised signature and forwards positionally, so an outer
-    # ``@db.output`` raises ``TypeError`` (#503). Keep ``@with_context``
-    # outermost (just under ``@openapi``) so validation errors keep correlation.
+    # Keep ``@db.output`` BELOW ``@validate_http``. The reverse order raises ``TypeError``
+    # on ``azure-functions-db`` 0.9.0, which this recipe's version range allows (#503);
+    # 0.9.1 accepts either order. Keep ``@with_context`` outermost (just under
+    # ``@openapi``) so validation errors keep correlation.
     @app.route(route="items", methods=["POST"])
     @openapi(
         summary="Create item",
