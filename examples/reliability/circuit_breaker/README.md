@@ -9,7 +9,8 @@ in-memory circuit breaker.
 
 - Python 3.11+
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
-- Internet access to `https://httpstat.us`, or another endpoint set in `DOWNSTREAM_API_BASE_URL`
+- Internet access to `https://httpbin.org/status`, or another endpoint set in
+  `DOWNSTREAM_API_BASE_URL` that answers `<base URL>/<status code>` with that status
 
 ## Behavior
 
