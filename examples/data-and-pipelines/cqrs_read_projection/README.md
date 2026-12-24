@@ -29,7 +29,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
-sqlite3 readmodels.db < schema.sql
+python -c "import sqlite3; from pathlib import Path; sqlite3.connect('readmodels.db').executescript(Path('schema.sql').read_text(encoding='utf-8'))"
 func start
 ```
 
@@ -62,3 +62,18 @@ curl http://localhost:7071/api/orders/order-1001/projection
 - The write API returns `202 Accepted`
 - The change feed function writes a flattened row into `order_read_models`
 - The read API returns the projected order summary from SQLite
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The `GET /api/orders/{id}/projection` response `200` references `OrderProjection`.

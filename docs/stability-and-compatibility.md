@@ -18,6 +18,26 @@ The Cookbook makes **no SemVer promise** for recipe routes, settings, file layou
 modules. A snapshot is a pinned record of what was verified at that tag; see
 [Versions, snapshots, and verification](snapshots-and-verification.md).
 
+## Python and hosting compatibility
+
+Choose a Python version that satisfies both the published packages you use and
+your Azure hosting plan. A package's `Requires-Python` is an installation
+constraint, not proof that a build from `main` was published or that an app
+runs in Azure.
+
+| Python | Cookbook install declaration | Cookbook CI evidence | Azure Functions v4 Python runtime |
+| --- | --- | --- | --- |
+| 3.11 | Included | Ubuntu library and per-recipe tests; no entry in the recorded Host matrix | GA, including legacy Linux Consumption |
+| 3.12 | Included | Ubuntu library tests and local Core Tools/Azurite smoke for named recipes | GA; last Python version supported on legacy Linux Consumption |
+| 3.13 and 3.14 | Included | Ubuntu library tests; no entry in the recorded Host matrix | GA where offered by the hosting plan; not on legacy Linux Consumption |
+| 3.15 | Excluded by `>=3.11,<3.15`; see [qualification issue #544](https://github.com/yeongseon/azure-functions-cookbook-python/issues/544) | No supported Cookbook test lane | Preview; not on legacy Linux Consumption |
+
+See [Microsoft Learn's supported languages table](https://learn.microsoft.com/en-us/azure/azure-functions/supported-languages#languages-by-runtime-version)
+for current runtime status and plan restrictions. See [Compatibility evidence](compatibility.md)
+for the actual dated CI runs, resolved versions and named Host smoke routes.
+SDK tests do not start the Functions Host. Host smoke is not a deployed Azure
+test. Those CI rows also do not establish Windows or ARM64 coverage.
+
 ## What backs each integration path
 
 | Integration path | Evidence in this repository | Status |

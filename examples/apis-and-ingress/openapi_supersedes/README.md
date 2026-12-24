@@ -17,7 +17,7 @@ OpenAPI `200` schema.
 The handler is annotated `-> InferredGreetingResponse` (a single `message`
 field), so return-type inference alone would produce that schema. But
 `@validate_http(response_model=ExplicitGreetingResponse)` supplies a richer
-model (`message` + `source` + `precedence`). The OpenAPI `200` schema resolves
+model (`message` + `source` + `precedence`). When generated with `app=app`, the OpenAPI `200` schema resolves
 to `ExplicitGreetingResponse` — validation supersedes inference. Because
 `response_model` also serializes the returned model, the handler stays runnable
 without any manual adapter.
@@ -56,3 +56,19 @@ func start
 ```bash
 curl "http://localhost:7071/api/openapi/supersedes/greeting?name=Ada"
 ```
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. For `GET /api/openapi/supersedes/greeting`, response `200` uses `ExplicitGreetingResponse` with the required `message`, `source`, and `precedence` fields.
+Pass `app=app` so the generator can read validation metadata; a registry-only call does not capture this response model.

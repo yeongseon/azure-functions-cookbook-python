@@ -73,7 +73,7 @@ jobs:
           python-version: "3.11"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.9"
           require-checksums: true
@@ -157,7 +157,7 @@ jobs:
       # constraints-min.txt / pip check evidence is unchanged (#586).
       - name: Set up uv
         if: matrix.resolution == 'latest'
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.9"
           require-checksums: true
@@ -222,7 +222,8 @@ jobs:
         run: coverage report --include='src/*' --fail-under=95
 
       - name: Repository infrastructure tests (tooling, CI contracts, packaging)
-        run: pytest -m 'repo_infra and not (e2e or smoke or worker_registration)' --cov-append --cov-fail-under=0 --junitxml=test-results/junit-infra.xml --cov-report=xml --cov-report=term-missing tests/
+        # Same tests as before, spread over the runner's CPUs: these tests are independent.
+        run: pytest -m 'repo_infra and not (e2e or smoke or worker_registration)' -n auto --cov-append --cov-fail-under=0 --junitxml=test-results/junit-infra.xml --cov-report=xml --cov-report=term-missing tests/
 
       - name: Repository tooling coverage gate (tools, 95%)
         run: coverage report --include='tools/*' --fail-under=95

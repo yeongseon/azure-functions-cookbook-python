@@ -37,3 +37,9 @@ curl -X POST "http://localhost:7071/api/enqueue" \
 
 - Response includes `status=accepted` and a generated `message_id`.
 - Queue message is written to `outbound-tasks` in Azurite or your configured storage account.
+
+## Limits
+
+A message can hold 48 KiB of JSON (64 KiB after the base64 encoding the output binding applies).
+The host indents the JSON before storing it, and that indentation counts. Larger requests get `413`
+and nothing is queued. A consumer that reads the queue with the Azure Storage SDK must decode base64.

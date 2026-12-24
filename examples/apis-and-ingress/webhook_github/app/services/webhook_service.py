@@ -35,11 +35,23 @@ def _is_signature_valid(signature_header: str | None, payload: bytes, secret: st
     return hmac.compare_digest(expected, candidate_digest)
 
 
+class InvalidPayload(ValueError):
+    """A signed payload field does not have the JSON type the handler needs."""
+
+
+def _field(payload: dict[str, Any], name: str, expected: type) -> Any:
+    value = payload.get(name, expected())
+    if not isinstance(value, expected):
+        kind = "object" if expected is dict else "array"
+        raise InvalidPayload(f"Field '{name}' must be a JSON {kind}.")
+    return value
+
+
 def _handle_push(payload: dict[str, Any]) -> dict[str, object]:
-    repository = payload.get("repository", {})
+    repository = _field(payload, "repository", dict)
     repo_name = str(repository.get("full_name", "unknown"))
     ref = str(payload.get("ref", "unknown"))
-    commit_count = len(payload.get("commits", []))
+    commit_count = len(_field(payload, "commits", list))
     return {
         "event": "push",
         "repository": repo_name,
@@ -51,7 +63,7 @@ def _handle_push(payload: dict[str, Any]) -> dict[str, object]:
 
 def _handle_pull_request(payload: dict[str, Any]) -> dict[str, object]:
     action = str(payload.get("action", "unknown"))
-    pull_request = payload.get("pull_request", {})
+    pull_request = _field(payload, "pull_request", dict)
     number = pull_request.get("number", payload.get("number", "unknown"))
     title = str(pull_request.get("title", ""))
     return {
@@ -65,7 +77,7 @@ def _handle_pull_request(payload: dict[str, Any]) -> dict[str, object]:
 
 def _handle_issues(payload: dict[str, Any]) -> dict[str, object]:
     action = str(payload.get("action", "unknown"))
-    issue = payload.get("issue", {})
+    issue = _field(payload, "issue", dict)
     number = issue.get("number", payload.get("number", "unknown"))
     title = str(issue.get("title", ""))
     return {
@@ -78,6 +90,13 @@ def _handle_issues(payload: dict[str, Any]) -> dict[str, object]:
 
 
 def dispatch_event(event_type: str, payload: dict[str, Any]) -> tuple[dict[str, object], int]:
+    try:
+        return _dispatch(event_type, payload)
+    except InvalidPayload as exc:
+        return {"error": str(exc)}, 400
+
+
+def _dispatch(event_type: str, payload: dict[str, Any]) -> tuple[dict[str, object], int]:
     if event_type == "push":
         return _handle_push(payload), 200
     if event_type == "pull_request":

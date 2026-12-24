@@ -2,6 +2,6 @@ slug: output-binding-vs-sdk
 title: Output Binding vs SDK
 category: runtime-and-ops
 difficulty: Intermediate
-description: 'This recipe compares two ways to send the same queue message:'
+description: Compare an output binding and the Azure SDK for sending Storage Queue messages.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/runtime-and-ops/output-binding-vs-sdk/
 verification: unit

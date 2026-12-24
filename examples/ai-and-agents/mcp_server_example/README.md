@@ -5,8 +5,8 @@
 This example hosts a manual Model Context Protocol (MCP) server on Azure Functions
 using a standard HTTP trigger and JSON-RPC 2.0 messages.
 
-Because `azure-functions-extension-mcp` may not be broadly available yet, this project
-shows how to implement the MCP surface directly in `function_app.py` with no extra MCP package.
+The example does not use an MCP extension package. `function_app.py` registers
+the HTTP blueprint; the route and protocol handling live in separate modules.
 
 ## Prerequisites
 
@@ -18,6 +18,8 @@ shows how to implement the MCP surface directly in `function_app.py` with no ext
 
 - `initialize`: protocol handshake and server capabilities
 - `notifications/initialized`: completes initialization with HTTP 202 and an empty body
+- `ping`: returns an empty result
+- any other message without an `id` is a notification: HTTP 202, empty body, nothing is run
 - `tools/list`: returns available tools and JSON schemas
 - `tools/call`: invokes a named tool with provided arguments
 
@@ -53,10 +55,15 @@ fixed messages rather than input or exception details. Protocol version
 
 ## Files
 
-- `function_app.py`: MCP JSON-RPC endpoint (`POST /api/mcp`)
-- `host.json`: Functions host configuration
-- `local.settings.json.example`: local runtime settings template
-- `pyproject.toml`: Python dependencies
+- `function_app.py`: registers `mcp_blueprint`.
+- `app/functions/mcp.py`: defines the HTTP endpoint (`POST /api/mcp`).
+- `app/services/mcp_service.py`: handles JSON-RPC requests and dispatches tools.
+- `app/services/calculator.py`: evaluates supported arithmetic expressions.
+- `host.json` and `local.settings.json.example`: host configuration and local settings template.
+- `pyproject.toml` and `requirements.txt`: package and dependency declarations.
+- `Makefile` and `tests/`: development commands and tests.
+- `recipe.yaml`: Cookbook recipe metadata.
+- `main.bicep` and `main.tf`: Azure infrastructure templates.
 
 ## Run Locally
 

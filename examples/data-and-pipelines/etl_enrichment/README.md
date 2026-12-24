@@ -16,7 +16,7 @@ Blob-triggered ETL example that reads raw JSON customer records, enriches them w
 | Variable | Purpose | Example |
 |----------|---------|---------|
 | `AzureWebJobsStorage` | Storage account for the blob trigger | `UseDevelopmentStorage=true` |
-| `DB_URL` | Destination database URL used by `azure-functions-db-python` | `postgresql://postgres:postgres@localhost:5432/appdb` |
+| `DB_URL` | Destination database URL used by `azure-functions-db-python` | `postgresql+psycopg://postgres:postgres@localhost:5432/appdb` |
 
 Copy `local.settings.json.example` to `local.settings.json` and fill in the values.
 
@@ -36,6 +36,17 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
+```
+
+For the PostgreSQL sample, install the optional driver in the same virtual environment:
+
+```bash
+pip install "azure-functions-db[postgres]>=0.8.1"
+```
+
+Create the destination database, update `DB_URL` to point to it, and run [schema.postgresql.sql](schema.postgresql.sql) in that database using your SQL client. The output binding does not create `enriched_customers`. Use another driver and equivalent column types if you choose a different database.
+
+```bash
 func start
 ```
 

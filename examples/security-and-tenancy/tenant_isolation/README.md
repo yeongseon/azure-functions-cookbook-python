@@ -29,6 +29,17 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
+```
+
+For the PostgreSQL examples, install the optional driver in the same virtual environment:
+
+```bash
+pip install "azure-functions-db[postgres]>=0.8.1"
+```
+
+Create each tenant database separately, update its existing database URL, and run [schema.postgresql.sql](schema.postgresql.sql) in **each** database. The binding reads the existing `invoices` table; add invoice rows to the relevant tenant database before querying. These steps do not change tenant resolution or token verification.
+
+```bash
 func start
 ```
 
@@ -71,3 +82,10 @@ curl -s -X POST "http://localhost:7071/api/tenant/invoices/query" \
 - Tenant IDs are validated exactly as sent: lowercase letters, digits, and hyphens (up to 63 characters). Uppercase, surrounding whitespace, tabs and anything else return `400`; nothing is normalized. Errors never echo the caller's input.
 - Keep a separate database per tenant to avoid accidental cross-tenant reads.
 - Return an error when tenant mapping is missing instead of falling back to a shared default.
+
+## OpenAPI status
+
+The recipe does not expose an OpenAPI route. With OpenAPI 0.32.2, app-aware
+generation reports a conflict between the explicit empty `400` response and
+the validation error schema. A generated OpenAPI contract is not currently
+verified for this recipe.

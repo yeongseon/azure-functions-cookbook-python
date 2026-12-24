@@ -34,7 +34,18 @@ cd examples/streams-and-telemetry/eventhub_checkpoint_replay
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
+test -f local.settings.json || cp local.settings.json.example local.settings.json
+```
+
+Before starting the host, replace the placeholder `Values.EventHubConnection`
+in `local.settings.json` with your existing Azure Event Hubs connection string
+with Listen access to the hub named by `EVENTHUB_NAME` (default `telemetry`). If the string contains
+`EntityPath`, it must identify that hub. The literal placeholder has no valid
+namespace and can prevent the host from starting. Keep the connection string
+out of version control. Start Azurite separately for `AzureWebJobsStorage`;
+it does not replace the Event Hubs broker.
+
+```bash
 func start
 ```
 
@@ -57,4 +68,5 @@ func start
 ## Notes
 
 - The in-memory dictionaries are for demonstration only; production idempotency should use durable state.
+- Duplicate detection is lost on a host restart and is not shared between instances.
 - Checkpoints are managed by the Azure Functions Event Hubs extension, not by user code.

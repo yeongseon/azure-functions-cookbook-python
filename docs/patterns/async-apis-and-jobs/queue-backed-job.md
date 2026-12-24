@@ -3,7 +3,7 @@
 > **Trigger**: HTTP + Queue | **State**: stateless | **Guarantee**: at-least-once | **Difficulty**: beginner
 
 ## Overview
-The `examples/async-apis-and-jobs/queue_backed_job/` project accepts a job over HTTP, validates the payload, writes a status record, and enqueues work to Azure Storage Queue.
+The `examples/async-apis-and-jobs/queue_backed_job/` project accepts a job over HTTP, validates the payload, enqueues work to Azure Storage Queue, and writes a status record.
 A queue-triggered worker processes the message later and updates the job record so clients can poll for status without holding the original request open.
 
 This is the lightweight version of an async job API when Durable Functions would be unnecessary.
@@ -26,8 +26,8 @@ It pairs well with `azure-functions-validation-python`, `azure-functions-openapi
 flowchart LR
     client[Client] -->|POST /api/jobs| api[HTTP trigger]
     api --> validate[Validate request]
-    validate --> accepted[Write accepted status]
-    accepted --> queue[Storage Queue]
+    validate --> queue[Storage Queue]
+    api -->|after the send succeeds| store
     queue --> worker[Queue worker]
     worker --> store[Status store]
     store -->|GET /api/jobs/{job_id}| client
@@ -44,15 +44,15 @@ sequenceDiagram
 
     Client->>API: POST /api/jobs
     API->>API: Validate body
-    API->>Store: Save accepted job status
     API->>Queue: Enqueue job payload
+    API->>Store: Create accepted status unless the worker already wrote one
     API-->>Client: 202 Accepted + job_id + status_url
     Client->>Store: Poll status via GET /api/jobs/{job_id}
-    Store-->>Client: accepted / running / completed / failed
+    Store-->>Client: accepted / running / completed
     Queue->>Worker: Deliver queued message
     Worker->>Store: Update running status
     Worker->>Worker: Process job
-    Worker->>Store: Update completed or failed status
+    Worker->>Store: Update completed status
 ```
 
 ## Implementation
@@ -63,20 +63,20 @@ The POST handler follows the cookbook's canonical HTTP decorator order:
 @app.route(route="jobs", methods=["POST"], auth_level=func.AuthLevel.ANONYMOUS)
 @openapi(
     summary="Submit a queue-backed job",
-    description="Validates input, writes an accepted status record, and enqueues work for later processing.",
+    description="Validates input, enqueues work for later processing, and writes an accepted status record.",
     requests=JobSubmissionRequest,
-    responses={202: dict[str, Any]},
+    responses={202: dict[str, Any], 413: dict[str, Any], 503: dict[str, Any]},
     tags=["async-jobs"],
 )
 @validate_http(body=JobSubmissionRequest)
-@app.queue_output(
-    arg_name="job_message",
-    queue_name="job-requests",
-    connection="AzureWebJobsStorage",
-)
-def submit_job(req, body, job_message):
-    ...
+def submit_job(req, body): ...
 ```
+
+The handler sends the message with the Storage Queue SDK rather than an output binding. A binding
+sends after the function returns, so a failed send would leave an `accepted` job that nothing will
+process. Here the job is recorded only after the send succeeds. A failed send returns `503` with the
+`status_url`, because a lost response can mean that the message did arrive. The record is created
+only if the worker has not written one yet.
 
 The worker reads from Storage Queue and updates a status store after each lifecycle step:
 

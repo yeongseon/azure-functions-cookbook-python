@@ -153,7 +153,7 @@ Example:
 Initialize the SQLite projection table before starting the Functions host:
 
 ```bash
-sqlite3 readmodels.db < schema.sql
+python -c "import sqlite3; from pathlib import Path; sqlite3.connect('readmodels.db').executescript(Path('schema.sql').read_text(encoding='utf-8'))"
 ```
 
 ## Run Locally
@@ -163,7 +163,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
-sqlite3 readmodels.db < schema.sql
+python -c "import sqlite3; from pathlib import Path; sqlite3.connect('readmodels.db').executescript(Path('schema.sql').read_text(encoding='utf-8'))"
 func start
 ```
 

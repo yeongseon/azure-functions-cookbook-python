@@ -16,6 +16,10 @@ repository, read a recipe, and run one of the matching example projects.
 - Optional: Azurite for local queue testing
 - Optional: GNU Make for standardized development/test commands
 
+Check the [Python and hosting compatibility matrix](stability-and-compatibility.md#python-and-hosting-compatibility)
+before choosing a deployment version. The Cookbook's install range and Azure
+Functions plan support are separate.
+
 ## Clone the Repository
 
 ```bash

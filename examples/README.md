@@ -1,7 +1,6 @@
 # Examples
 
-Runnable Azure Functions projects that match each pattern in `docs/patterns/`.
-Every project is a self-contained function app ready for `func start`.
+A curated selection of runnable Azure Functions projects. For the full catalog, see the [recipe index](../README.md#recipes). Individual READMEs describe prerequisites and local run steps.
 
 ## APIs & Ingress
 

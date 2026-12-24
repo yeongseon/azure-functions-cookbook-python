@@ -5,6 +5,7 @@ import io
 import json
 import uuid
 from datetime import UTC, datetime
+from math import isfinite
 from pathlib import PurePosixPath
 from typing import TypedDict
 
@@ -43,7 +44,13 @@ RawRecord = dict[str, object]
     connection="AzureWebJobsStorage",
     source=func.BlobSource.EVENT_GRID,
 )
-@db.output("out", url="%DB_URL%", table="processed_files")
+@db.output(
+    "out",
+    url="%DB_URL%",
+    table="processed_files",
+    action="upsert",
+    conflict_columns=["id"],
+)
 def process_uploaded_file(myblob: func.InputStream, out: DbOut) -> None:
     blob_name = myblob.name or "unknown"
     payload = myblob.read()
@@ -132,7 +139,11 @@ def _validate_records(records: list[RawRecord], blob_name: str) -> list[Validate
 
         try:
             amount = float(amount_value)
-        except (TypeError, ValueError):
+        except (OverflowError, TypeError, ValueError):
+            invalid_rows.append(index)
+            continue
+
+        if not isfinite(amount):
             invalid_rows.append(index)
             continue
 
@@ -165,11 +176,15 @@ def _transform_records(records: list[ValidatedRecord]) -> list[TransformedRecord
         for record in records
     ]
 
+    total_amount = round(sum(item["amount"] for item in transformed_records), 2)
+    if not isfinite(total_amount):
+        raise ValueError("The total amount must be finite.")
+
     logger.info(
         "File transformed",
         extra={
             "normalized_count": len(transformed_records),
-            "total_amount": round(sum(item["amount"] for item in transformed_records), 2),
+            "total_amount": total_amount,
         },
     )
     return transformed_records
@@ -182,7 +197,8 @@ def _build_persistence_record(
 ) -> dict[str, object]:
     total_amount = round(sum(item["amount"] for item in transformed_records), 2)
     return {
-        "id": str(uuid.uuid4()),
+        # A stable id lets a redelivered or retried blob event replace its own row.
+        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, blob_name)),
         "blob_name": blob_name,
         "source_format": source_format,
         "record_count": len(transformed_records),

@@ -5,7 +5,7 @@
 ## Package Info
 
 - Repository: https://github.com/yeongseon/azure-functions-cookbook-python
-- Version: 0.5.0 <!-- x-release-please-version -->
+- Version: 0.6.0 <!-- x-release-please-version -->
 - Python: >=3.11, <3.15
 - License: MIT
 - Docs: https://yeongseon.dev/azure-functions-python/cookbook/
@@ -67,7 +67,7 @@ available as machine-readable JSON in `recipes.json`, regenerated with
 | OpenAPI Return-Type Inference | Intermediate | `examples/apis-and-ingress/openapi_inference` | Infer the OpenAPI 200 response schema directly from a handler's return-type annotation using azure-functions-openapi. |
 | OpenAPI Return-Type Inference Opt-Out | Intermediate | `examples/apis-and-ingress/openapi_inference_opt_out` | Opt out of inferred OpenAPI 200 response schemas per handler with infer_return_types=False. |
 | OpenAPI Validation Supersedes Inference | Intermediate | `examples/apis-and-ingress/openapi_supersedes` | Show how a validation response_model supersedes the return-type-inferred OpenAPI 200 schema. |
-| scaffold_walkthrough_app | Beginner | `examples/apis-and-ingress/scaffold_walkthrough_app` | This recipe is the **committed output of `azure-functions-scaffold`** with the default `strict` preset. Use it to see exactly what the scaffold CLI generates for a fresh Azure Functions Python v2 HTTP project and to learn the recommended local dev loop. |
+| Scaffold Walkthrough App | Beginner | `examples/apis-and-ingress/scaffold_walkthrough_app` | Explore a generated strict-preset Azure Functions app with OpenAPI, validation, logging, and Doctor diagnostics. |
 | Webhook GitHub | Intermediate | `examples/apis-and-ingress/webhook_github` | GitHub webhook receiver example with HMAC-SHA256 signature verification. |
 
 ### Scheduled & Background (3)
@@ -122,11 +122,11 @@ available as machine-readable JSON in `recipes.json`, regenerated with
 | Recipe | Difficulty | Example path | Description |
 | --- | --- | --- | --- |
 | Change Feed Processor | Intermediate | `examples/data-and-pipelines/change_feed_processor` | Cosmos DB change feed-triggered Azure Function for downstream synchronization. |
-| CQRS Read Projection | Advanced | `examples/data-and-pipelines/cqrs_read_projection` | CQRS sample for Azure Functions Python where: |
+| CQRS Read Projection | Advanced | `examples/data-and-pipelines/cqrs_read_projection` | Build a read projection for a command/query responsibility segregation workflow with Azure Functions. |
 | DB Input and Output Bindings | Intermediate | `examples/data-and-pipelines/db_input_output` | Demonstrates `azure-functions-db-python` input/output bindings with SQLAlchemy-backed storage, combined with `azure-functions-validation-python` and `azure-functions-openapi-python`. |
 | ETL Enrichment | Intermediate | `examples/data-and-pipelines/etl_enrichment` | Blob-triggered ETL example that reads raw JSON customer records, enriches them with lookup data, and writes the enriched rows to a database. |
 | File Processing Pipeline | Intermediate | `examples/data-and-pipelines/file_processing_pipeline` | Blob-triggered Azure Function that validates uploaded CSV or JSON files, transforms the records, and persists the processed result to a database. |
-| SQLAlchemy REST Pagination | Intermediate | `examples/data-and-pipelines/sqlalchemy_rest_pagination` | HTTP API example that combines: |
+| SQLAlchemy REST Pagination | Intermediate | `examples/data-and-pipelines/sqlalchemy_rest_pagination` | Paginate SQLAlchemy query results in an Azure Functions HTTP API. |
 
 ### Orchestration & Workflows (11)
 
@@ -149,10 +149,10 @@ available as machine-readable JSON in `recipes.json`, regenerated with
 | Recipe | Difficulty | Example path | Description |
 | --- | --- | --- | --- |
 | Circuit Breaker | Intermediate | `examples/reliability/circuit_breaker` | This recipe shows an HTTP-triggered Azure Function protecting a downstream API with a simple in-memory circuit breaker. |
-| Outbox Pattern | Advanced | `examples/reliability/outbox_pattern` | Transactional outbox sample for Azure Functions Python where: |
+| Outbox Pattern | Advanced | `examples/reliability/outbox_pattern` | Use a transactional outbox to record and publish events from Azure Functions. |
 | Poison Message Handling | Intermediate | `examples/reliability/poison_message_handling` | Queue-triggered Azure Functions recipe that lets repeated failures move automatically to the poison queue and then logs the failed payload for operator follow-up. |
 | Rate Limiting / Throttle | Intermediate | `examples/reliability/rate_limiting` | This recipe shows an HTTP-triggered Azure Function using an in-memory token bucket to throttle requests and return `429 Too Many Requests` when the local bucket is empty. |
-| Retry and Idempotency | Intermediate | `examples/reliability/retry_and_idempotency` | This recipe shows two related resilience patterns: |
+| Retry and Idempotency | Intermediate | `examples/reliability/retry_and_idempotency` | Handle transient failures and duplicate deliveries with retries and idempotent processing. |
 
 ### Security & Tenancy (4)
 
@@ -168,12 +168,12 @@ available as machine-readable JSON in `recipes.json`, regenerated with
 | Recipe | Difficulty | Example path | Description |
 | --- | --- | --- | --- |
 | Blueprint Modular App | Intermediate | `examples/runtime-and-ops/blueprint_modular_app` | This recipe demonstrates a modular Azure Functions app using `func.Blueprint`. |
-| Cold Start Mitigation | Intermediate | `examples/runtime-and-ops/cold_start_mitigation` | This recipe demonstrates practical cold-start mitigation for Azure Functions Python: |
-| Concurrency Tuning | Advanced | `examples/runtime-and-ops/concurrency_tuning` | This recipe demonstrates host-level dynamic concurrency: |
+| Cold Start Mitigation | Intermediate | `examples/runtime-and-ops/cold_start_mitigation` | Reduce cold-start overhead with practical Azure Functions Python startup techniques. |
+| Concurrency Tuning | Advanced | `examples/runtime-and-ops/concurrency_tuning` | Configure host-level dynamic concurrency for Azure Functions. |
 | Doctor Diagnostics Endpoint | Intermediate | `examples/runtime-and-ops/doctor_diagnostics_endpoint` | Expose `azure-functions-doctor` diagnostics as authenticated HTTP endpoints so operators can query deployment health post-deploy without shelling into the container. |
 | host.json Tuning | Advanced | `examples/runtime-and-ops/host_json_tuning` | This recipe focuses on host-level tuning using a timer trigger plus a richly configured `host.json`. |
 | Observability Tracing | Intermediate | `examples/runtime-and-ops/observability_tracing` | HTTP-triggered tracing recipe showing correlation ID propagation, structured logging, and Application Insights-friendly trace context. |
-| Output Binding vs SDK | Intermediate | `examples/runtime-and-ops/output_binding_vs_sdk` | This recipe compares two ways to send the same queue message: |
+| Output Binding vs SDK | Intermediate | `examples/runtime-and-ops/output_binding_vs_sdk` | Compare an output binding and the Azure SDK for sending Storage Queue messages. |
 
 ### Realtime (1)
 
@@ -190,7 +190,7 @@ available as machine-readable JSON in `recipes.json`, regenerated with
 | Durable AI Pipeline | Advanced | `examples/ai-and-agents/durable_ai_pipeline` | Durable Functions sample that orchestrates three AI steps: embedding, vector search, and answer generation. |
 | Embedding Vector Search | Advanced | `examples/ai-and-agents/embedding_vector_search` | HTTP-triggered sample that creates Azure OpenAI embeddings and uses them to run a vector query against Azure AI Search. |
 | LangGraph Agent | Intermediate | `examples/ai-and-agents/langgraph_agent` | Demonstrates `azure-functions-langgraph-python` adapter with `azure-functions-logging-python`, `azure-functions-validation-python`, and `azure-functions-openapi-python`. |
-| LangGraph RAG Agent | Advanced | `examples/ai-and-agents/langgraph_rag_agent` | This example shows how to combine: |
+| LangGraph RAG Agent | Advanced | `examples/ai-and-agents/langgraph_rag_agent` | Combine retrieval-augmented generation with a LangGraph workflow in an Azure Functions HTTP app. |
 | Langgraph Tool Use | Advanced | `examples/ai-and-agents/langgraph_tool_use` | Tool-use LangGraph agent with azure-functions-langgraph, routing between a reasoning node and callable tools. |
 | MCP Server Example | Advanced | `examples/ai-and-agents/mcp_server_example` | This example hosts a manual Model Context Protocol (MCP) server on Azure Functions using a standard HTTP trigger and JSON-RPC 2.0 messages. |
 | Azure OpenAI Direct Chat | Beginner | `examples/ai-and-agents/openai_direct_chat` | Minimal HTTP-triggered Azure Functions sample that sends one message to Azure OpenAI with the `openai` Python SDK. |
@@ -203,7 +203,7 @@ available as machine-readable JSON in `recipes.json`, regenerated with
 
 | Recipe | Difficulty | Example path | Description |
 | --- | --- | --- | --- |
-| Local Run and Direct Invoke | Beginner | `examples/guides/local_run_and_direct_invoke` | This example shows two local testing workflows for an Azure Functions Python app: |
+| Local Run and Direct Invoke | Beginner | `examples/guides/local_run_and_direct_invoke` | Test an Azure Functions Python app through a local host or by invoking its handler directly. |
 
 ## Repository Layout
 

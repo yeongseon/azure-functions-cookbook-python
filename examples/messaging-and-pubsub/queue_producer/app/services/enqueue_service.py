@@ -1,6 +1,16 @@
 from __future__ import annotations
 
+import json
 from typing import Any
+
+# A Storage Queue message holds 64 KiB of base64 text, which is 48 KiB before encoding.
+MAX_QUEUE_MESSAGE_BYTES = 48 * 1024
+
+
+def fits_in_queue(message: dict[str, Any]) -> bool:
+    """Measure the message as the Functions host stores it: indented and not ASCII-escaped."""
+    stored = json.dumps(message, indent=2, ensure_ascii=False).replace("\n", "\r\n")
+    return len(stored.encode("utf-8", "surrogatepass")) <= MAX_QUEUE_MESSAGE_BYTES
 
 
 def validate_payload(payload: dict[str, Any]) -> tuple[bool, str]:

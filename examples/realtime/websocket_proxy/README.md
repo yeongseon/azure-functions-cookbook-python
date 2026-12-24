@@ -32,3 +32,18 @@ func start
 - `POST /api/websocket/negotiate` returns Web PubSub access metadata.
 - `POST /api/websocket/publish` forwards a message to a Web PubSub group.
 - `POST /api/websocket/events` handles upstream callbacks from Web PubSub.
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The document includes the decorated `POST /api/websocket/publish` operation; it does not define a successful response body for that operation.

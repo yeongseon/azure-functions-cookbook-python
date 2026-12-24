@@ -2,6 +2,6 @@ slug: concurrency-tuning
 title: Concurrency Tuning
 category: runtime-and-ops
 difficulty: Advanced
-description: 'This recipe demonstrates host-level dynamic concurrency:'
+description: Configure host-level dynamic concurrency for Azure Functions.
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/runtime-and-ops/concurrency-tuning/
 verification: unit
