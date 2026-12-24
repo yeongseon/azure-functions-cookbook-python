@@ -14,10 +14,10 @@ Functions host.
 
 > [!IMPORTANT]
 > The adapter's Service Bus surface is documented by that package as **experimental**: it is
-> opt-in and may change between minor releases. The recipe declares `>=0.12.0,<0.18` and uses
+> opt-in and may change between minor releases. The recipe declares `>=0.12.0,<0.19` and uses
 > only `input_mapper`, `thread_id_factory`, `result_handler` and `binding_kwargs`, which exist in
-> the 0.12.2, 0.13.0 and 0.17.0 releases (its offline tests pass on 0.17.0, the version in this
-> repository's tested constraints, and on the declared floor). The 0.13.0 release adds `session=True`, `session_exclusive` and
+> the 0.12.2, 0.13.0, 0.17.0 and 0.18.0 releases (its offline tests pass on 0.17.0 and 0.18.0, and
+> on the declared floor). The 0.13.0 release adds `session=True`, `session_exclusive` and
 > `lock_timeout`; the recipe does **not** use them, and does not enable `session_exclusive`.
 > Section [Session options in 0.13](#session-options-in-013) says what they add.
 
