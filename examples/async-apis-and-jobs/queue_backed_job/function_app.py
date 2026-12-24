@@ -10,6 +10,7 @@ from typing import Any
 from uuid import uuid4
 
 import azure.functions as func
+from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient
 from azure_functions_logging import JsonFormatter, setup_logging
 from azure_functions_openapi import openapi
@@ -23,6 +24,16 @@ app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
 QUEUE_NAME = os.getenv("JOB_QUEUE_NAME", "job-requests")
 STATUS_CONTAINER = os.getenv("JOB_STATUS_CONTAINER", "job-status")
+
+
+# A Storage Queue message holds 64 KiB of base64 text, which is 48 KiB before encoding.
+MAX_QUEUE_MESSAGE_BYTES = 48 * 1024
+
+
+def fits_in_queue(message: dict[str, Any]) -> bool:
+    """Measure the message as the Functions host stores it: indented and not ASCII-escaped."""
+    stored = json.dumps(message, indent=2, ensure_ascii=False).replace("\n", "\r\n")
+    return len(stored.encode("utf-8", "surrogatepass")) <= MAX_QUEUE_MESSAGE_BYTES
 
 
 class JobSubmissionRequest(BaseModel):
@@ -45,7 +56,16 @@ def _write_job_status(job_id: str, status_payload: dict[str, Any]) -> None:
         container=STATUS_CONTAINER,
         blob=f"{job_id}.json",
     )
-    blob_client.upload_blob(json.dumps(status_payload), overwrite=True)
+    data = json.dumps(status_payload)
+    try:
+        blob_client.upload_blob(data, overwrite=True)
+    except ResourceNotFoundError:
+        # A new storage account has no status container yet.
+        try:
+            _blob_service_client().create_container(STATUS_CONTAINER)
+        except ResourceExistsError:
+            pass  # Another request created it first.
+        blob_client.upload_blob(data, overwrite=True)
 
 
 def _read_job_status(job_id: str) -> dict[str, Any] | None:
@@ -73,7 +93,7 @@ def _json_response(payload: dict[str, Any], status_code: int) -> func.HttpRespon
         "Validates input, stores an accepted job record, "
         "and enqueues work for background processing."
     ),
-    responses={202: dict[str, Any]},
+    responses={202: dict[str, Any], 413: dict[str, Any]},
     tags=["async-jobs"],
 )
 @app.queue_output(
@@ -92,6 +112,18 @@ def submit_job(
     submission = body.model_dump()
     status_url = f"{req.url.rstrip('/')}/{job_id}"
 
+    queue_payload = {
+        "job_id": job_id,
+        "submitted_at": submitted_at,
+        **submission,
+    }
+    # The host sends the message after this function returns, so check the size before
+    # recording a job that could never be queued.
+    if not fits_in_queue(queue_payload):
+        return _json_response(
+            {"error": "The job exceeds the 48 KiB queue message limit."}, status_code=413
+        )
+
     accepted_status = {
         "job_id": job_id,
         "status": "accepted",
@@ -102,12 +134,6 @@ def submit_job(
         "status_url": status_url,
     }
     _write_job_status(job_id, accepted_status)
-
-    queue_payload = {
-        "job_id": job_id,
-        "submitted_at": submitted_at,
-        **submission,
-    }
     job_message.set(json.dumps(queue_payload))
 
     logger.info(

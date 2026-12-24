@@ -10,10 +10,7 @@ HTTP + Storage Queue recipe for accepting a job, returning `202 Accepted`, and p
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
 - [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) or an Azure Storage account
 
-Create the queue and blob container used by the sample before starting:
-
-- Queue: `job-requests`
-- Blob container: `job-status`
+The queue (`job-requests`) and the blob container (`job-status`) are created on first use.
 
 ## What It Demonstrates
 
@@ -47,3 +44,14 @@ The response includes `job_id` and `status_url`. Poll that URL until the job rea
 ```bash
 curl "http://localhost:7071/api/jobs/<job-id>"
 ```
+
+## Limits
+
+A message can hold 48 KiB of JSON (64 KiB after the base64 encoding the output binding applies).
+The host indents the JSON before storing it, and that indentation counts. Larger requests get `413`
+and nothing is queued; put large data in Blob Storage and queue a reference to it.
+
+The worker writes `running` and `completed`. It does not record a failure: a message that keeps
+failing moves to `job-requests-poison` and its job keeps the last written status. A job can also stay
+`accepted` if Storage rejects the queue message for another reason, because the host sends it after
+the function returns.
