@@ -16,6 +16,10 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-01-01' = {
   }
 }
 
+resource outboundTasksQueue 'Microsoft.Storage/storageAccounts/queueServices/queues@2023-01-01' = {
+  name: '${storage.name}/default/outbound-tasks'
+}
+
 resource plan 'Microsoft.Web/serverfarms@2023-01-01' = {
   name: '${baseName}-plan'
   location: location

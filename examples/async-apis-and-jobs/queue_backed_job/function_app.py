@@ -10,8 +10,9 @@ from typing import Any
 from uuid import uuid4
 
 import azure.functions as func
-from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
+from azure.core.exceptions import AzureError, ResourceExistsError, ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient
+from azure.storage.queue import QueueClient, TextBase64EncodePolicy
 from azure_functions_logging import JsonFormatter, setup_logging
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
@@ -29,11 +30,25 @@ STATUS_CONTAINER = os.getenv("JOB_STATUS_CONTAINER", "job-status")
 # A Storage Queue message holds 64 KiB of base64 text, which is 48 KiB before encoding.
 MAX_QUEUE_MESSAGE_BYTES = 48 * 1024
 
+# The SDK defaults wait 15 seconds or more between retries, too long for an HTTP caller.
+STORAGE_OPTIONS: dict[str, Any] = {
+    "connection_timeout": 5,
+    "read_timeout": 10,
+    "retry_total": 1,
+    "initial_backoff": 1,
+    "increment_base": 2,
+}
 
-def fits_in_queue(message: dict[str, Any]) -> bool:
-    """Measure the message as the Functions host stores it: indented and not ASCII-escaped."""
-    stored = json.dumps(message, indent=2, ensure_ascii=False).replace("\n", "\r\n")
-    return len(stored.encode("utf-8", "surrogatepass")) <= MAX_QUEUE_MESSAGE_BYTES
+
+def serialize_job(message: dict[str, Any]) -> str:
+    """Return the queue message text, keeping non-ASCII characters small."""
+    text = json.dumps(message, ensure_ascii=False)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        # A lone surrogate cannot be sent as UTF-8, so send it escaped.
+        text = json.dumps(message)
+    return text
 
 
 class JobSubmissionRequest(BaseModel):
@@ -48,24 +63,26 @@ def _utc_now() -> str:
 
 def _blob_service_client() -> BlobServiceClient:
     connection_string = os.environ["AzureWebJobsStorage"]
-    return BlobServiceClient.from_connection_string(connection_string)
+    return BlobServiceClient.from_connection_string(connection_string, **STORAGE_OPTIONS)
 
 
-def _write_job_status(job_id: str, status_payload: dict[str, Any]) -> None:
+def _write_job_status(
+    job_id: str, status_payload: dict[str, Any], *, overwrite: bool = True
+) -> None:
     blob_client = _blob_service_client().get_blob_client(
         container=STATUS_CONTAINER,
         blob=f"{job_id}.json",
     )
     data = json.dumps(status_payload)
     try:
-        blob_client.upload_blob(data, overwrite=True)
+        blob_client.upload_blob(data, overwrite=overwrite)
     except ResourceNotFoundError:
         # A new storage account has no status container yet.
         try:
             _blob_service_client().create_container(STATUS_CONTAINER)
         except ResourceExistsError:
             pass  # Another request created it first.
-        blob_client.upload_blob(data, overwrite=True)
+        blob_client.upload_blob(data, overwrite=overwrite)
 
 
 def _read_job_status(job_id: str) -> dict[str, Any] | None:
@@ -76,6 +93,37 @@ def _read_job_status(job_id: str) -> dict[str, Any] | None:
     if not blob_client.exists():
         return None
     return json.loads(blob_client.download_blob().readall())
+
+
+def _send_job_message(text: str) -> None:
+    # Sent from the function, not through an output binding, so that a failure is visible
+    # here. The queue trigger expects base64 text.
+    queue = QueueClient.from_connection_string(
+        os.environ["AzureWebJobsStorage"],
+        QUEUE_NAME,
+        message_encode_policy=TextBase64EncodePolicy(),
+        **STORAGE_OPTIONS,
+    )
+    try:
+        queue.send_message(text)
+    except ResourceNotFoundError:
+        # A new storage account has no queue yet.
+        try:
+            queue.create_queue()
+        except ResourceExistsError:
+            pass  # Another request created it first.
+        queue.send_message(text)
+
+
+def _record_accepted_job(job_id: str, status_payload: dict[str, Any]) -> None:
+    # The message is already queued, so this must not replace what the worker may have written,
+    # and a failure here must not tell the caller that the job was not queued.
+    try:
+        _write_job_status(job_id, status_payload, overwrite=False)
+    except ResourceExistsError:
+        pass  # The worker got there first.
+    except AzureError:
+        logger.exception("Queued the job but could not record it", extra={"job_id": job_id})
 
 
 def _json_response(payload: dict[str, Any], status_code: int) -> func.HttpResponse:
@@ -90,23 +138,14 @@ def _json_response(payload: dict[str, Any], status_code: int) -> func.HttpRespon
 @openapi(
     summary="Submit a queue-backed job",
     description=(
-        "Validates input, stores an accepted job record, "
-        "and enqueues work for background processing."
+        "Validates input, enqueues work for background processing, "
+        "and stores an accepted job record."
     ),
-    responses={202: dict[str, Any], 413: dict[str, Any]},
+    responses={202: dict[str, Any], 413: dict[str, Any], 503: dict[str, Any]},
     tags=["async-jobs"],
 )
-@app.queue_output(
-    arg_name="job_message",
-    queue_name=QUEUE_NAME,
-    connection="AzureWebJobsStorage",
-)
 @validate_http(body=JobSubmissionRequest)
-def submit_job(
-    req: func.HttpRequest,
-    body: JobSubmissionRequest,
-    job_message: func.Out[str],
-) -> func.HttpResponse:
+def submit_job(req: func.HttpRequest, body: JobSubmissionRequest) -> func.HttpResponse:
     job_id = str(uuid4())
     submitted_at = _utc_now()
     submission = body.model_dump()
@@ -117,9 +156,9 @@ def submit_job(
         "submitted_at": submitted_at,
         **submission,
     }
-    # The host sends the message after this function returns, so check the size before
-    # recording a job that could never be queued.
-    if not fits_in_queue(queue_payload):
+    message = serialize_job(queue_payload)
+    # Check the size before recording a job that could never be queued.
+    if len(message.encode("utf-8")) > MAX_QUEUE_MESSAGE_BYTES:
         return _json_response(
             {"error": "The job exceeds the 48 KiB queue message limit."}, status_code=413
         )
@@ -133,8 +172,24 @@ def submit_job(
         "updated_at": submitted_at,
         "status_url": status_url,
     }
-    _write_job_status(job_id, accepted_status)
-    job_message.set(json.dumps(queue_payload))
+    # Queue first: a job is recorded as accepted only after Storage confirms the message.
+    try:
+        _send_job_message(message)
+    except AzureError:
+        logger.exception("Could not confirm that the job was queued", extra={"job_id": job_id})
+        # The message can still have arrived, for example when only the response was lost.
+        return _json_response(
+            {
+                "error": (
+                    "The queue did not confirm the job. Check status_url before submitting it "
+                    "again."
+                ),
+                "job_id": job_id,
+                "status_url": status_url,
+            },
+            status_code=503,
+        )
+    _record_accepted_job(job_id, accepted_status)
 
     logger.info(
         "Accepted queue-backed job",
