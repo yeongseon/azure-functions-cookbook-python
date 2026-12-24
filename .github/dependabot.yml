@@ -4,6 +4,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # constraints-min.txt pins the declared minimums and constraints-tested.txt is
+    # generated from CI evidence (scripts/gen_compat_table.py). Neither is a
+    # manifest, and a bump to either one breaks the tests that keep them true.
+    exclude-paths:
+      - "constraints-min.txt"
+      - "constraints-tested.txt"
     # Let freshly-published versions age before Dependabot proposes them, so a
     # compromised release has time to be yanked/flagged (supply-chain hardening).
     cooldown:

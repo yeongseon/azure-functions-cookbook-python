@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from collections import defaultdict
 from typing import List, TypedDict  # noqa: UP035
 
@@ -60,6 +61,8 @@ def aggregate_batch(events: list[func.EventHubEvent]) -> BatchSummary:
             except ValueError:
                 numeric_value = 0.0
         else:
+            numeric_value = 0.0
+        if not math.isfinite(numeric_value):
             numeric_value = 0.0
 
         metric_totals[metric_name]["count"] += 1

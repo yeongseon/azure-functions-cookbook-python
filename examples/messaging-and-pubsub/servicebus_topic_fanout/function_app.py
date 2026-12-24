@@ -58,7 +58,12 @@ def order_email_handler(msg: func.ServiceBusMessage) -> None:
 )
 def order_inventory_handler(msg: func.ServiceBusMessage) -> None:
     payload = _load_order_event(msg)
-    items = payload.get("items", [])
+    raw_items = payload.get("items")
+    items = (
+        [item for item in raw_items if isinstance(item, dict)]
+        if isinstance(raw_items, list)
+        else []
+    )
     logger.info(
         "Order event fan-out handled by inventory subscription",
         extra={

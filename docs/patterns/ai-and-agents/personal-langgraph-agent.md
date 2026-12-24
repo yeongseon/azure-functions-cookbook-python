@@ -120,6 +120,16 @@ read `.data.content`. It also rejects a client-supplied `config.recursion_limit`
 the lock blobs are stored under a `thread-locks/storage-<hash>/` prefix instead of
 `thread-locks/personal_agent/`.
 
+### Verify the deterministic path without a host
+
+Run the [offline SDK checks](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/ai-and-agents/personal_langgraph_agent#verify-offline)
+from a Cookbook checkout. They call the registered invoke handler and run the
+compiled graph with the fake model and the bundled notes tool. The same
+thread accumulates turns in that process; another thread starts fresh.
+`InMemorySaver` does not persist across worker restarts or share state across
+workers. These checks do not verify Functions Host indexing, Function-key
+enforcement, Azure, or Blob persistence.
+
 ## Stage 2: connect a real model
 
 Set real mode explicitly. It never falls back to fake output when configuration is
@@ -262,8 +272,8 @@ Diagnosis checklist:
 - A `401`/`403` at the Function route is caller authentication. An Azure OpenAI `401`/`403`
   is model identity/RBAC. A Blob `403` is storage identity/RBAC. Debug them separately.
 - Correlate by safe invocation/run/thread identifiers and outcome. `LoggingRunObserver`
-  does not log message text, tool arguments, checkpoint contents, keys, or credentials by
-  default.
+  emits structured run metadata, not message text, tool arguments or checkpoint contents.
+  This describes the observer only; application and exception logs have separate policies.
 - Model calls are bounded by `AGENT_MODEL_TIMEOUT_SECONDS` (default 30 seconds), tools by
   `AGENT_TOOL_TIMEOUT_SECONDS` (default 5 seconds), tool rounds by `MAX_TOOL_ROUNDS=2`, and
   graph recursion by an application-owned limit. Request config cannot raise that limit.
