@@ -141,6 +141,7 @@ To exercise the subscriber locally, post a sample Event Grid payload to the webh
 
 ```bash
 curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=handle_order_domain_event" \
+  -H "aeg-event-type: Notification" \
   -H "Content-Type: application/json" \
   -d '[{"id":"evt-1001","topic":"demo","subject":"/orders/ORD-1001","eventType":"Contoso.Orders.OrderPlaced","eventTime":"2026-01-01T00:00:00Z","data":{"orderId":"ORD-1001","customerId":"C-42","amount":149.99,"currency":"USD"},"dataVersion":"1.0","metadataVersion":"1"}]'
 ```
