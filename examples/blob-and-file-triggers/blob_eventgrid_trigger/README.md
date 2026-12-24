@@ -22,9 +22,15 @@ Blob-triggered Azure Function configured for Event Grid source notifications.
 cd examples/blob-and-file-triggers/blob_eventgrid_trigger
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
+pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
 func start
+```
+
+## Run the tests
+
+```bash
+python -m pytest tests
 ```
 
 ## Expected Output
