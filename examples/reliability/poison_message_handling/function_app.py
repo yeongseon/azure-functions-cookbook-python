@@ -95,7 +95,7 @@ def queue_processor(msg: func.QueueMessage) -> None:
         raise ValueError("Queue payload must be valid JSON.") from exc
 
     order_id = str(payload.get("order_id", "unknown"))
-    should_fail = bool(payload.get("should_fail", False))
+    should_fail = payload.get("should_fail") is True
 
     if should_fail:
         logging.warning(

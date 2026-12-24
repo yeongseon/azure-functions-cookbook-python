@@ -115,7 +115,7 @@ func start
 
 ## Expected Output
 ```text
-[INFO] Calling downstream URL https://httpstat.us/503
+[INFO] Calling downstream URL https://httpbin.org/status/503
 [WARNING] Downstream failure recorded. failure_count=3 threshold=3
 [ERROR] Circuit opened after repeated downstream failures.
 [WARNING] Circuit open; rejecting request during cooldown.
