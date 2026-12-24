@@ -33,7 +33,8 @@ flowchart TD
     A[Client] -->|POST /api/agent/tool| B[func.FunctionApp route]
     B --> C[Validation + OpenAPI + logging decorators]
     C --> D[invoke_tool_agent handler]
-    D --> E["_select_tool(message)"]
+    D --> N["graph.invoke(message)"]
+    N --> E["reason node: _select_tool(message)"]
     E --> F[calculator_tool]
     E --> G[time_tool]
     E --> H[echo fallback]
@@ -47,8 +48,8 @@ flowchart TD
 
 > **Maps to** `examples/ai-and-agents/langgraph_tool_use/function_app.py`: `D` = `invoke_tool_agent`,
 > `E` = `_select_tool`, `K`/`M` = `build_graph()` and `_langgraph_app.register(...)` at module load.
-> The compiled graph and the HTTP handler both call the same `_select_tool` function, so routing
-> behavior is identical whichever entry point you use.
+> The HTTP handler invokes the compiled graph. If LangGraph is unavailable, it calls the
+> same tool selector directly.
 
 ## Prerequisites
 - Python 3.11+
@@ -68,16 +69,15 @@ examples/ai-and-agents/langgraph_tool_use/
 ```
 
 ## Implementation
-Tool selection is one pure function. Keeping it outside both the graph node and the HTTP
-handler is what lets the two entry points stay in agreement.
+The graph's reason node and the no-graph fallback share the same tool selector.
+`_EXPRESSION` matches a complete binary expression; `_TIME_WORD` matches the word "time".
 
 ```python
 def _select_tool(message: str) -> tuple[str, str]:
     """Route the message to a tool; return (tool_name, tool_output)."""
-    lower = message.lower()
-    if any(sym in message for sym in ("+", "-", "*")):
+    if _EXPRESSION.fullmatch(message.strip()):
         return "calculator", calculator_tool(message)
-    if "time" in lower:
+    if _TIME_WORD.search(message):
         return "time", time_tool(message)
     return "none", f"No tool matched; echoing: {message}"
 ```
@@ -124,7 +124,11 @@ def invoke_tool_agent(
     req: func.HttpRequest, body: InvokeRequest, invocation_context: func.Context
 ) -> func.HttpResponse:
     thread_id = body.thread_id or str(uuid.uuid4())
-    tool_name, output = _select_tool(body.message)
+    if graph is not None:
+        result = graph.invoke({"message": body.message})
+        tool_name, output = result["tool_used"], result["response"]
+    else:
+        tool_name, output = _select_tool(body.message)
     ...
 ```
 
@@ -132,14 +136,13 @@ Key behavior:
 
 - `thread_id` is echoed back, generated when the caller omits it, so clients can correlate turns.
 - `tool_used` names the branch that answered: `calculator`, `time`, or `none`.
-- The calculator handles `+`, `-`, and `*` on two operands and reports parse failures as text.
-- The handler calls `_select_tool` directly rather than executing the compiled graph, which keeps
-  the sample runnable with no model credentials.
+- The calculator handles `+`, `-`, and `*` and rejects non-finite operands and results.
+- The compiled graph only calls local tools, so the route needs no model credentials.
 
 ## Run Locally
 ```bash
 cd examples/ai-and-agents/langgraph_tool_use
-pip install -e ".[dev]"
+pip install -r requirements.txt
 cp local.settings.json.example local.settings.json
 func start
 ```
