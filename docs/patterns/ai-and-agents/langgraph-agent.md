@@ -8,9 +8,8 @@ HTTP app using `azure-functions-langgraph` (source repository: `azure-functions-
 The example compiles a graph and registers it with `LangGraphApp`, while the public HTTP surface
 is a separate `func.FunctionApp` route at `/api/agent/invoke`.
 
-That route returns a deterministic "Agent received" response and a thread ID instead of invoking
-the compiled graph, which keeps the sample runnable without model credentials or network access.
-Point the handler at the graph and add your LLM calls when you adapt it.
+The route runs the compiled graph and returns its deterministic "Agent received" result with a
+thread ID. The graph uses a plain Python node, so it does not need model credentials or network access.
 
 ## When to Use
 - You want a standard Azure Functions HTTP endpoint that can live beside LangGraph registration.
@@ -28,12 +27,13 @@ flowchart TD
     A[Client] -->|POST /api/agent/invoke| B[func.FunctionApp route]
     B --> C[Validation + OpenAPI + logging decorators]
     C --> D[invoke_agent handler]
-    D --> E[JSON response\nresponse + thread_id]
+    D --> I["graph.invoke(message)"]
+    I --> E[JSON response\nresponse + thread_id]
     F[Startup] --> G[build_graph()]
     G --> H[LangGraphApp.register(graph)]
 ```
 
-> **Maps to** `examples/ai-and-agents/langgraph_agent/function_app.py`: `B`/`D` = the `invoke_agent` route (decorated with `@validate_http`/`@openapi`/`@with_context`), `G`/`H` = `build_graph()` and `_langgraph_app.register(graph)` at module load. Both paths are real: `azure-functions-langgraph` and `langgraph` are hard dependencies of the example, and the graph is compiled and registered at import time. The HTTP handler deliberately returns a deterministic echo rather than calling the compiled graph, so the sample runs with no model credentials. Wiring the route to the graph is the first change you make when adapting it.
+> **Maps to** `examples/ai-and-agents/langgraph_agent/function_app.py`: `B`/`D` = the `invoke_agent` route (decorated with `@validate_http`/`@openapi`/`@with_context`), `G`/`H` = `build_graph()` and `_langgraph_app.register(graph)` at module load. Both paths are real: `azure-functions-langgraph` and `langgraph` are hard dependencies of the example, and the graph is compiled and registered at import time. The HTTP handler calls the compiled graph directly; registering it does not add routes to the Functions app.
 
 ## Prerequisites
 - Python 3.11+
@@ -55,7 +55,7 @@ examples/ai-and-agents/langgraph_agent/
 The sample keeps everything in a single `function_app.py`, but it does two separate things:
 
 1. Compiles a LangGraph graph at startup and registers it with `LangGraphApp`.
-2. Exposes a manual HTTP endpoint with Azure Functions decorators.
+2. Exposes an HTTP endpoint with Azure Functions decorators and calls the compiled graph.
 
 ```python
 import azure.functions as func
@@ -92,7 +92,7 @@ def build_graph():
             response: str
 
         def process_node(state: AgentState) -> AgentState:
-            logger.info("Processing message", extra={"message": state["message"]})
+            logger.info("Processing message")
             return {"response": f"Agent received: {state['message']}"}
 
         graph = StateGraph(AgentState)
@@ -124,9 +124,13 @@ def invoke_agent(req: func.HttpRequest, body: InvokeRequest) -> func.HttpRespons
 
     thread_id = body.thread_id or str(uuid.uuid4())
     logger.info("Invoking agent", extra={"thread_id": thread_id})
-    result = {"response": f"Agent received: {body.message}", "thread_id": thread_id}
+    response = (
+        graph.invoke({"message": body.message})["response"]
+        if graph is not None
+        else f"Agent received: {body.message}"
+    )
     return func.HttpResponse(
-        body=InvokeResponse(**result).model_dump_json(),
+        body=InvokeResponse(response=response, thread_id=thread_id).model_dump_json(),
         mimetype="application/json",
     )
 ```
@@ -156,7 +160,7 @@ sequenceDiagram
     Client->>Route: POST {message, thread_id?}
     Route->>Validation: Parse and validate body
     Validation->>Handler: Invoke with typed model
-    Handler->>Handler: Generate thread_id if missing
+    Handler->>Handler: Generate thread_id if missing and invoke the graph
     Handler-->>Client: {response, thread_id}
 ```
 
@@ -173,7 +177,7 @@ if graph:
 ## Run Locally
 ```bash
 cd examples/ai-and-agents/langgraph_agent
-pip install -e ".[dev]"
+pip install -r requirements.txt
 func start
 ```
 
@@ -199,9 +203,9 @@ curl -X POST http://localhost:7071/api/agent/invoke \
 ## Production Considerations
 - Authentication: the sample sets `http_auth_level=func.AuthLevel.FUNCTION`; configure keys and client access accordingly.
 - Scaling: Azure Functions scales the HTTP route independently; keep request handlers lightweight.
-- State: the sample echoes input and returns a thread ID, but does not persist conversation state.
+- State: the node echoes input; the handler returns a correlation ID but does not persist conversation state.
 - Observability: the example enables structured logging and adds request context around the route.
-- Evolution path: when you wire the HTTP route to execute the compiled graph, add checkpointing and explicit timeout handling.
+- Evolution path: add a checkpointer for conversation memory and timeouts for any model or network calls you introduce.
 
 ## Scaffold Starter
 ```bash

@@ -27,6 +27,7 @@ def _make_recipe(
     description: str = "A greeting",
     example_path: str = "apis-and-ingress/hello",
     tags: tuple[str, ...] = ("apis-and-ingress", "hello"),
+    verification: str = "",
 ) -> Recipe:
     return Recipe(
         slug=slug,
@@ -37,6 +38,7 @@ def _make_recipe(
         docs_url=None,
         difficulty=None,
         tags=tags,
+        verification=verification,
     )
 
 
@@ -46,12 +48,13 @@ def test_index_is_non_empty_and_typed() -> None:
 
 
 def test_recipe_as_dict_round_trips_fields() -> None:
-    recipe = _make_recipe()
+    recipe = _make_recipe(verification="unit")
     assert recipe.as_dict() == {
         "slug": "hello",
         "title": "Hello",
         "category": "apis-and-ingress",
         "description": "A greeting",
+        "verification": "unit",
         "example_path": "apis-and-ingress/hello",
         "docs_url": None,
         "difficulty": None,

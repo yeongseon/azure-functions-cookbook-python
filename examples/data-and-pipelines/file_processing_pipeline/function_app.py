@@ -44,7 +44,13 @@ RawRecord = dict[str, object]
     connection="AzureWebJobsStorage",
     source=func.BlobSource.EVENT_GRID,
 )
-@db.output("out", url="%DB_URL%", table="processed_files")
+@db.output(
+    "out",
+    url="%DB_URL%",
+    table="processed_files",
+    action="upsert",
+    conflict_columns=["id"],
+)
 def process_uploaded_file(myblob: func.InputStream, out: DbOut) -> None:
     blob_name = myblob.name or "unknown"
     payload = myblob.read()
@@ -191,7 +197,8 @@ def _build_persistence_record(
 ) -> dict[str, object]:
     total_amount = round(sum(item["amount"] for item in transformed_records), 2)
     return {
-        "id": str(uuid.uuid4()),
+        # A stable id lets a redelivered or retried blob event replace its own row.
+        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, blob_name)),
         "blob_name": blob_name,
         "source_format": source_format,
         "record_count": len(transformed_records),

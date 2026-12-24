@@ -415,6 +415,17 @@ def inspect_dead_letter_queue(req: func.HttpRequest) -> func.HttpResponse:
             status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
             mimetype="application/json",
         )
+    except ValueError:
+        # The exception text is not logged or returned: it may echo the connection string.
+        logger.error(
+            "Invalid Service Bus connection setting",
+            extra={"setting": SERVICE_BUS_CONNECTION_SETTING},
+        )
+        return http_response(
+            body=json.dumps({"error": f"Invalid app setting: {SERVICE_BUS_CONNECTION_SETTING}"}),
+            status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
+            mimetype="application/json",
+        )
 
     try:
         with client:
@@ -478,6 +489,17 @@ def replay_dead_letter_queue(req: func.HttpRequest, context: func.Context) -> fu
         )
         return http_response(
             body=json.dumps({"error": f"Missing app setting: {SERVICE_BUS_CONNECTION_SETTING}"}),
+            status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
+            mimetype="application/json",
+        )
+    except ValueError:
+        # The exception text is not logged or returned: it may echo the connection string.
+        logger.error(
+            "Invalid Service Bus connection setting",
+            extra={"setting": SERVICE_BUS_CONNECTION_SETTING},
+        )
+        return http_response(
+            body=json.dumps({"error": f"Invalid app setting: {SERVICE_BUS_CONNECTION_SETTING}"}),
             status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
             mimetype="application/json",
         )
