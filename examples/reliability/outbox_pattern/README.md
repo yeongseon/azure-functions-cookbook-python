@@ -49,6 +49,8 @@ curl -X POST http://localhost:7071/api/outbox/orders \
 ## Expected behavior
 
 - the HTTP endpoint returns `202 Accepted` after the transactional batch succeeds
+- an invalid order, including a non-finite `amount`, returns `400`; invalid Cosmos DB settings
+  return `500`, and an unreachable Cosmos DB account returns `502`
 - the change feed relay ignores `order` documents and relays only `outbox` documents
 - the relay writes an audit row into `outbox_dispatches` for each published event
 - redelivering an already-processed outbox event (the Cosmos DB change feed processor
