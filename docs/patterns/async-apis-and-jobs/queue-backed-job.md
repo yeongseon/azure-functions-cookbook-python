@@ -48,11 +48,11 @@ sequenceDiagram
     API->>Queue: Enqueue job payload
     API-->>Client: 202 Accepted + job_id + status_url
     Client->>Store: Poll status via GET /api/jobs/{job_id}
-    Store-->>Client: accepted / running / completed / failed
+    Store-->>Client: accepted / running / completed
     Queue->>Worker: Deliver queued message
     Worker->>Store: Update running status
     Worker->>Worker: Process job
-    Worker->>Store: Update completed or failed status
+    Worker->>Store: Update completed status
 ```
 
 ## Implementation
@@ -74,8 +74,7 @@ The POST handler follows the cookbook's canonical HTTP decorator order:
     queue_name="job-requests",
     connection="AzureWebJobsStorage",
 )
-def submit_job(req, body, job_message):
-    ...
+def submit_job(req, body, job_message): ...
 ```
 
 The worker reads from Storage Queue and updates a status store after each lifecycle step:
