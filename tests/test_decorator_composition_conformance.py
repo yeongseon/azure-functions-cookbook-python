@@ -391,8 +391,8 @@ def test_db_recipe_registration_and_metadata_hold_for_create_item() -> None:
 def test_db_recipe_create_item_runs_and_inserts_row(tmp_path: Path) -> None:
     """P4 (c): the handler runs the way the worker calls it and writes one row (#503).
 
-    ``@db.output`` must sit below ``@validate_http``; the reverse order raises
-    ``TypeError`` on azure-functions-db>=0.9.0 (see the recipe comment).
+    ``@db.output`` sits below ``@validate_http``; the reverse order raises
+    ``TypeError`` on azure-functions-db 0.9.0 (see the recipe comment).
     """
     db_path = tmp_path / "recipe.sqlite"
     with sqlite3.connect(db_path) as connection:

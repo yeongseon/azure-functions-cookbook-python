@@ -8,7 +8,7 @@ Demonstrates `azure-functions-langgraph-python` adapter with `azure-functions-lo
 ## Run
 
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements.txt
 cp local.settings.sample.json local.settings.json
 func start
 ```
@@ -16,3 +16,6 @@ func start
 ## Endpoints
 
 - `POST /api/agent/invoke` — invoke the LangGraph agent (JSON body: `{"message": "...", "thread_id": "..."}`)
+
+The HTTP route runs the compiled graph for each request. The optional `thread_id` is
+returned with the response; this stateless example does not retain conversation history.

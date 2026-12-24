@@ -286,8 +286,9 @@ retention and lifecycle rules before retaining real checkpoint data.
 
 ## Choosing among the LangGraph recipes
 
-- [LangGraph Agent](langgraph-agent.md): focused adapter registration plus a deterministic
-  manual HTTP facade; it does not execute the registered graph from that facade.
+- [LangGraph Agent](langgraph-agent.md): focused adapter registration plus a custom HTTP
+  handler that invokes the compiled graph directly. The echo needs no model credentials
+  and has no checkpoint-backed conversation memory.
 - [Langgraph Tool Use](langgraph-tool-use.md): focused deterministic routing; no
   checkpoint-backed conversation memory.
 - [LangGraph RAG Agent](langgraph-rag-agent.md): focused retrieval composition.
