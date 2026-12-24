@@ -116,12 +116,17 @@ def resolve_target_path() -> str:
 
 def run_project_diagnostics(target_path: str | None = None) -> list[SectionResult]:
     path = target_path or resolve_target_path()
+    # Doctor reports a missing directory as an application finding, so reject it here.
+    if not os.path.isdir(path):
+        raise InvalidTargetPathError("AFD_TARGET_PATH is not an existing directory")
     doctor = Doctor(path=path)
     return doctor.run_all_checks()
 ```
 
 Key behavior:
 
+- A scan target that is not a directory returns `500` with
+  `{"error": "AFD_TARGET_PATH is not an existing directory"}` instead of a report.
 - `/api/health` never invokes Doctor, so it stays fast enough for a platform probe.
 - `/api/diagnostics` returns the full `SectionResult` list exactly as Doctor produces it.
 - `/api/diagnostics/summary` reduces that list to `overall` plus one status per section.
