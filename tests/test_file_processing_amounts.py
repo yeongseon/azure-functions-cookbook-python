@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import inspect
 import json
+from pathlib import Path
+import sqlite3
 from unittest.mock import Mock
 
 import pytest
@@ -85,3 +87,31 @@ def test_finite_amounts_with_nonfinite_total_reject_whole_file() -> None:
     with pytest.raises(ValueError, match="total amount must be finite"):
         _process("input.csv", payload, out)
     out.set.assert_not_called()
+
+
+def test_redelivered_blob_replaces_its_own_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "files.sqlite"
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            "CREATE TABLE processed_files (id TEXT PRIMARY KEY, blob_name TEXT NOT NULL, "
+            "source_format TEXT NOT NULL, record_count INTEGER NOT NULL, "
+            "total_amount DOUBLE PRECISION NOT NULL, processed_at TEXT NOT NULL, "
+            "items JSON NOT NULL)"
+        )
+    monkeypatch.setenv("DB_URL", f"sqlite:///{path}")
+    module = load_example_module("data-and-pipelines/file_processing_pipeline")
+    handler = module.app.get_functions()[0].get_user_function()
+
+    for name, amount in (("a.csv", 1), ("a.csv", 1), ("b.csv", 2), ("a.csv", 3)):
+        blob = Mock()
+        blob.name = f"incoming/{name}"
+        blob.read.return_value = f"id,category,amount\nx,Retail,{amount}\n".encode()
+        handler(myblob=blob)
+
+    with sqlite3.connect(path) as connection:
+        rows = connection.execute(
+            "SELECT blob_name, total_amount FROM processed_files ORDER BY blob_name"
+        ).fetchall()
+    assert rows == [("incoming/a.csv", 3.0), ("incoming/b.csv", 2.0)]

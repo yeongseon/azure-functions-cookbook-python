@@ -99,6 +99,9 @@ Example JSON:
 ## Expected Output
 
 - Logs show the start, validation, transformation, and persistence stages.
-- The `processed_files` table receives one record per successfully processed blob.
+- The `processed_files` table holds one record per blob name. Blob events can be delivered more than
+  once, so the row id is derived from the blob name and the write is an upsert. Uploading new content
+  under the same name replaces the row; use unique names if you need a history. Rows written by
+  earlier versions of this recipe have random ids and are not replaced.
 - Amounts and the derived total must be finite. If an amount or the total is invalid, the file is rejected before the database output is set.
 - Invalid files raise validation errors and are retried according to Azure Functions behavior.
