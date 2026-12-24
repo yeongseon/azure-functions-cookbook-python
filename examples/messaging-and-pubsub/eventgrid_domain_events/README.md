@@ -55,6 +55,19 @@ curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=hand
   -d '[{"id":"evt-1001","topic":"demo","subject":"/orders/ORD-1001","eventType":"Contoso.Orders.OrderPlaced","eventTime":"2026-01-01T00:00:00Z","data":{"orderId":"ORD-1001","customerId":"C-42","amount":149.99,"currency":"USD","status":"OrderPlaced"},"dataVersion":"1.0","metadataVersion":"1"}]'
 ```
 
+## Check the subscription handshake
+
+Event Grid validates a webhook endpoint before it delivers events. To see the same exchange locally:
+
+```bash
+curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=handle_order_domain_event" \
+  -H "Content-Type: application/json" \
+  -H "aeg-event-type: SubscriptionValidation" \
+  -d '[{"id":"1","topic":"local","subject":"","eventType":"Microsoft.EventGrid.SubscriptionValidationEvent","eventTime":"2026-01-01T00:00:00Z","data":{"validationCode":"local-code"},"dataVersion":"1","metadataVersion":"1"}]'
+```
+
+The host answers `{"validationResponse":"local-code"}` without running the function.
+
 ## Expected Output
 
 - The HTTP endpoint returns `202 Accepted` with the published custom event type and subject.
