@@ -27,6 +27,14 @@ The stored payload blob is not deleted after processing, so the container keeps
 growing. Add a storage lifecycle rule, or delete the blob once your processing no
 longer needs it for retries or auditing.
 
+## Create the storage resources
+
+The function does not create these. With Azurite running, and after installing the recipe, run once:
+
+```bash
+python -c "from azure.storage.blob import BlobServiceClient; s = BlobServiceClient.from_connection_string('UseDevelopmentStorage=true'); s.create_container('claim-check-payloads')"
+```
+
 ## Expected Output
 
 - `POST /api/claim-check/enqueue` stores the large payload in Blob Storage and queues a claim reference.

@@ -12,6 +12,8 @@ import hashlib
 import hmac
 import json
 import os
+from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 
 import azure.functions as func
@@ -953,6 +955,17 @@ class TestDoctorDiagnosticsEndpoint:
 
 class TestScaffoldWalkthroughApp:
     """Smoke tests for examples/apis-and-ingress/scaffold_walkthrough_app."""
+
+    def test_passes_the_format_check_its_readme_documents(self) -> None:
+        recipe = Path(__file__).parents[1] / "examples/apis-and-ingress/scaffold_walkthrough_app"
+        result = subprocess.run(
+            ["ruff", "format", "--check", "--no-cache", "."],
+            cwd=recipe,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
 
     def test_health_endpoint(self) -> None:
         _load_example_module("apis-and-ingress/scaffold_walkthrough_app")

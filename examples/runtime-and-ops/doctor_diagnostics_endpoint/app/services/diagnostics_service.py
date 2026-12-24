@@ -6,6 +6,10 @@ from typing import Any
 from azure_functions_doctor.doctor import Doctor, SectionResult
 
 
+class InvalidTargetPathError(ValueError):
+    """The configured scan target is not a directory."""
+
+
 def get_health_payload() -> dict[str, str]:
     """Return a simple liveness payload without invoking Doctor."""
     return {"status": "healthy"}
@@ -19,6 +23,9 @@ def resolve_target_path() -> str:
 def run_project_diagnostics(target_path: str | None = None) -> list[SectionResult]:
     """Run all Doctor checks against ``target_path`` (or the resolved default)."""
     path = target_path or resolve_target_path()
+    # Doctor reports a missing directory as an application finding, so reject it here.
+    if not os.path.isdir(path):
+        raise InvalidTargetPathError("AFD_TARGET_PATH is not an existing directory")
     doctor = Doctor(path=path)
     return doctor.run_all_checks()
 

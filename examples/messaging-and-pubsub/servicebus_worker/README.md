@@ -31,9 +31,15 @@ Set in `local.settings.json` under `Values`. Copy `local.settings.json.example` 
 cd examples/messaging-and-pubsub/servicebus_worker
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
+pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
 func start
+```
+
+## Run the tests
+
+```bash
+python -m pytest tests
 ```
 
 ## Expected Output

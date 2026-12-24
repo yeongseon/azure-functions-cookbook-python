@@ -29,6 +29,25 @@ func start
   before any row is written.
 - With duplicate header names, the last value wins.
 
+## Create the storage resources
+
+The function does not create these. With Azurite running, and after installing the recipe, run once:
+
+```bash
+python -c "from azure.storage.blob import BlobServiceClient; s = BlobServiceClient.from_connection_string('UseDevelopmentStorage=true'); s.create_container('csv')"
+python -c "from azure.data.tables import TableServiceClient; TableServiceClient.from_connection_string('UseDevelopmentStorage=true').create_table('CsvRows')"
+```
+
+To simulate the event locally, upload `people.csv` to the `csv` container, then post a
+`BlobCreated` event. The function reads only the path of `url`, so keep the host name as shown:
+
+```bash
+curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=blob_csv_to_table" \
+  -H "Content-Type: application/json" \
+  -H "aeg-event-type: Notification" \
+  -d '[{"id":"1","topic":"local","subject":"/blobServices/default/containers/csv/blobs/people.csv","eventType":"Microsoft.Storage.BlobCreated","eventTime":"2026-01-01T00:00:00Z","data":{"url":"https://devstoreaccount1.blob.core.windows.net/csv/people.csv"},"dataVersion":"1","metadataVersion":"1"}]'
+```
+
 ## Expected Output
 
 - New CSV uploads emit Event Grid notifications.

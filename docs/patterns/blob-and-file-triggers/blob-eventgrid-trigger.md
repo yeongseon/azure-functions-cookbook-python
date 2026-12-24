@@ -98,6 +98,8 @@ pip install -e ".[dev]"
 func start
 ```
 
+Because this trigger uses `source=EventGrid`, uploading to Azurite alone does not run it locally. Follow [Trigger it locally](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/blob-and-file-triggers/blob_eventgrid_trigger/README.md#trigger-it-locally).
+
 ## Expected Output
 ```text
 [Information] Executing 'Functions.process_blob_eventgrid' (Reason='Blob event trigger')
