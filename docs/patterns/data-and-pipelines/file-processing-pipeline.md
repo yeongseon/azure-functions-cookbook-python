@@ -105,6 +105,8 @@ before starting the Functions host. The binding does not create the table.
 
 Then upload a file into the `incoming` container.
 
+Because this trigger uses `source=EventGrid`, uploading to Azurite alone does not run it locally. Follow [Trigger it locally](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/data-and-pipelines/file_processing_pipeline/README.md#trigger-it-locally).
+
 Example JSON payload:
 
 ```json

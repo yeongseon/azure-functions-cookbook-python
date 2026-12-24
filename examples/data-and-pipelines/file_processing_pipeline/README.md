@@ -77,7 +77,7 @@ start the host:
 func start
 ```
 
-Upload a file to the `incoming` container.
+Then follow [Trigger it locally](#trigger-it-locally).
 
 Example CSV:
 
@@ -95,6 +95,28 @@ Example JSON:
   {"id": "order-1002", "category": "Wholesale", "amount": 40.0}
 ]
 ```
+
+## Trigger it locally
+
+This trigger uses `source=EventGrid`, so it does not poll: uploading a file to Azurite alone does
+not run the function. With Azurite and the host running, upload a blob:
+
+```bash
+pip install azure-storage-blob
+python -c "from azure.storage.blob import BlobServiceClient; c = BlobServiceClient.from_connection_string('UseDevelopmentStorage=true').get_container_client('incoming'); c.exists() or c.create_container(); c.upload_blob('orders.csv', b'id,category,amount\\norder-1001,Retail,19.95\\n', overwrite=True)"
+```
+
+Then deliver the event the way Event Grid would. The extension needs `url`, `eTag` and `blobType`;
+use a new `eTag` value to replay the same blob:
+
+```bash
+curl -X POST "http://localhost:7071/runtime/webhooks/blobs?functionName=Host.Functions.process_uploaded_file" \
+  -H "Content-Type: application/json" \
+  -H "aeg-event-type: Notification" \
+  -d '[{"id":"1","topic":"local","subject":"/blobServices/default/containers/incoming/blobs/orders.csv","eventType":"Microsoft.Storage.BlobCreated","eventTime":"2026-01-01T00:00:00Z","data":{"url":"http://127.0.0.1:10000/devstoreaccount1/incoming/orders.csv","eTag":"local-1","blobType":"BlockBlob"},"dataVersion":"1","metadataVersion":"1"}]'
+```
+
+The host answers `202 Accepted` and then runs the function.
 
 ## Expected Output
 
