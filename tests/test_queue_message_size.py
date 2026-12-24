@@ -7,7 +7,7 @@ import logging
 from typing import Any
 from unittest.mock import Mock, patch
 
-from azure.core.exceptions import ResourceNotFoundError
+from azure.core.exceptions import ResourceNotFoundError, ServiceRequestError
 import azure.functions as func
 import pytest
 
@@ -37,14 +37,36 @@ def test_oversized_messages_are_rejected_before_anything_is_stored(payload: dict
         for f in module.app.get_functions()
         if f.get_function_name() == "submit_job"
     )
-    with patch.object(module, "_write_job_status") as write_status:
-        response = submit(
-            req=_request({"job_type": "t", "customer_id": "c", "payload": payload}),
-            job_message=message,
-        )
-    assert response.status_code == 413
-    write_status.assert_not_called()
-    message.set.assert_not_called()
+    with (
+        patch.object(module, "_write_job_status") as write_status,
+        patch.object(module, "_send_job_message") as send,
+    ):
+        response = submit(req=_request({"job_type": "t", "customer_id": "c", "payload": payload}))
+    # The SDK sends compact JSON, so only the payload that is large on the wire is rejected.
+    if "text" in payload:
+        assert response.status_code == 413
+        write_status.assert_not_called()
+        send.assert_not_called()
+    else:
+        assert response.status_code == 202
+
+
+def test_a_failed_send_leaves_no_accepted_job() -> None:
+    module = load_example_module("async-apis-and-jobs/queue_backed_job")
+    submit = next(
+        f.get_user_function()
+        for f in module.app.get_functions()
+        if f.get_function_name() == "submit_job"
+    )
+    with (
+        patch.object(module, "_write_job_status") as write_status,
+        patch.object(module, "_send_job_message", side_effect=ServiceRequestError("down")),
+        patch.object(module, "_delete_job_status") as delete_status,
+    ):
+        response = submit(req=_request({"job_type": "t", "customer_id": "c"}))
+
+    assert response.status_code == 503
+    delete_status.assert_called_once_with(write_status.call_args.args[0])
 
 
 def test_non_ascii_text_counts_as_utf8() -> None:

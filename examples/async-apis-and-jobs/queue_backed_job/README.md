@@ -16,7 +16,7 @@ The queue (`job-requests`) and the blob container (`job-status`) are created on 
 
 - HTTP POST endpoint at `/api/jobs`
 - Input validation, OpenAPI metadata, and structured logging on the submission API
-- Queue output binding for background job dispatch
+- Sending to the queue with the Storage SDK, so that a failed send is reported to the caller
 - Queue-triggered worker for asynchronous processing
 - HTTP GET polling endpoint at `/api/jobs/{job_id}` backed by blob-stored job status
 
@@ -47,11 +47,13 @@ curl "http://localhost:7071/api/jobs/<job-id>"
 
 ## Limits
 
-A message can hold 48 KiB of JSON (64 KiB after the base64 encoding the output binding applies).
-The host indents the JSON before storing it, and that indentation counts. Larger requests get `413`
-and nothing is queued; put large data in Blob Storage and queue a reference to it.
+A message can hold 48 KiB of JSON (64 KiB after base64 encoding). Larger requests get `413` and
+nothing is queued; put large data in Blob Storage and queue a reference to it.
+
+An output binding would send the message after the function returns, too late to tell the caller
+about a failure. The function therefore sends it itself. If Storage rejects the message, the status
+record is deleted and the caller gets `503`. A send that times out may still have reached the queue,
+so retrying after `503` can run a job twice: make real workers idempotent.
 
 The worker writes `running` and `completed`. It does not record a failure: a message that keeps
-failing moves to `job-requests-poison` and its job keeps the last written status. A job can also stay
-`accepted` if Storage rejects the queue message for another reason, because the host sends it after
-the function returns.
+failing moves to `job-requests-poison` and its job keeps the last written status.

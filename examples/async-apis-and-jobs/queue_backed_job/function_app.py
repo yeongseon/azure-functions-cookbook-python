@@ -10,8 +10,9 @@ from typing import Any
 from uuid import uuid4
 
 import azure.functions as func
-from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
+from azure.core.exceptions import AzureError, ResourceExistsError, ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient
+from azure.storage.queue import QueueClient, TextBase64EncodePolicy
 from azure_functions_logging import JsonFormatter, setup_logging
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
@@ -30,10 +31,15 @@ STATUS_CONTAINER = os.getenv("JOB_STATUS_CONTAINER", "job-status")
 MAX_QUEUE_MESSAGE_BYTES = 48 * 1024
 
 
-def fits_in_queue(message: dict[str, Any]) -> bool:
-    """Measure the message as the Functions host stores it: indented and not ASCII-escaped."""
-    stored = json.dumps(message, indent=2, ensure_ascii=False).replace("\n", "\r\n")
-    return len(stored.encode("utf-8", "surrogatepass")) <= MAX_QUEUE_MESSAGE_BYTES
+def serialize_job(message: dict[str, Any]) -> str:
+    """Return the queue message text, keeping non-ASCII characters small."""
+    text = json.dumps(message, ensure_ascii=False)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        # A lone surrogate cannot be sent as UTF-8, so send it escaped.
+        text = json.dumps(message)
+    return text
 
 
 class JobSubmissionRequest(BaseModel):
@@ -78,6 +84,32 @@ def _read_job_status(job_id: str) -> dict[str, Any] | None:
     return json.loads(blob_client.download_blob().readall())
 
 
+def _send_job_message(text: str) -> None:
+    # Sent from the function, not through an output binding, so that a failure is visible
+    # here. The queue trigger expects base64 text.
+    queue = QueueClient.from_connection_string(
+        os.environ["AzureWebJobsStorage"],
+        QUEUE_NAME,
+        message_encode_policy=TextBase64EncodePolicy(),
+    )
+    try:
+        queue.send_message(text)
+    except ResourceNotFoundError:
+        # A new storage account has no queue yet.
+        try:
+            queue.create_queue()
+        except ResourceExistsError:
+            pass  # Another request created it first.
+        queue.send_message(text)
+
+
+def _delete_job_status(job_id: str) -> None:
+    _blob_service_client().get_blob_client(
+        container=STATUS_CONTAINER,
+        blob=f"{job_id}.json",
+    ).delete_blob()
+
+
 def _json_response(payload: dict[str, Any], status_code: int) -> func.HttpResponse:
     return func.HttpResponse(
         body=json.dumps(payload),
@@ -93,20 +125,11 @@ def _json_response(payload: dict[str, Any], status_code: int) -> func.HttpRespon
         "Validates input, stores an accepted job record, "
         "and enqueues work for background processing."
     ),
-    responses={202: dict[str, Any], 413: dict[str, Any]},
+    responses={202: dict[str, Any], 413: dict[str, Any], 503: dict[str, Any]},
     tags=["async-jobs"],
 )
-@app.queue_output(
-    arg_name="job_message",
-    queue_name=QUEUE_NAME,
-    connection="AzureWebJobsStorage",
-)
 @validate_http(body=JobSubmissionRequest)
-def submit_job(
-    req: func.HttpRequest,
-    body: JobSubmissionRequest,
-    job_message: func.Out[str],
-) -> func.HttpResponse:
+def submit_job(req: func.HttpRequest, body: JobSubmissionRequest) -> func.HttpResponse:
     job_id = str(uuid4())
     submitted_at = _utc_now()
     submission = body.model_dump()
@@ -117,9 +140,9 @@ def submit_job(
         "submitted_at": submitted_at,
         **submission,
     }
-    # The host sends the message after this function returns, so check the size before
-    # recording a job that could never be queued.
-    if not fits_in_queue(queue_payload):
+    message = serialize_job(queue_payload)
+    # Check the size before recording a job that could never be queued.
+    if len(message.encode("utf-8")) > MAX_QUEUE_MESSAGE_BYTES:
         return _json_response(
             {"error": "The job exceeds the 48 KiB queue message limit."}, status_code=413
         )
@@ -134,7 +157,14 @@ def submit_job(
         "status_url": status_url,
     }
     _write_job_status(job_id, accepted_status)
-    job_message.set(json.dumps(queue_payload))
+    try:
+        _send_job_message(message)
+    except AzureError:
+        logger.exception("Could not queue the job", extra={"job_id": job_id})
+        _delete_job_status(job_id)
+        return _json_response(
+            {"error": "The job could not be queued. Try again later."}, status_code=503
+        )
 
     logger.info(
         "Accepted queue-backed job",

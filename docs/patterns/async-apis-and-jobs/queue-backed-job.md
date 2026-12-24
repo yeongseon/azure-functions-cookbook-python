@@ -65,17 +65,16 @@ The POST handler follows the cookbook's canonical HTTP decorator order:
     summary="Submit a queue-backed job",
     description="Validates input, writes an accepted status record, and enqueues work for later processing.",
     requests=JobSubmissionRequest,
-    responses={202: dict[str, Any]},
+    responses={202: dict[str, Any], 413: dict[str, Any], 503: dict[str, Any]},
     tags=["async-jobs"],
 )
 @validate_http(body=JobSubmissionRequest)
-@app.queue_output(
-    arg_name="job_message",
-    queue_name="job-requests",
-    connection="AzureWebJobsStorage",
-)
-def submit_job(req, body, job_message): ...
+def submit_job(req, body): ...
 ```
+
+The handler sends the message with the Storage Queue SDK rather than an output binding. A binding
+sends after the function returns, so a failed send would leave an `accepted` job that nothing will
+process. Here a failure deletes the status record and returns `503`.
 
 The worker reads from Storage Queue and updates a status store after each lifecycle step:
 
