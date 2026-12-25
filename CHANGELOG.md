@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.7.0](https://github.com/yeongseon/azure-functions-cookbook-python/compare/v0.6.0...v0.7.0) (2026-12-25)
+
+
+### Features
+
+* **ci:** add the release-verify reusable workflow and contract checks ([#571](https://github.com/yeongseon/azure-functions-cookbook-python/issues/571)) ([9430ab7](https://github.com/yeongseon/azure-functions-cookbook-python/commit/9430ab7aae398ebd15d8133daef1038de76a8655))
+
+
+### Bug Fixes
+
+* **ai-and-agents:** admit the published langgraph adapter 0.18 ([#718](https://github.com/yeongseon/azure-functions-cookbook-python/issues/718)) ([477dd67](https://github.com/yeongseon/azure-functions-cookbook-python/commit/477dd67bdf2e6297fdaa8df239645f74fc1378cd)), refs [#717](https://github.com/yeongseon/azure-functions-cookbook-python/issues/717)
+* **ai-and-agents:** execute LangGraph recipes from their HTTP routes ([#631](https://github.com/yeongseon/azure-functions-cookbook-python/issues/631)) ([5544a8e](https://github.com/yeongseon/azure-functions-cookbook-python/commit/5544a8e219793fd92ec5c8912d6f1e50e2a4eab7))
+* **doctor-diagnostics-endpoint:** report an invalid scan target as a configuration error ([#707](https://github.com/yeongseon/azure-functions-cookbook-python/issues/707)) ([fed0469](https://github.com/yeongseon/azure-functions-cookbook-python/commit/fed046957bdf7f3515fa54061df365ed9b0c17e5))
+* **file-processing:** keep one database record per blob on redelivery ([#703](https://github.com/yeongseon/azure-functions-cookbook-python/issues/703)) ([7961b51](https://github.com/yeongseon/azure-functions-cookbook-python/commit/7961b512d9416cb6d5f5a81d93c553853b508292)), refs [#625](https://github.com/yeongseon/azure-functions-cookbook-python/issues/625)
+* **iac:** provision the csv table and the consumer queue ([#712](https://github.com/yeongseon/azure-functions-cookbook-python/issues/712)) ([4efff12](https://github.com/yeongseon/azure-functions-cookbook-python/commit/4efff1245ca5b8f182ad0d78e6a5ec1f62b7f83f)), refs [#617](https://github.com/yeongseon/azure-functions-cookbook-python/issues/617)
+* **mcp-server-example:** answer ping and stop responding to notifications ([#697](https://github.com/yeongseon/azure-functions-cookbook-python/issues/697)) ([a64b29f](https://github.com/yeongseon/azure-functions-cookbook-python/commit/a64b29fcc903b69275e5e7be5f2b14d5cf77330a)), refs [#613](https://github.com/yeongseon/azure-functions-cookbook-python/issues/613)
+* **queue-backed-job:** report a failed queue send instead of leaving the job accepted ([#710](https://github.com/yeongseon/azure-functions-cookbook-python/issues/710)) ([73c940b](https://github.com/yeongseon/azure-functions-cookbook-python/commit/73c940bbafbd9396ccca5313a9cb245c2d76822f))
+* **queues:** reject oversized messages and prepare a new storage account ([#704](https://github.com/yeongseon/azure-functions-cookbook-python/issues/704)) ([19bf1b8](https://github.com/yeongseon/azure-functions-cookbook-python/commit/19bf1b83e47b279ea4a53b48a2bcb6c321645d52)), refs [#600](https://github.com/yeongseon/azure-functions-cookbook-python/issues/600)
+* **recipes:** align managed identity examples with their bindings ([#673](https://github.com/yeongseon/azure-functions-cookbook-python/issues/673)) ([78249dc](https://github.com/yeongseon/azure-functions-cookbook-python/commit/78249dc9b2d2765e41c567f312a705190e739d4a))
+* **recipes:** harden blob and messaging input handling ([#699](https://github.com/yeongseon/azure-functions-cookbook-python/issues/699)) ([3d8cc78](https://github.com/yeongseon/azure-functions-cookbook-python/commit/3d8cc78db5da1ea503199cb2661df822c38ce156)), refs [#618](https://github.com/yeongseon/azure-functions-cookbook-python/issues/618)
+* **recipes:** preserve verification in the recipe index ([#682](https://github.com/yeongseon/azure-functions-cookbook-python/issues/682)) ([ad71f16](https://github.com/yeongseon/azure-functions-cookbook-python/commit/ad71f1665c41aa0d04351350af7783a2f5ce116f))
+* **recipes:** reject non-finite file amounts ([#678](https://github.com/yeongseon/azure-functions-cookbook-python/issues/678)) ([1c62194](https://github.com/yeongseon/azure-functions-cookbook-python/commit/1c621941a54185673cb7affbde806f7447b40510))
+* **recipes:** validate input shapes and handle upstream failures ([#698](https://github.com/yeongseon/azure-functions-cookbook-python/issues/698)) ([039c032](https://github.com/yeongseon/azure-functions-cookbook-python/commit/039c0327e32661036d116e93fe9e085eda5301b0)), refs [#610](https://github.com/yeongseon/azure-functions-cookbook-python/issues/610)
+* **reliability:** return accurate errors and fail only when the demo asks for it ([#702](https://github.com/yeongseon/azure-functions-cookbook-python/issues/702)) ([7d39007](https://github.com/yeongseon/azure-functions-cookbook-python/commit/7d390076e7ccacb2f5da1098ed84b0e7ad4df603)), refs [#625](https://github.com/yeongseon/azure-functions-cookbook-python/issues/625)
+* **scaffold-walkthrough-app:** pass the documented ruff format check ([#713](https://github.com/yeongseon/azure-functions-cookbook-python/issues/713)) ([854feb8](https://github.com/yeongseon/azure-functions-cookbook-python/commit/854feb864bc67da3b46613ff2bcd2a8ccd5498bf)), refs [#598](https://github.com/yeongseon/azure-functions-cookbook-python/issues/598)
+* **scaffold-walkthrough:** remove unused orjson dependency ([#671](https://github.com/yeongseon/azure-functions-cookbook-python/issues/671)) ([409c392](https://github.com/yeongseon/azure-functions-cookbook-python/commit/409c392023bb42ea32869ab1086d3424111a455c))
+* **test:** expect the scaffold 0.10.0 routes on both toolkit matrix axes ([#724](https://github.com/yeongseon/azure-functions-cookbook-python/issues/724)) ([9047b7f](https://github.com/yeongseon/azure-functions-cookbook-python/commit/9047b7f7402daa2fd10bd4438dccb78b7b887e19)), refs [#723](https://github.com/yeongseon/azure-functions-cookbook-python/issues/723)
+
 ## [0.6.0](https://github.com/yeongseon/azure-functions-cookbook-python/compare/v0.5.0...v0.6.0) (2026-12-17)
 
 
