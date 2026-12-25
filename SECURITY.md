@@ -231,11 +231,10 @@ Known existing constructs require an explicit `inspection_reviews` manifest
 entry matching **file, line, rule and SHA-256 of the exact AST construct**, plus
 owner and review reason. Editing the construct or moving it invalidates the
 entry. These are route-inspection reviews, not general security waivers or human
-approval claims. The current twelve entries cover six literal Functions SDK
+approval claims. The current eleven entries cover six literal Functions SDK
 fallback imports, two Service Bus client/error imports, Requests warmup, a Queue
-client import, the read-only toolkit metadata scan, and the existing MCP eval
-tracked separately by #426. Runtime behavior and the 82-recipe route table are
-unchanged. Blanket module or rule exclusions are not supported.
+client import, and the read-only toolkit metadata scan. Runtime behavior and the
+82-recipe route table are unchanged. Blanket module or rule exclusions are not supported.
 
 ## Evidence, exceptions, and scanner failure
 
@@ -250,9 +249,8 @@ severity; severity is informational, not an excuse to omit a known advisory.
 `security/dependency-exceptions.json` entries match exact advisory id/package.
 Every exception requires reason, owner, added date and expiry, no more than 90
 days after addition, evaluated against the UTC date. Expired/future-dated/malformed entries block evaluation.
-Review before renewal; never use blanket package ignores. The MCP calculator
-`B307` exception explicitly tracks #426; this change does not remediate that issue.
-Other reviewed educational randomness, subprocess invocations and existing URL
+Review before renewal: remove entries whose finding no longer exists instead of
+extending them. Never use blanket package ignores. Reviewed educational randomness, subprocess invocations and existing URL
 integration risks remain visible with bounded exceptions.
 
 Bandit ignores inline suppressions while scanning; a separate inventory rejects

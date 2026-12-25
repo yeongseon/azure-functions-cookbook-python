@@ -4,13 +4,16 @@
 
 This recipe compares two ways to send the same queue message:
 
+- `enqueue_via_binding` uses `@binding_blueprint.queue_output`
+- `enqueue_via_sdk` uses `azure.storage.queue.QueueClient`
+
 ## Prerequisites
 
 - Python 3.11+
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
 - [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) (local Storage emulator)
-- `enqueue_via_binding` uses `@app.queue_output`
-- `enqueue_via_sdk` uses `azure.storage.queue.QueueClient`
+
+## Request behavior
 
 Both endpoints accept `POST` JSON with an optional `task` field and enqueue to `work-items`.
 A `task` longer than 1,000 characters is rejected with `413` on both routes. The output binding
@@ -23,7 +26,7 @@ Both producers write the same base64-encoded message text, matching the Azure
 Functions Queue binding's default `messageEncoding` (`base64`, see
 [host.json reference](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-storage-queue#host-json)):
 
-- `enqueue_via_binding` uses `@app.queue_output`, which base64-encodes the
+- `enqueue_via_binding` uses the queue output binding, which base64-encodes the
   message text under the host's default `messageEncoding`.
 - `enqueue_via_sdk` constructs `QueueClient` with an explicit
   `TextBase64EncodePolicy()`, so its raw JSON payload is base64-encoded the

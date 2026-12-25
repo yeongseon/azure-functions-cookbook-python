@@ -20,6 +20,10 @@ resource ingestContainer 'Microsoft.Storage/storageAccounts/blobServices/contain
   properties: { publicAccess: 'None' }
 }
 
+resource csvTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-01-01' = {
+  name: '${storage.name}/default/CsvRows'
+}
+
 resource plan 'Microsoft.Web/serverfarms@2023-01-01' = {
   name: '${baseName}-plan'
   location: location

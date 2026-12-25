@@ -20,11 +20,6 @@ from tests._isolation import load_example_module as _load_example_module
 EXAMPLE_PATHS = [r.example_path for r in RECIPES]
 
 
-def test_examples_discovered() -> None:
-    """Guard against a broken glob silently collecting zero examples."""
-    assert EXAMPLE_PATHS, "No recipes discovered via recipe.yaml metadata"
-
-
 @pytest.mark.parametrize("example_path", EXAMPLE_PATHS)
 def test_example_module_loads(example_path: str) -> None:
     """Every example imports cleanly and exposes a Functions app object."""

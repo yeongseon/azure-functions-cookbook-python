@@ -20,7 +20,8 @@ health post-deploy without shelling into the container.
 - `GET /api/diagnostics/summary` — reduced pass/fail summary (auth level: `FUNCTION`)
 
 The service layer reads the `AFD_TARGET_PATH` env var (default: `os.getcwd()`) so the
-scan target is configurable in production and testable in unit tests.
+scan target is configurable in production and testable in unit tests. If it is not an
+existing directory, both diagnostics routes return `500` with a configuration error.
 
 ## Run locally
 

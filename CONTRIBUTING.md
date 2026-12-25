@@ -14,6 +14,17 @@ Recommended branch prefixes:
 - `chore/` for tooling and maintenance
 - `ci/` for workflow updates
 
+## PR review outcomes
+
+Use the same decision labels for every PR, whether human-authored or AI-assisted:
+
+- **`APPROVE`** a reviewed, non-blocking change; optional suggestions can accompany approval instead of delaying it.
+- **`REQUEST_CHANGES`** for an actionable must-fix defect, with the affected code and required correction clearly identified.
+- **`COMMENT`** when asking a question or when a review is not yet decisive. The author cannot approve their own PR; never imply an AI review is an independent human approval.
+- Code approval and GitHub Actions **run approval** are separate. `action_required`, pending, failed or stale required CI checks do not permit merge, even if a code review is approved. Confirm final-head CI, resolved blocking findings, applicable independent/security/integration requirements and the maintainer's merge decision before merging.
+
+See [AGENTS.md — PR review outcomes](AGENTS.md#pr-review-outcomes-common-decision-rules). Existing repository-specific branch, release, security and required-review safeguards continue to apply.
+
 ## Pull Request Review and Merge Policy
 
 This section is the single source of truth for review and merge expectations.
@@ -37,7 +48,7 @@ issue-linked PR and check it against this list.
 Treat **required GitHub CI checks** at the final PR head as authoritative.
 Local `make check-all` is recommended but not a separate mandatory gate; no
 assumption is made about CI runner hosting. Branch protection, coverage,
-security and docs gates are unchanged by this policy. Oracle, Copilot and
+security and docs gates are unchanged by this policy. Oracle and
 agent-review outputs are advisory only. Resolve or disposition findings, then
 the responsible maintainer decides on merge after verifying CI.
 
@@ -260,6 +271,23 @@ Examples are part of the supported API experience and should stay verified.
 - Add or update smoke tests whenever an example changes.
 - Prefer lightweight smoke coverage over infrastructure-heavy end-to-end tests.
 
+## Adding Tests
+
+Each new test covers a distinct public contract, regression, or failure mode.
+Before adding one:
+
+- Reuse an existing fixture or parameterization instead of a near-copy, and do
+  not multiply per-recipe cases for a rule that one check over all recipes
+  already enforces (for example `check_recipes`).
+- Do not assert incidental implementation details, and do not add exhaustive
+  redundant combinations.
+- If a change grows the suite materially, say so in the PR with the measured
+  cost (collected count and wall time before and after) and the risk it covers.
+
+Reviewers check this in ordinary review. There is no count cap and no extra CI
+job. Removing a test is fine when a retained test fails for the same mutation;
+name that test in the PR.
+
 ## Comments and Docstrings in Recipes
 
 Recipes under `examples/` are copied and run on their own, so comments should
@@ -403,6 +431,62 @@ do not need to schedule releases or bump versions.
 
 See [recipe snapshot cadence](docs/release_process.md#recipe-snapshot-cadence)
 for the verification and release decision procedure.
+
+## Release verification contract
+
+`.github/workflows/release-verify.yml` is the reusable downstream check a toolkit package runs
+before it publishes (`workflow_call`) and that a maintainer can run by hand (`workflow_dispatch`).
+Pin a caller to a reviewed cookbook commit SHA, never to a branch:
+
+```yaml
+jobs:
+  verify-cookbook:
+    permissions:
+      contents: read
+    uses: yeongseon/azure-functions-cookbook-python/.github/workflows/release-verify.yml@<cookbook-sha>
+    with:
+      package: azure-functions-validation
+      version: 1.2.3
+      mode: candidate
+      candidate_artifact: release-dist
+      candidate_hashes: ${{ needs.build.outputs.hashes }}   # {"<filename>": "<sha256>", ...}
+      candidate_source_sha: ${{ github.sha }}
+```
+
+| Input | Applies to | Rule |
+|---|---|---|
+| `package` | both | one of the seven toolkit distributions (including `azure-functions-scaffold`) |
+| `version` | both | `X.Y.Z` |
+| `mode` | both | `published` (default) or `candidate` |
+| `request_id` | both | optional, `[A-Za-z0-9._-]{8,80}`; defaults to `<run id>-<attempt>` |
+| `candidate_artifact`, `candidate_hashes`, `candidate_source_sha` | candidate | all required: artifact name in the calling run, a JSON map of **every** file in the artifact to its SHA256, and the full 40-hex commit SHA |
+| `producer_repository`, `producer_run_id` | manual candidate only | a manual candidate run must name the trusted producer run (`yeongseon/<package>-python` and its run ID); without them it fails as unsupported |
+
+A manual **published** verification needs only `package` and `version` (plus an optional `request_id`) and
+rejects every candidate input.
+
+What it checks, in order, failing closed:
+
+1. Inputs are valid. A candidate's wheel name must be the requested package and version.
+2. Candidate: the producer run belongs to the package's own repository and its head SHA equals
+   `candidate_source_sha`; the downloaded artifact contains exactly the files in `candidate_hashes`
+   with matching SHA256 values and exactly one wheel. Published: PyPI serves exactly that version, and the
+   downloaded wheel matches PyPI's digest (bounded retries for index propagation).
+3. Both lanes re-verify the wheel hash, install the wheel's dependencies, then install **only that wheel** with
+   `--force-reinstall --no-deps` inside the Hatch environment that runs the tests, and confirm the
+   installed version and the wheel hash recorded by pip.
+4. The offline smoke lane (`tests/e2e/test_smoke_examples.py` plus a package-specific probe: project
+   generation for `azure-functions-scaffold`, a CLI diagnostic for `azure-functions-doctor`) and the Core
+   Tools host lane (`tests/e2e/test_http_examples.py`, plus the package's live test where one exists,
+   with Azurite) must each execute at least one test and skip none. The host lane calls `pytest`
+   explicitly because the Hatch `e2e` script hard-codes `tests/e2e/` and would widen the selection.
+
+The `report` job always runs. `status` is `verified` only when every job succeeded; otherwise it is
+`failed`, `cancelled` or `skipped`, and the job itself fails, so a caller can never read an unverified package
+as a success. Outputs: `status`, `requested_version`, `installed_version`, `artifact`, `evidence`,
+`candidate_sha256`. The `release-verification-<package>-<version>-<mode>-<request id>-<attempt>` artifact holds
+`release-verification.json` (package, request ID, both versions, status, job results, candidate artifact,
+source SHA, file hashes, wheel and SHA256, run ID/attempt, caller repository and the cookbook revision that ran).
 
 ## Code of Conduct
 

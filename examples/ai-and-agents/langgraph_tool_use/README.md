@@ -7,11 +7,11 @@ Tool-use LangGraph agent with azure-functions-langgraph, routing between a reaso
 ## Run
 
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements.txt
 cp local.settings.json.example local.settings.json
 func start
 ```
 
 ## Endpoints
 
-- `POST /api/agent/tool` — invoke the tool-use agent. JSON body: `{"message": "12 * 3", "thread_id": "optional"}`. The reasoning node routes to a `calculator` tool (for `+`, `-`, `*`), a `time` tool (when the message mentions "time"), or echoes otherwise. Response: `{"response": ..., "tool_used": ..., "thread_id": ...}`.
+- `POST /api/agent/tool` — invoke the tool-use agent. JSON body: `{"message": "12 * 3", "thread_id": "optional"}`. The HTTP route runs the compiled graph. Its reasoning node calls the calculator for one complete binary `+`, `-`, or `*` expression and rejects non-finite operands and results. It calls the time tool for the whole word "time" and echoes other input. Response: `{"response": ..., "tool_used": ..., "thread_id": ...}`.
