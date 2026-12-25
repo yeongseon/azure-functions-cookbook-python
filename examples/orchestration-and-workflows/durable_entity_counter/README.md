@@ -34,3 +34,16 @@ curl -X POST "http://localhost:7071/api/counter/add?value=3"
 curl -X GET "http://localhost:7071/api/counter"
 curl -X POST "http://localhost:7071/api/counter/reset"
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. The signal requests return `200` with a text confirmation. Signals are asynchronous, so a read
+sent immediately afterwards can still show the old value.
+
+```text
+Signaled 'add' operation for durable entity 'counter_entity'.
+{"value": 3}
+Signaled 'reset' operation for durable entity 'counter_entity'.
+```
+
+Reading again after the reset returns `{"value": 0}`.

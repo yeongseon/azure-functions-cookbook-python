@@ -53,3 +53,13 @@ curl "http://localhost:7071/api/diagnostics/summary?code=$FUNCTION_KEY"
 help an attacker fingerprint your app. They default to `AuthLevel.FUNCTION`. In
 production, prefer `AuthLevel.ADMIN` or gate them behind Azure Front Door / APIM with
 IP allowlists.
+
+## Expected Output
+
+Recorded with `func start` on a local host. Both routes return `200`. The summary looks like this (abridged; the results depend on the
+project being scanned):
+
+```text
+GET /api/health               {"status": "healthy"}
+GET /api/diagnostics/summary  {"overall": "pass", "sections": [{"title": "Programming Model", "category": "programming_model", "status": "pass"}, ...]}
+```
