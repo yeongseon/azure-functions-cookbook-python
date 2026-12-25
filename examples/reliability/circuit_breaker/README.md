@@ -59,6 +59,18 @@ sleep 15
 curl "http://localhost:7071/api/circuit-breaker?status=200"
 ```
 
+## Expected Output
+
+Recorded with `func start` on a local host. With the default threshold of 3, the requests above return:
+
+| Request | Status | `breaker.state` |
+| --- | --- | --- |
+| `?status=200` | 200 | `closed` |
+| first and second `?status=503` | 502 | `closed` |
+| third `?status=503` | 502 | `open` |
+| `?status=200` during the cooldown | 503, `"reason": "circuit open"` | `open` |
+| `?status=200` after 15 seconds | 200 | `closed` |
+
 ## Notes
 
 - This sample uses process-local memory, so circuit state is not shared across instances.

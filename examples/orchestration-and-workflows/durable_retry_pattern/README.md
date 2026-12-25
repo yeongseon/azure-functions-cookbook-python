@@ -32,3 +32,11 @@ func start
 ```bash
 curl -X POST "http://localhost:7071/api/start-retry"
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. The `POST` returns `202` with a `statusQueryGetUri`. The activity fails at random
+(60% of attempts), so the finished orchestration is usually `"runtimeStatus": "Completed"` with
+`Succeeded with payload: demo`, but about one run in five uses all three attempts and ends as
+`"Failed"` with `RuntimeError: Transient activity failure. Please retry.` That is the demonstration,
+not a setup problem.

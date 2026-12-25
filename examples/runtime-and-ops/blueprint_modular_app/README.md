@@ -41,3 +41,16 @@ curl -X POST http://localhost:7071/api/users -H "Content-Type: application/json"
   -d '{"id":"u1","name":"Ada"}'
 curl http://localhost:7071/api/users/u1
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. In order, the example requests return:
+
+```text
+200 {"status": "healthy"}
+200 {"users": []}
+201 {"id": "u1", "name": "Ada"}
+200 {"id": "u1", "name": "Ada"}
+```
+
+An unknown ID returns `404` with `{"error": "user not found"}`.

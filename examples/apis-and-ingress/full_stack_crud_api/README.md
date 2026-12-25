@@ -87,6 +87,17 @@ curl -X PUT http://localhost:7071/api/items/1 \
 curl -X DELETE http://localhost:7071/api/items/1 -i
 ```
 
+## Expected Output
+
+Recorded with `func start` on a local host. On an empty SQLite database, the example requests return `201`, `200`, `200`, `200` and `204`.
+The first response looks like this (timestamps differ):
+
+```json
+{"id":1,"name":"Widget","description":"Starter item","price":9.99,"created_at":"2026-12-25T14:40:17.716631","updated_at":"2026-12-25T14:40:17.716639"}
+```
+
+A later `GET /api/items/1` returns `404` with an empty body.
+
 ## Adjacent Toolkit Workflow
 
 - Run `azure-functions-doctor` (`pip install azure-functions-doctor`, then `azure-functions-doctor doctor`) before
