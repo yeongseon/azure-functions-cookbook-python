@@ -8,6 +8,7 @@ Event Grid-triggered Azure Function that routes events to different handlers usi
 
 - Python 3.11+
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
+- [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite), started before `func start`. The host keeps the Event Grid webhook's system key in `AzureWebJobsStorage`, so it does not start without it
 - An Event Grid publisher or sample payloads posted to the local Event Grid webhook
 
 ## What It Demonstrates
