@@ -153,6 +153,13 @@ tag that is deliberately tag-only is recorded in the exception registry instead.
 breaking and other user-facing items appear in release notes; audit statuses (`excepted`, `stale`, ...)
 are for maintainers and never appear there.
 
+## Release verification
+
+Toolkit packages verify a candidate or published wheel against this cookbook through the reusable
+`.github/workflows/release-verify.yml`. The inputs, checks, report and caller example are in
+[CONTRIBUTING.md](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/CONTRIBUTING.md#release-verification-contract).
+A run is evidence only when its `status` is `verified`; it never certifies Azure behavior or publishes anything.
+
 ---
 
 ## What is no longer used
