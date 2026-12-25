@@ -61,6 +61,13 @@ update the secret before it does, or no Release PR will appear.
 
 ## Recipe snapshot cadence
 
+> **Snapshot releases are being retired (#550).** `main` is becoming the recipe baseline: use `main` for current
+> recipes, and the `release-verify.yml` workflow (see [Release process](release_process.md)) to
+> check a toolkit package against the cookbook. Existing tags and GitHub Releases are preserved and stay valid for
+> reproducing past recipe states; the snapshot workflows and Release PRs keep running until the cutover that
+> retires them is recorded in #550.
+
+
 This repository intentionally publishes **GitHub source/recipe snapshots**,
 not Python distributions on PyPI. A snapshot signals a coherent, pinned
 set of recipe examples, with evidence appropriate to the examples.
