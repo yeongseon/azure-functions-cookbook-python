@@ -93,7 +93,14 @@ def handle_mcp_request(body: Json) -> tuple[dict[str, Json] | None, int]:
     if not isinstance(params, dict):
         return _json_rpc_error(request_id, -32602, "Invalid params"), 400
 
+    if "id" not in body:
+        # A message without an id is a notification: accept it, run nothing, answer nothing.
+        return None, 202
+
     logger.info("MCP request received")
+
+    if method == "ping":
+        return _json_rpc_response(request_id, {}), 200
 
     if method == "initialize":
         result = {

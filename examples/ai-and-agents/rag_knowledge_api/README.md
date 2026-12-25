@@ -2,7 +2,7 @@
 
 📖 [Full documentation](https://yeongseon.dev/azure-functions-python/cookbook/patterns/ai-and-agents/rag-knowledge-api/)
 
-Demonstrates a minimal RAG API using Azure AI Search and Azure OpenAI, combined with
+Demonstrates a local RAG API shape with an in-memory retrieval stub and optional Azure AI Search and Azure OpenAI extension points, combined with
 `azure-functions-validation-python`, `azure-functions-openapi-python`, and
 `azure-functions-logging-python`.
 
@@ -10,6 +10,10 @@ Demonstrates a minimal RAG API using Azure AI Search and Azure OpenAI, combined 
 > To wire real services, set the Azure AI Search and Azure OpenAI endpoint/key
 > environment variables in `local.settings.json` and replace the stub retriever
 > in `function_app.py` with your search client.
+>
+> `main.bicep` and `main.tf` deploy only the Function App, its plan and storage. They do not
+> create Azure OpenAI or Azure AI Search resources (the stub uses neither); create those yourself
+> when you replace the stub, since both bill while they exist.
 
 ## Endpoints
 - `POST /api/ask` — retrieve knowledge chunks and generate a grounded answer

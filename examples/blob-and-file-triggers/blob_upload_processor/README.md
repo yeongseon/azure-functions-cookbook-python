@@ -22,9 +22,23 @@ Blob-triggered Azure Function that processes uploaded files from `uploads/{name}
 cd examples/blob-and-file-triggers/blob_upload_processor
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
+pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
 func start
+```
+
+## Create the storage resources
+
+The function does not create these. With Azurite running, and after installing the recipe, run once:
+
+```bash
+python -c "from azure.storage.blob import BlobServiceClient; s = BlobServiceClient.from_connection_string('UseDevelopmentStorage=true'); s.create_container('uploads')"
+```
+
+## Run the tests
+
+```bash
+python -m pytest tests
 ```
 
 ## Expected Output

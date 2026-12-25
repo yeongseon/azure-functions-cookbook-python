@@ -14,6 +14,17 @@ Recommended branch prefixes:
 - `chore/` for tooling and maintenance
 - `ci/` for workflow updates
 
+## PR review outcomes
+
+Use the same decision labels for every PR, whether human-authored or AI-assisted:
+
+- **`APPROVE`** a reviewed, non-blocking change; optional suggestions can accompany approval instead of delaying it.
+- **`REQUEST_CHANGES`** for an actionable must-fix defect, with the affected code and required correction clearly identified.
+- **`COMMENT`** when asking a question or when a review is not yet decisive. The author cannot approve their own PR; never imply an AI review is an independent human approval.
+- Code approval and GitHub Actions **run approval** are separate. `action_required`, pending, failed or stale required CI checks do not permit merge, even if a code review is approved. Confirm final-head CI, resolved blocking findings, applicable independent/security/integration requirements and the maintainer's merge decision before merging.
+
+See [AGENTS.md — PR review outcomes](AGENTS.md#pr-review-outcomes-common-decision-rules). Existing repository-specific branch, release, security and required-review safeguards continue to apply.
+
 ## Pull Request Review and Merge Policy
 
 This section is the single source of truth for review and merge expectations.
@@ -37,7 +48,7 @@ issue-linked PR and check it against this list.
 Treat **required GitHub CI checks** at the final PR head as authoritative.
 Local `make check-all` is recommended but not a separate mandatory gate; no
 assumption is made about CI runner hosting. Branch protection, coverage,
-security and docs gates are unchanged by this policy. Oracle, Copilot and
+security and docs gates are unchanged by this policy. Oracle and
 agent-review outputs are advisory only. Resolve or disposition findings, then
 the responsible maintainer decides on merge after verifying CI.
 
@@ -126,12 +137,36 @@ Local development requires Python 3.11 through 3.14, as declared by
 Azure Functions Core Tools, Azurite, Docker, or other cloud credentials are
 required for the standard contributor checks.
 
-From a fresh clone, bootstrap the repository-managed virtual environment and
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. The
+Makefile uses it to create the local virtual environment and install Hatch, and
+Hatch then uses its uv installer to create the Python 3.11 default environment. uv
+does not download an interpreter here: `make bootstrap` needs a Python on `PATH`
+(set `PYTHON=python3.11` to choose one). An already bootstrapped checkout needs no
+uv. From a fresh clone, bootstrap the repository-managed virtual environment and
 Hatch environment with the existing Makefile target:
 
 ```bash
+git clone https://github.com/yeongseon/azure-functions-cookbook-python.git
+cd azure-functions-cookbook-python
 make install
 ```
+
+The Makefile needs a POSIX `make` and shell, so these commands work on Linux,
+macOS and WSL 2 (recommended on Windows; clone inside the Linux filesystem). In
+native PowerShell, `make` and `.venv\Scripts\hatch.exe` are not available. Install
+uv, then create the environment and run the Hatch scripts the `make` targets wrap
+(they are defined in `pyproject.toml`) yourself:
+
+```powershell
+uv venv --no-python-downloads --python 3.11 .venv
+uv pip install --python .venv\Scripts\python.exe hatch
+.venv\Scripts\hatch.exe env create
+.venv\Scripts\hatch.exe run lint
+```
+
+The native PowerShell sequence has not been run end to end; WSL 2 is the
+supported route on Windows. Any command that goes through the Makefile -- or a
+lint/typecheck script that calls it -- needs WSL 2.
 
 Then run the standard verification commands:
 
@@ -235,6 +270,23 @@ Examples are part of the supported API experience and should stay verified.
 - Keep one complex example for advanced integration patterns.
 - Add or update smoke tests whenever an example changes.
 - Prefer lightweight smoke coverage over infrastructure-heavy end-to-end tests.
+
+## Adding Tests
+
+Each new test covers a distinct public contract, regression, or failure mode.
+Before adding one:
+
+- Reuse an existing fixture or parameterization instead of a near-copy, and do
+  not multiply per-recipe cases for a rule that one check over all recipes
+  already enforces (for example `check_recipes`).
+- Do not assert incidental implementation details, and do not add exhaustive
+  redundant combinations.
+- If a change grows the suite materially, say so in the PR with the measured
+  cost (collected count and wall time before and after) and the risk it covers.
+
+Reviewers check this in ordinary review. There is no count cap and no extra CI
+job. Removing a test is fine when a retained test fails for the same mutation;
+name that test in the PR.
 
 ## Comments and Docstrings in Recipes
 

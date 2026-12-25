@@ -49,7 +49,12 @@ The negotiate endpoint creates a Web PubSub access token through the SDK, and th
 ```python
 @app.route(route="websocket/publish", methods=["POST"])
 @with_context
-@openapi(summary="Publish Web PubSub message", tags=["Realtime"], route="/api/websocket/publish", method="post")
+@openapi(
+    summary="Publish Web PubSub message",
+    tags=["Realtime"],
+    route="/api/websocket/publish",
+    method="post",
+)
 @validate_http(body=PublishRequest)
 def publish(req: func.HttpRequest, body: PublishRequest) -> func.HttpResponse:
     client = _build_webpubsub_client()
@@ -64,7 +69,8 @@ The callback endpoint handles upstream events from Web PubSub and logs CloudEven
 3. `pip install -e ".[dev]"`
 4. Copy `local.settings.json.example` to `local.settings.json`.
 5. Set `WebPubSubConnectionString` and `WEBPUBSUB_HUB_NAME`.
-6. Run `func start` and test negotiate, publish, and callback routes.
+6. Set `WEBPUBSUB_DEV_USER_ID` to a test user (local only; in Azure the identity comes from App Service authentication).
+7. Run `func start` and test negotiate, publish, and callback routes.
 
 ## Expected Output
 ```text
@@ -73,10 +79,13 @@ The callback endpoint handles upstream events from Web PubSub and logs CloudEven
 [Information] Received Web PubSub upstream callback event_type=azure.webpubsub.sys.connected
 ```
 
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+
 ## Production Considerations
 - Token scope: issue least-privilege roles and short expirations.
-- Trust boundary: restrict who can call publish endpoints.
-- Callback validation: verify Web PubSub callback origin and event type handling.
+- Trust boundary: `negotiate` and `publish` take the caller from `X-MS-CLIENT-PRINCIPAL-ID`, which only App Service authentication (Easy Auth) sets and overwrites; they return `401` without it, so put authentication in front of them. `publish` also requires `user_id` to match the caller. Any authenticated caller can still publish to any room, so add room authorization for real use.
+- Callback validation: `OPTIONS` answers only for the configured Web PubSub host, and `POST` requires a valid `ce-signature` (HMAC-SHA256 of `ce-connectionid` with the access key).
 - Fan-out cost: understand service limits and concurrent connection pricing.
 - History: persist important events elsewhere if reconnect replay matters.
 

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import azure.functions as func
 
-from app.services.enqueue_service import build_queue_message, validate_payload
+from app.services.enqueue_service import build_queue_message, fits_in_queue, validate_payload
 
 enqueue_blueprint = func.Blueprint()
 logger = logging.getLogger(__name__)
@@ -40,9 +40,13 @@ def enqueue_task(req: func.HttpRequest, msg: func.Out[str]) -> func.HttpResponse
 
     message_id = str(uuid4())
     queue_message = build_queue_message(payload, message_id)
+    if not fits_in_queue(queue_message):
+        return _json_response(
+            {"error": "The task exceeds the 48 KiB queue message limit."}, status_code=413
+        )
     msg.set(json.dumps(queue_message))
 
-    logger.info("Queued task %s of type %s", message_id, payload["task_type"])
+    logger.info("Queued task %s of type %r", message_id, payload["task_type"])
     return _json_response(
         {
             "status": "accepted",

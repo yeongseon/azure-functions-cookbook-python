@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
@@ -10,11 +11,12 @@ from functools import lru_cache
 from typing import Any
 
 import azure.functions as func
+from azure.core.exceptions import AzureError
 from azure.cosmos import CosmosClient, exceptions
 from azure_functions_db import DbBindings, DbOut
-from azure_functions_logging import get_logger, setup_logging
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -63,6 +65,9 @@ def _parse_order_payload(req: func.HttpRequest) -> dict[str, Any]:
     except (InvalidOperation, TypeError) as exc:
         raise ValueError("Field 'amount' must be numeric.") from exc
 
+    # NaN cannot be compared, and a huge finite Decimal still overflows float.
+    if not amount.is_finite() or not math.isfinite(float(amount)):
+        raise ValueError("Field 'amount' must be a finite number.")
     if amount < 0:
         raise ValueError("Field 'amount' must be zero or greater.")
 
@@ -168,11 +173,13 @@ def _build_dispatch_record(
 def create_order(req: func.HttpRequest) -> func.HttpResponse:
     try:
         payload = _parse_order_payload(req)
-        order_document = _build_order_document(payload)
-        outbox_document = _build_outbox_document(order_document)
-        _store_order_and_outbox(order_document, outbox_document)
     except ValueError as exc:
         return _json_response({"message": str(exc)}, status_code=400)
+
+    order_document = _build_order_document(payload)
+    outbox_document = _build_outbox_document(order_document)
+    try:
+        _store_order_and_outbox(order_document, outbox_document)
     except exceptions.CosmosBatchOperationError as exc:
         logger.exception("Transactional batch failed.")
         return _json_response(
@@ -187,6 +194,15 @@ def create_order(req: func.HttpRequest) -> func.HttpResponse:
         return _json_response(
             {"message": "Cosmos DB request failed while storing the order."},
             status_code=500,
+        )
+    except AzureError:
+        logger.exception("Cosmos DB could not be reached.")
+        return _json_response({"message": "Cosmos DB could not be reached."}, status_code=502)
+    except ValueError:
+        # The SDK raises ValueError for a malformed key or endpoint, not for the request.
+        logger.exception("Cosmos DB settings are invalid.")
+        return _json_response(
+            {"message": "The service is not configured correctly."}, status_code=500
         )
 
     logger.info(

@@ -116,13 +116,22 @@ def _port_open(port: int) -> bool:
         return False
 
 
-def _wait_port(port: int, timeout: float) -> bool:
+def _wait_port(port: int, timeout: float, owner: subprocess.Popen[bytes] | None = None) -> bool:
+    """Wait for *port* to accept connections; give up at once if its *owner* process exits."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if _port_open(port):
             return True
+        if owner is not None and owner.poll() is not None:
+            return False
         time.sleep(0.5)
     return False
+
+
+def _print_log_tail(title: str, log: Path) -> None:
+    if log.exists():
+        tail = log.read_text(errors="replace").splitlines()[-60:]
+        print(f"--- {title} (tail) ---\n" + "\n".join(tail), file=sys.stderr)
 
 
 def _stop(proc: subprocess.Popen[bytes]) -> None:
@@ -189,6 +198,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
     workdir = Path(tempfile.mkdtemp(prefix="host-smoke-"))
     func_log = workdir / "func-host.log"
+    azurite_log = workdir / "azurite.log"
     azurite: subprocess.Popen[bytes] | None = None
     host: subprocess.Popen[bytes] | None = None
     port = _free_port()
@@ -201,20 +211,26 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         if not args.no_azurite:
             if _port_open(10000):
                 raise HostSmokeError("port 10000 is already in use; stop the other Azurite first")
-            azurite = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
-                [
-                    str(azurite_exe),
-                    "--silent",
-                    "--skipApiVersionCheck",
-                    "--location",
-                    str(workdir / "azurite"),
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-            if not _wait_port(10000, 30):
-                raise HostSmokeError("Azurite did not open port 10000")
+            with azurite_log.open("wb") as azurite_sink:
+                azurite = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+                    [
+                        str(azurite_exe),
+                        "--silent",
+                        "--skipApiVersionCheck",
+                        "--location",
+                        str(workdir / "azurite"),
+                    ],
+                    stdout=azurite_sink,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                )
+            if not _wait_port(10000, 30, azurite):
+                reason = (
+                    "exited before opening port 10000"
+                    if azurite.poll() is not None
+                    else "did not open port 10000 within 30s"
+                )
+                raise HostSmokeError(f"Azurite {reason}")
         with func_log.open("wb") as sink:
             host = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
                 [func_exe, "start", "--python", "--port", str(port)],
@@ -270,9 +286,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             "result": "passed",
         }
     except HostSmokeError:
-        if func_log.exists():
-            tail = func_log.read_text(errors="replace").splitlines()[-60:]
-            print("--- func host log (tail) ---\n" + "\n".join(tail), file=sys.stderr)
+        _print_log_tail("azurite log", azurite_log)
+        _print_log_tail("func host log", func_log)
         raise
     finally:
         for proc in (host, azurite):

@@ -23,3 +23,14 @@ def test_drift_is_reported_for_a_wrong_count() -> None:
     problems = checker.find_drift(counts)
     assert any("azure-functions-openapi" in p for p in problems)
     assert len(problems) == 2  # English README and docs/toolkit-usage.md
+
+
+def test_recipe_group_drift_is_reported() -> None:
+    readme = (checker.REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    usage = checker.USAGE_DOC.read_text(encoding="utf-8")
+    stale_readme = readme.replace("recipes declare at least one toolkit", "wrong count")
+    stale_usage = usage.replace("recipes** are plain", "recipes** count changed")
+    stale_usage = stale_usage.replace("| [Blob RAG Ingestion]", "Removed row: [Blob RAG Ingestion]")
+    problems = checker._recipe_group_drift(stale_readme, stale_usage)
+    assert len(problems) == 3
+    assert "recipe table row totals differ" in problems[-1]

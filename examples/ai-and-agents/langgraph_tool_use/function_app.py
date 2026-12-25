@@ -11,19 +11,22 @@ The family packages are hard dependencies so API drift fails during import.
 
 from __future__ import annotations
 
+import math
+import operator
+import re
 import uuid
 from datetime import UTC
 from typing import Any
 
 import azure.functions as func
 from azure_functions_langgraph import LangGraphApp
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 from pydantic import BaseModel
 
 _langgraph_app = LangGraphApp()
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 
 
@@ -42,19 +45,25 @@ class InvokeResponse(BaseModel):
 
 
 # --- Tools -----------------------------------------------------------------
-def calculator_tool(expression: str) -> str:
-    """Evaluate a simple ``a + b`` / ``a * b`` style arithmetic expression."""
-    import operator
+_NUMBER = r"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+_OPERAND = rf"[+-]?(?:{_NUMBER}|(?ai:inf(?:inity)?|nan))"
+_EXPRESSION = re.compile(rf"({_OPERAND})\s*([+*-])\s*({_OPERAND})")
+_TIME_WORD = re.compile(r"\btime\b", re.IGNORECASE)
+_OPERATIONS = {"+": operator.add, "-": operator.sub, "*": operator.mul}
 
-    ops = {"+": operator.add, "-": operator.sub, "*": operator.mul}
-    for symbol, fn in ops.items():
-        if symbol in expression:
-            left, _, right = expression.partition(symbol)
-            try:
-                return str(fn(float(left.strip()), float(right.strip())))
-            except ValueError:
-                return "could not parse operands"
-    return "no supported operator found"
+
+def calculator_tool(expression: str) -> str:
+    """Evaluate one binary arithmetic operation on finite operands."""
+    match = _EXPRESSION.fullmatch(expression.strip())
+    if match is None:
+        return "could not parse operands"
+
+    left, symbol, right = match.groups()
+    left_value, right_value = float(left), float(right)
+    result = _OPERATIONS[symbol](left_value, right_value)
+    if not all(math.isfinite(value) for value in (left_value, right_value, result)):
+        return "operands and result must be finite"
+    return str(result)
 
 
 def time_tool(_query: str) -> str:
@@ -66,10 +75,9 @@ def time_tool(_query: str) -> str:
 
 def _select_tool(message: str) -> tuple[str, str]:
     """Route the message to a tool; return (tool_name, tool_output)."""
-    lower = message.lower()
-    if any(sym in message for sym in ("+", "-", "*")):
+    if _EXPRESSION.fullmatch(message.strip()):
         return "calculator", calculator_tool(message)
-    if "time" in lower:
+    if _TIME_WORD.search(message):
         return "time", time_tool(message)
     return "none", f"No tool matched; echoing: {message}"
 
@@ -117,7 +125,11 @@ def invoke_tool_agent(
     req: func.HttpRequest, body: InvokeRequest, context: func.Context
 ) -> func.HttpResponse:
     thread_id = body.thread_id or str(uuid.uuid4())
-    tool_name, output = _select_tool(body.message)
+    if graph is not None:
+        result = graph.invoke({"message": body.message})
+        tool_name, output = result["tool_used"], result["response"]
+    else:
+        tool_name, output = _select_tool(body.message)
     logger.info("Invoking tool agent", extra={"thread_id": thread_id, "tool": tool_name})
     payload = InvokeResponse(response=output, tool_used=tool_name, thread_id=thread_id)
     return func.HttpResponse(

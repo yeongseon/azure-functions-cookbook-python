@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import azure.functions as func
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http as _validate_http
 from pydantic import BaseModel, Field
@@ -87,7 +87,7 @@ try:
 except ImportError:
     AzureOpenAI = None
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = df.DFApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
@@ -140,13 +140,13 @@ def _json_response(model: BaseModel, *, status_code: int = 200) -> func.HttpResp
 
 
 @app.route(route="pipeline/start", methods=["POST"])
+@app.durable_client_input(client_name="client")
 @with_context
 @openapi(
     summary="Start durable AI pipeline",
     description="Starts a durable workflow that embeds, searches, and generates an answer.",
     tags=["ai"],
 )
-@app.durable_client_input(client_name="client")
 @validate_http(body=PipelineRequest, response_model=PipelineStartResponse, status_code=202)
 async def start_pipeline(
     req: func.HttpRequest, body: PipelineRequest, client: Any, context: func.Context
@@ -201,7 +201,7 @@ def pipeline_orchestrator(context: Any) -> Any:
 
 
 @app.activity_trigger(input_name="payload")
-def embed_query(payload: dict[str, Any]) -> list[float]:
+def embed_query(payload: dict) -> list[float]:
     client = _openai_client()
     if client is None:
         return [0.12, 0.34, 0.56]
@@ -215,7 +215,7 @@ def embed_query(payload: dict[str, Any]) -> list[float]:
 
 
 @app.activity_trigger(input_name="payload")
-def search_documents(payload: dict[str, Any]) -> list[dict[str, Any]]:
+def search_documents(payload: dict) -> list[dict[str, Any]]:
     client = _search_client()
     if client is None or VectorizedQuery is None:
         return [
@@ -250,7 +250,7 @@ def search_documents(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 @app.activity_trigger(input_name="payload")
-def generate_answer(payload: dict[str, Any]) -> str:
+def generate_answer(payload: dict) -> str:
     documents = payload.get("documents", [])
     context_text = "\n".join(document.get("content", "") for document in documents)
     client = _openai_client()

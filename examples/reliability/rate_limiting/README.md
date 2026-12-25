@@ -55,5 +55,22 @@ curl "http://localhost:7071/api/rate-limit?client_id=demo"
 ## Notes
 
 - This sample uses one in-memory bucket for readability, so limits are per-process rather than shared.
+- All callers in a process share that bucket. `client_id` is only echoed and logged; it does not
+  give each client its own limit.
 - For production, move the counter to Redis, Durable Entities, Cosmos DB, or Azure API Management when limits must be consistent across instances.
 - For gateway-level throttling patterns, see [API Management flexible throttling](https://learn.microsoft.com/en-us/azure/api-management/api-management-sample-flexible-throttling).
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The `GET /api/rate-limit` response `200` uses `RateLimitResponse`.

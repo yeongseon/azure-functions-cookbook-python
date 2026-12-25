@@ -66,6 +66,31 @@ AFFECTED_HANDLERS: list[tuple[str, str]] = [
     ("apis-and-ingress/apim_function_backend", "get_catalog_item"),
     ("data-and-pipelines/db_input_output", "create_item"),
     ("data-and-pipelines/db_input_output", "list_items"),
+    # Model-returning handlers behind the ``serialize`` adapter (#606).
+    ("apis-and-ingress/openapi_inference", "inferred_greeting"),
+    ("apis-and-ingress/openapi_inference_opt_out", "inferred_greeting"),
+    ("apis-and-ingress/openapi_inference_opt_out", "opted_out_greeting"),
+    # Trigger and activity annotations the worker rejects, and Durable/queue
+    # decorator order (#602, #603, #607, #616, #619, #621).
+    ("data-and-pipelines/change_feed_processor", "process_cosmos_changes"),
+    ("async-apis-and-jobs/async_http_polling", "start_report_job"),
+    ("async-apis-and-jobs/async_http_polling", "generate_report_activity"),
+    ("ai-and-agents/durable_ai_pipeline", "start_pipeline"),
+    ("ai-and-agents/durable_ai_pipeline", "embed_query"),
+    ("ai-and-agents/durable_ai_pipeline", "search_documents"),
+    ("ai-and-agents/durable_ai_pipeline", "generate_answer"),
+    ("runtime-and-ops/cold_start_mitigation", "warmup"),
+    ("messaging-and-pubsub/claim_check_pattern", "enqueue_claim_check"),
+    ("messaging-and-pubsub/claim_check_pattern", "process_claim_check"),
+    ("streams-and-telemetry/eventhub_batch_window", "process_eventhub_batch_window"),
+    ("orchestration-and-workflows/durable_retry_pattern", "flaky_activity"),
+    ("orchestration-and-workflows/async_job_lifecycle", "run_async_job_activity"),
+    ("orchestration-and-workflows/saga_compensation", "refund_payment"),
+    ("orchestration-and-workflows/saga_compensation", "release_inventory"),
+    ("orchestration-and-workflows/durable_singleton_monitor", "start_monitor"),
+    ("orchestration-and-workflows/durable_singleton_monitor", "emit_alert"),
+    ("scheduled-and-background/durable_timer_reminder", "start_reminder"),
+    ("scheduled-and-background/durable_timer_reminder", "send_reminder"),
 ]
 
 

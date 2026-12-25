@@ -9,6 +9,7 @@ Grid-triggered subscriber that logs the resulting events.
 
 - Python 3.11+
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
+- [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite), started before `func start`. The host keeps the Event Grid webhook's system key in `AzureWebJobsStorage`, so it does not start without it
 - An Event Grid custom topic endpoint and access key
 - Optional but recommended: an Event Grid subscription that routes the custom topic to `handle_order_domain_event`
 
@@ -50,9 +51,23 @@ To simulate the subscriber locally, post a sample Event Grid payload to the webh
 
 ```bash
 curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=handle_order_domain_event" \
+  -H "aeg-event-type: Notification" \
   -H "Content-Type: application/json" \
   -d '[{"id":"evt-1001","topic":"demo","subject":"/orders/ORD-1001","eventType":"Contoso.Orders.OrderPlaced","eventTime":"2026-01-01T00:00:00Z","data":{"orderId":"ORD-1001","customerId":"C-42","amount":149.99,"currency":"USD","status":"OrderPlaced"},"dataVersion":"1.0","metadataVersion":"1"}]'
 ```
+
+## Check the subscription handshake
+
+Event Grid validates a webhook endpoint before it delivers events. To see the same exchange locally:
+
+```bash
+curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=handle_order_domain_event" \
+  -H "Content-Type: application/json" \
+  -H "aeg-event-type: SubscriptionValidation" \
+  -d '[{"id":"1","topic":"local","subject":"","eventType":"Microsoft.EventGrid.SubscriptionValidationEvent","eventTime":"2026-01-01T00:00:00Z","data":{"validationCode":"local-code"},"dataVersion":"1","metadataVersion":"1"}]'
+```
+
+The host answers `{"validationResponse":"local-code"}` without running the function.
 
 ## Expected Output
 

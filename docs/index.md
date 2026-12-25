@@ -133,7 +133,7 @@ the toolkit libraries the way a real application would.
 
 - [MCP Server](patterns/ai-and-agents/mcp-server-example.md) — Model Context Protocol server example
 - [LangGraph Agent](patterns/ai-and-agents/langgraph-agent.md) — LangGraph RAG agent
-- [RAG Knowledge API](patterns/ai-and-agents/rag-knowledge-api.md) — RAG search endpoint
+- [RAG Knowledge API](patterns/ai-and-agents/rag-knowledge-api.md) — RAG API shape with a local retrieval stub
 - [LangGraph RAG Agent](patterns/ai-and-agents/langgraph-rag-agent.md) — LangGraph agent deployment
 - [Azure OpenAI Direct Chat](patterns/ai-and-agents/openai-direct-chat.md) — chat completion endpoint
 - [Durable AI Pipeline](patterns/ai-and-agents/durable-ai-pipeline.md) — multi-step AI orchestration

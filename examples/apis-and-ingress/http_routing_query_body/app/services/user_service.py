@@ -40,8 +40,17 @@ def get_user_by_id(user_id: str) -> dict[str, str] | None:
     return USERS.get(user_id)
 
 
+def _has_non_string_fields(payload: dict[str, Any]) -> bool:
+    return any(key in payload and not isinstance(payload[key], str) for key in ("name", "email"))
+
+
+_NOT_STRINGS = {"error": "Fields 'name' and 'email' must be strings."}
+
+
 def create_user(payload: dict[str, Any]) -> tuple[dict[str, str], int]:
     global _NEXT_AUTO_ID
+    if _has_non_string_fields(payload):
+        return dict(_NOT_STRINGS), 400
     name = str(payload.get("name", "")).strip()
     email = str(payload.get("email", "")).strip()
     if not name or not email:
@@ -65,6 +74,8 @@ def update_user(user_id: str, payload: dict[str, Any]) -> tuple[dict[str, str], 
     existing = USERS.get(user_id)
     if existing is None:
         return {"error": f"User '{user_id}' not found."}, 404
+    if _has_non_string_fields(payload):
+        return dict(_NOT_STRINGS), 400
 
     name = str(payload.get("name", existing["name"]))
     email = str(payload.get("email", existing["email"]))
