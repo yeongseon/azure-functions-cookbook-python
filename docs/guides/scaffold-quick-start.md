@@ -256,17 +256,14 @@ Swagger UI is served at `http://localhost:7071/api/docs`.
 ## Regeneration Boundary (the committed recipe)
 
 [`examples/apis-and-ingress/scaffold_walkthrough_app`](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/scaffold_walkthrough_app)
-is the output of `afs api new scaffold_walkthrough_app` with scaffold 0.9.1, regenerated and compared
-file by file. It is not byte-identical, on purpose. Differences from the raw 0.9.1 output:
+is the output of `afs api new scaffold_walkthrough_app` with scaffold 0.10.0. Differences from the raw
+output:
 
 - Python baseline lowered to 3.11 (`requires-python`, Ruff `target-version`, mypy `python_version`
   and the README text) to match this repository's support range.
-- Dependency floors raised to this repository's tested floors (`azure-functions-logging>=0.15.0`,
-  `azure-functions-openapi>=0.30.0`, `azure-functions-validation>=0.16.0`, `pydantic>=2.11.0`) in
-  `pyproject.toml` and `requirements.txt`.
-- `app/services/webhook_service.py`: signature check hardened so a non-ASCII signature header returns
-  an invalid result instead of raising.
+- Dependency floors raised to this repository's tested floors (`azure-functions>=1.23.0`,
+  `azure-functions-logging>=0.15.0`) in `pyproject.toml` and `requirements.txt`.
+- The `orjson` dependency removed from both files: the generated code does not import it, and the
+  repository's dependency policy blocks it.
+- The README adds a note on these differences.
 - Recipe-only files that the generator does not emit (`recipe.yaml`, `.github/workflows/ci.yml`).
-
-`function_app.py`, including its OpenAPI wiring, is verbatim 0.9.1 output. It therefore still has the
-limitation described above: the recipe has not yet been regenerated from scaffold 0.10.0.

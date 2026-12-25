@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import azure.functions as func
-from azure_functions_openapi.spec import get_openapi_json, get_openapi_yaml
-from azure_functions_openapi.swagger_ui import render_swagger_ui
+from azure_functions_openapi import register_openapi_routes
 
 from app.core.logging import configure_logging
 from app.functions.health import health_blueprint
@@ -18,22 +19,13 @@ app.register_functions(health_blueprint)
 app.register_functions(webhooks_blueprint)
 
 
-@app.route(route="openapi.json", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-def openapi_json(req: func.HttpRequest) -> func.HttpResponse:
-    return func.HttpResponse(
-        body=get_openapi_json(title="scaffold_walkthrough_app", version="0.1.0"),
-        mimetype="application/json",
-    )
-
-
-@app.route(route="openapi.yaml", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-def openapi_yaml(req: func.HttpRequest) -> func.HttpResponse:
-    return func.HttpResponse(
-        body=get_openapi_yaml(title="scaffold_walkthrough_app", version="0.1.0"),
-        mimetype="text/yaml",
-    )
-
-
-@app.route(route="docs", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
-def swagger_ui(req: func.HttpRequest) -> func.HttpResponse:
-    return render_swagger_ui(openapi_url="/api/openapi.json")
+# Public documentation is a local/demo choice; restrict or remove these routes before production.
+# The /docs, /openapi.json and /openapi.yaml routes honor host.json's extensions.http.routePrefix.
+register_openapi_routes(
+    app,
+    title="scaffold_walkthrough_app",
+    version="0.1.0",
+    route_prefix=None,
+    host_json=Path(__file__).with_name("host.json"),
+    auth_level=func.AuthLevel.ANONYMOUS,
+)

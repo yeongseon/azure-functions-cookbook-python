@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import logging
 import os
+import re
 import uuid
 from datetime import UTC, datetime
 
@@ -31,16 +32,11 @@ def verify_signature(payload: bytes, signature: str, secret: str) -> bool:
     """
     if not signature.startswith("sha256="):
         return False
-
-    # hmac.compare_digest's str overload only accepts ASCII; a malformed
-    # header (e.g. non-ASCII text after "sha256=") would otherwise raise
-    # TypeError instead of being treated as an ordinary invalid signature.
-    candidate_digest = signature.removeprefix("sha256=")
-    if len(candidate_digest) != hashlib.sha256().digest_size * 2 or not candidate_digest.isascii():
+    digest = signature.removeprefix("sha256=")
+    if not re.fullmatch(r"[0-9a-fA-F]+", digest):
         return False
-
     expected = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(candidate_digest, expected)
+    return hmac.compare_digest(digest, expected)
 
 
 class WebhookStore:
@@ -70,10 +66,8 @@ class WebhookStore:
             oldest_key = next(iter(self._deliveries))
             del self._deliveries[oldest_key]
         logger.info(
-            "Webhook accepted: delivery_id=%s event_type=%s source=%s",
+            "Webhook accepted: delivery_id=%s",
             delivery_id,
-            event_type,
-            source,
         )
         return entry
 
