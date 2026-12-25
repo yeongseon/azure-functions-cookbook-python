@@ -12,6 +12,13 @@ HTTP Backend-for-Frontend facade that aggregates multiple backend service calls 
 - Fan-out to profile, orders, and recommendations backends
 - Response shaping into one frontend-friendly JSON payload
 
+## Upstream Failures
+
+The three backends are called one after another, each with its own
+`BACKEND_TIMEOUT_SECONDS` limit. A timeout returns `504`; a connection error, an
+error status or an unexpected body returns `502`. Both responses are JSON
+(`{"error": "..."}`), and no partial dashboard is returned.
+
 ## Prerequisites
 
 - Python 3.11+

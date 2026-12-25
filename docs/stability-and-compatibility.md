@@ -69,13 +69,14 @@ other uses of the package.
   matrix, not a required PR check, and is not an Azure check. The recipe README states that its
   lock does not promise exactly-once tool effects.
 - **`servicebus_langgraph_agent` is unit-level only.** It uses the adapter's Service Bus trigger,
-  which that package documents as experimental, and declares `>=0.12.0,<0.18` (its tests passed locally on 0.12.2, 0.13.0 and 0.17.0). Offline tests call the
+  which that package documents as experimental, and declares `>=0.12.0,<0.19` (its tests passed locally on 0.12.2, 0.13.0, 0.17.0 and 0.18.0). Offline tests call the
   generated handler with synthetic messages; no Functions host, Service Bus broker, lock expiry,
   dead-lettering or session behavior has been exercised. Its checkpointer is process-local.
 - **No streaming in these recipes.** `personal_langgraph_agent` registers its graph with
   `stream=False`; streaming is not demonstrated or tested by any LangGraph recipe.
-- **`langgraph_agent` does not call the compiled graph** from its HTTP handler; it returns a
-  deterministic echo so it runs without model credentials. It shows registration, not execution.
+- **`langgraph_agent` runs the compiled graph** from its HTTP handler when LangGraph is
+  available. The graph returns a deterministic echo without model credentials or a
+  checkpointer; the handler returns the same echo if LangGraph is unavailable.
 - **Thread IDs are not authentication.** They separate checkpoints, not users.
 
 ## Constraints file versus a meta-package

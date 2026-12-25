@@ -48,7 +48,7 @@ issue-linked PR and check it against this list.
 Treat **required GitHub CI checks** at the final PR head as authoritative.
 Local `make check-all` is recommended but not a separate mandatory gate; no
 assumption is made about CI runner hosting. Branch protection, coverage,
-security and docs gates are unchanged by this policy. Oracle, Copilot and
+security and docs gates are unchanged by this policy. Oracle and
 agent-review outputs are advisory only. Resolve or disposition findings, then
 the responsible maintainer decides on merge after verifying CI.
 
@@ -270,6 +270,23 @@ Examples are part of the supported API experience and should stay verified.
 - Keep one complex example for advanced integration patterns.
 - Add or update smoke tests whenever an example changes.
 - Prefer lightweight smoke coverage over infrastructure-heavy end-to-end tests.
+
+## Adding Tests
+
+Each new test covers a distinct public contract, regression, or failure mode.
+Before adding one:
+
+- Reuse an existing fixture or parameterization instead of a near-copy, and do
+  not multiply per-recipe cases for a rule that one check over all recipes
+  already enforces (for example `check_recipes`).
+- Do not assert incidental implementation details, and do not add exhaustive
+  redundant combinations.
+- If a change grows the suite materially, say so in the PR with the measured
+  cost (collected count and wall time before and after) and the risk it covers.
+
+Reviewers check this in ordinary review. There is no count cap and no extra CI
+job. Removing a test is fine when a retained test fails for the same mutation;
+name that test in the PR.
 
 ## Comments and Docstrings in Recipes
 

@@ -22,9 +22,38 @@ Queue-triggered Azure Function that parses and processes task messages.
 cd examples/messaging-and-pubsub/queue_consumer
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
+pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
 func start
+```
+
+## Create the storage resources
+
+The function does not create these. With Azurite running, and after installing the recipe, run once:
+
+```bash
+pip install azure-storage-queue
+python -c "from azure.storage.queue import QueueClient; QueueClient.from_connection_string('UseDevelopmentStorage=true', 'outbound-tasks').create_queue()"
+```
+
+The host expects base64-encoded queue messages. `send_message` sends plain text by default, which
+goes straight to the poison queue, so set the encoding when you send a test message:
+
+```python
+from azure.storage.queue import QueueClient, TextBase64EncodePolicy
+
+queue = QueueClient.from_connection_string(
+    "UseDevelopmentStorage=true",
+    "outbound-tasks",
+    message_encode_policy=TextBase64EncodePolicy(),
+)
+queue.send_message('{"task_type": "report", "payload": {}}')
+```
+
+## Run the tests
+
+```bash
+python -m pytest tests
 ```
 
 ## Expected Output

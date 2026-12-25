@@ -50,6 +50,11 @@ resource "azurerm_storage_account" "storage" {
   allow_nested_items_to_be_public = false
 }
 
+resource "azurerm_storage_queue" "outbound_tasks" {
+  name                 = "outbound-tasks"
+  storage_account_name = azurerm_storage_account.storage.name
+}
+
 resource "azurerm_service_plan" "plan" {
   name                = "${var.base_name}-plan"
   resource_group_name = azurerm_resource_group.rg.name

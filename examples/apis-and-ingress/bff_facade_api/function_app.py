@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from typing import Any
@@ -69,11 +70,21 @@ def _fetch_backend(
     )
     response.raise_for_status()
     payload = response.json()
+    if not isinstance(payload, dict) or not isinstance(payload.get("args") or {}, dict):
+        raise ValueError(f"Backend '{source}' returned an unexpected JSON shape.")
     logger.info(
         "Fetched backend response.",
         extra={"source": source, "customer_id": customer_id, "status_code": response.status_code},
     )
     return payload
+
+
+def _gateway_error(message: str, *, status_code: int) -> func.HttpResponse:
+    return func.HttpResponse(
+        body=json.dumps({"error": message}),
+        status_code=status_code,
+        mimetype="application/json",
+    )
 
 
 def _normalize_httpbin_fragment(
@@ -121,6 +132,17 @@ def _json_response(payload: BaseModel, *, status_code: int = 200) -> func.HttpRe
 )
 @validate_http(query=DashboardQuery, response_model=DashboardResponse)
 def dashboard(req: func.HttpRequest, query: DashboardQuery) -> func.HttpResponse:
+    try:
+        return _aggregate(req, query)
+    except requests.Timeout:
+        logger.warning("Backend request timed out.", extra={"customer_id": query.customer_id})
+        return _gateway_error("A backend service timed out.", status_code=504)
+    except (requests.RequestException, ValueError):
+        logger.warning("Backend request failed.", extra={"customer_id": query.customer_id})
+        return _gateway_error("A backend service request failed.", status_code=502)
+
+
+def _aggregate(req: func.HttpRequest, query: DashboardQuery) -> func.HttpResponse:
     profile_payload = _fetch_backend(
         PROFILE_SERVICE_URL,
         source="profile",

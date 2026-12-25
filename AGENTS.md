@@ -54,6 +54,7 @@ Use `make security-manifest`, `make security-static`, `make security-semgrep`,
 - Runtime code must remain compatible with Python 3.11+.
 - Keep recipe examples, documentation, and tests synchronized.
 - When adding a new recipe, add a corresponding test and documentation entry.
+- Each new test covers a distinct public contract, regression, or failure mode; reuse existing fixtures and parameterization, avoid redundant combinations, and explain material suite growth with measured cost (see CONTRIBUTING.md, "Adding Tests").
 
 ### Documentation & Translations
 - English documentation (`README.md`, `docs/`) is canonical. Translated READMEs are labeled snapshots that may lag; they are refreshed at releases or important user-facing changes, and a PR is not blocked by translation drift.
@@ -90,6 +91,9 @@ Apply the same outcome rules to human-authored and AI-assisted PRs. Review the a
 This section standardizes review **outcomes**, not branch protection, required reviewer counts, contributor reservations, release cadence or project-specific safety gates.
 
 ## Unified PR Review and Merge Policy
+
+Agents must not request or re-request GitHub Copilot code review on pull requests,
+including after new pushes. Do not wait for a Copilot review before merging.
 
 The same standards apply to human-authored and AI-assisted changes. There is
 no required AI-specific design, code review or approval route. The review

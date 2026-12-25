@@ -64,7 +64,7 @@ activated by Event Grid notifications instead of blob polling.
     connection="AzureWebJobsStorage",
     source=func.BlobSource.EVENT_GRID,
 )
-@db.output("out", url="%DB_URL%", table="processed_files")
+@db.output("out", url="%DB_URL%", table="processed_files", action="upsert", conflict_columns=["id"])
 def process_uploaded_file(myblob: func.InputStream, out: DbOut) -> None: ...
 ```
 
@@ -72,7 +72,7 @@ Inside the invocation, the pipeline executes three explicit stages:
 
 1. **Validate**: parse CSV or JSON, require `id`, `category`, and `amount`, and reject empty/invalid files.
 2. **Transform**: normalize categories, coerce numeric amounts, and compute file-level summary fields.
-3. **Persist**: write one processed-file record to the configured database table.
+3. **Persist**: upsert one processed-file record per blob name into the configured database table.
 
 Structured logging surrounds the stages so each invocation emits searchable metadata such as blob name,
 record counts, and persisted row identifiers.
@@ -105,6 +105,8 @@ before starting the Functions host. The binding does not create the table.
 
 Then upload a file into the `incoming` container.
 
+Because this trigger uses `source=EventGrid`, uploading to Azurite alone does not run it locally. Follow [Trigger it locally](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/data-and-pipelines/file_processing_pipeline/README.md#trigger-it-locally).
+
 Example JSON payload:
 
 ```json
@@ -126,7 +128,7 @@ Example JSON payload:
     Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
 
 ## Production Considerations
-- **Idempotency**: include blob name, ETag, or content hash in the persisted record to avoid duplicate side effects.
+- **Idempotency**: the row id is derived from the blob name, so a redelivered event does not add a second row. Include the ETag or a content hash in the id if you must keep every version of a blob.
 - **Schema evolution**: version file formats explicitly when adding or renaming columns.
 - **Large files**: move to chunked parsing or queue-based fan-out when files exceed single-invocation memory limits.
 - **Observability**: log validation failures, transformation counts, and persistence latency with consistent fields.

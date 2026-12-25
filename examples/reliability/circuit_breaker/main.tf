@@ -73,6 +73,6 @@ resource "azurerm_linux_function_app" "function_app" {
     FUNCTIONS_WORKER_RUNTIME       = "python"
     SCM_DO_BUILD_DURING_DEPLOYMENT = "1"
     AzureWebJobsStorage            = azurerm_storage_account.storage.primary_connection_string
-    DOWNSTREAM_API_BASE_URL         = "https://httpstat.us"
+    DOWNSTREAM_API_BASE_URL         = "https://httpbin.org/status"
   }
 }

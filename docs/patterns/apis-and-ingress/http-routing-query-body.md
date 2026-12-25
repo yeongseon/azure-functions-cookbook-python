@@ -122,6 +122,8 @@ def create_user(req: func.HttpRequest) -> func.HttpResponse:
     payload = _parse_json_body(req)
     if payload is None:
         return _json_response({"error": "Request body must be a JSON object."}, status_code=400)
+    if any(key in payload and not isinstance(payload[key], str) for key in ("name", "email")):
+        return _json_response({"error": "Fields 'name' and 'email' must be strings."}, status_code=400)
     name = str(payload.get("name", "")).strip()
     email = str(payload.get("email", "")).strip()
     if not name or not email:
