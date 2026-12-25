@@ -233,21 +233,12 @@ curl http://localhost:7071/api/health
 `/api/health` is anonymous; `/api/webhooks/inbound` requires a function key.
 Swagger UI is served at `http://localhost:7071/api/docs`.
 
-!!! warning "Known limitation of scaffold 0.9.1: the generated OpenAPI document lists the webhook wrongly"
-    With the published scaffold 0.9.1, the generated `function_app.py` builds the document from the
-    global registry only (`get_openapi_json(title=..., version=...)` with no app). Against
-    `azure-functions-openapi` 0.32.1 the generated project served this from
-    `/api/openapi.json`:
-
-    ```json
-    {"/api/health": ["get"], "/api/receive_webhook": ["get"]}
-    ```
-
-    That is `GET /api/receive_webhook` instead of `POST /api/webhooks/inbound`. The route itself works;
-    only the document is wrong. The fix belongs in the scaffold templates and is tracked in
-    [scaffold #537](https://github.com/yeongseon/azure-functions-scaffold-python/issues/537) (webhook
-    path) and [#539](https://github.com/yeongseon/azure-functions-scaffold-python/issues/539)
-    (Swagger URL prefix). Both are unreleased, so a project generated today still has this behavior.
+!!! warning "Scaffold 0.9.1 lists the webhook wrongly: upgrade to 0.10.0 or later"
+    With scaffold 0.9.1, the generated `function_app.py` built the OpenAPI document without the app, so
+    `/api/openapi.json` showed `GET /api/receive_webhook` instead of `POST /api/webhooks/inbound`.
+    The route itself worked; only the document was wrong. Scaffold 0.10.0 fixes this for newly
+    generated projects. A project that was already generated keeps its old `function_app.py`: upgrading
+    the CLI does not rewrite it. The output above was recorded with 0.9.1.
 
 ## Production Considerations
 - Review `host.json` and function auth levels before deploying.
@@ -277,7 +268,5 @@ file by file. It is not byte-identical, on purpose. Differences from the raw 0.9
   an invalid result instead of raising.
 - Recipe-only files that the generator does not emit (`recipe.yaml`, `.github/workflows/ci.yml`).
 
-`function_app.py`, including its OpenAPI wiring, is verbatim 0.9.1 output. It therefore has the
-limitation described above and is **not** changed in this repository ahead of the scaffold fix. After
-the scaffold fixes are released, regenerate the recipe, re-apply the differences above, and add a test
-that the document contains `POST /api/webhooks/inbound` and no fallback `GET`.
+`function_app.py`, including its OpenAPI wiring, is verbatim 0.9.1 output. It therefore still has the
+limitation described above: the recipe has not yet been regenerated from scaffold 0.10.0.

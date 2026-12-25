@@ -26,7 +26,6 @@ import requests
 
 from tests._isolation import load_example_module
 from tests.e2e.conftest import run_func_host
-from tools.verify_toolkit_source import installed_source
 
 pytestmark = pytest.mark.e2e
 
@@ -98,11 +97,4 @@ def test_generated_app_answers_requests_and_serves_its_openapi_document(
     assert invalid.status_code == 422
     assert served.status_code == 200
 
-    served_paths = sorted(served.json()["paths"])
-    if installed_source("azure-functions-scaffold") == "git":
-        assert served_paths == ROUTES
-    else:
-        # The published scaffold (0.9.1) builds the document without the app, so the webhook is
-        # listed under its function name. Fixed on scaffold main (#537, #566), not yet released:
-        # when a release carries the fix this branch fails; delete it so both axes assert ROUTES.
-        assert served_paths == ["/api/health", "/api/receive_webhook"]
+    assert sorted(served.json()["paths"]) == ROUTES

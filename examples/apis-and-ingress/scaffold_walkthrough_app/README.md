@@ -118,5 +118,5 @@ formatting that 0.9.1 output lacks); see
 [Scaffold Quick Start](https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/).
 `function_app.py` is verbatim 0.9.1 output. In that output the OpenAPI document is built from the global
 registry only, so against `azure-functions-openapi` 0.32.1 `/api/openapi.json` lists `GET /api/receive_webhook`
-instead of `POST /api/webhooks/inbound`. The route itself is unaffected. The fix is tracked in the scaffold
-repository (issues #537 and #539) and is unreleased; this recipe will be regenerated after it ships.
+instead of `POST /api/webhooks/inbound`. The route itself is unaffected. Scaffold 0.10.0 fixes this
+for newly generated projects; this recipe has not yet been regenerated from it.

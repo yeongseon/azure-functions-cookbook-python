@@ -36,9 +36,10 @@ The two axes are different evidence and are never merged into one result:
 `tools/verify_toolkit_source.py` fails a job whose packages come from the other place, and prints each
 package's version (and, on `main`, the resolved git commit). The job summary of every run keeps that
 list, so a result can be tied to exact versions and commits. A published release and `main` can
-differ on purpose: for example `azure-functions-scaffold` 0.9.1 builds its OpenAPI document without
-the app and lists the webhook as `/api/receive_webhook`, and `main` lists `/api/webhooks/inbound`.
-`tests/e2e/test_scaffold_generated_app.py` asserts each side explicitly.
+differ: a fix that is on `main` but not yet released shows up on only one axis. When that happens,
+assert each side explicitly and remove the split once the fix is released, as
+`tests/e2e/test_scaffold_generated_app.py` did for the webhook path that
+`azure-functions-scaffold` 0.10.0 corrected.
 
 The same test generates a project with `afs new`, imports it, and starts it on a local Functions
 host to check its routes, methods and error responses with the toolkit set under test. Libraries are
