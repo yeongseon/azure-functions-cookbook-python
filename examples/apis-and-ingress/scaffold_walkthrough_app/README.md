@@ -11,10 +11,23 @@ OpenAPI: enabled — visit `/api/docs` for Swagger UI
 
 
 
-Validation: enabled — request/response models validated via `azure-functions-validation`
+Validation: enabled — webhook payloads validated with `pydantic` models
 
 
-## Prerequisites
+## Security before deployment
+
+Health is intentionally anonymous minimal liveness (`{"status": "ok"}`). Optional
+OpenAPI/spec/docs routes are public local/demo examples: remove or restrict them
+before production. Local Core Tools does not enforce function keys.
+Webhooks declare FUNCTION auth and also require HMAC-SHA256. Bodies above 1 MiB
+return 413 before signature verification/JSON parsing; enforce ingress limits too.
+HMAC does not prevent replay: add provider-signed timestamps, freshness checks,
+durable delivery-ID deduplication, retry/idempotency rules and key rotation.
+The in-memory delivery store is not production replay protection.
+AI partial endpoints log sizes only; configure identity, rate limits, token limits,
+per-user quotas, provider budgets and cost alerts before adding a billable backend.
+
+## Local prerequisites
 
 - Python `3.11` or newer
 - Azure Functions Core Tools v4 (`func`)
@@ -57,15 +70,22 @@ Validation: enabled — request/response models validated via `azure-functions-v
 
 `WEBHOOK_SECRET` is required for `POST /api/webhooks/inbound`.
 Set it in `local.settings.json` for local development by copying the placeholder from `local.settings.json.example` and replacing it with a strong random string.
-Until `WEBHOOK_SECRET` is set to your own value, the webhook endpoint returns `503 Service Unavailable`.
-This also applies when it is blank or still the example value `replace-with-strong-random-string`.
+Until `WEBHOOK_SECRET` is configured with your own value, the webhook endpoint returns `503 Service Unavailable`.
+The placeholder from `local.settings.json.example` is rejected the same way, so a copied example value cannot sign requests.
+Generate a strong value with `python -c "import secrets; print(secrets.token_hex(32))"`.
 
 
 ## Validation
 
-Request and response payloads are validated with `azure-functions-validation`.
-Schemas are defined with `pydantic` models in `app/schemas/webhooks.py`.
-Invalid requests return structured 4xx errors before service logic executes.
+The webhook handler verifies the HMAC signature first, then validates the body with the
+`pydantic` models in `app/schemas/webhooks.py` (400 for invalid JSON, 422 for schema errors).
+Invalid requests return 4xx errors before service logic executes.
+
+The project does not declare `azure-functions-validation`: its `@validate_http` decorator would
+parse the body before the signature check, so the webhook route does not use it. To use the
+decorator on your own routes that do not need signature-before-parse ordering, add it yourself:
+`pip install azure-functions-validation` and list `azure-functions-validation` in
+`pyproject.toml` dependencies and in `requirements.txt` (the file a deployment installs from).
 
 
 
@@ -98,13 +118,14 @@ ruff check .
 ruff format --check .
 mypy .
 pytest
+cp local.settings.json.example local.settings.json   # UseDevelopmentStorage=true needs Azurite running
 func start
 ```
 
 
 ## API Documentation
 
-Once the function app is running, open the following URLs:
+Once the function app is running, open the following URLs (with the default `api` route prefix; they follow `extensions.http.routePrefix` in `host.json`):
 
 - Swagger UI: `http://localhost:7071/api/docs`
 - OpenAPI JSON: `http://localhost:7071/api/openapi.json`
@@ -112,11 +133,7 @@ Once the function app is running, open the following URLs:
 
 ## Regeneration boundary (cookbook note)
 
-This recipe is `afs api new scaffold_walkthrough_app` from `azure-functions-scaffold` 0.9.1 with a few
-documented local edits (Python 3.11 baseline, dependency floors, hardened webhook signature check, Ruff
-formatting that 0.9.1 output lacks); see
-[Scaffold Quick Start](https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/).
-`function_app.py` is verbatim 0.9.1 output. In that output the OpenAPI document is built from the global
-registry only, so against `azure-functions-openapi` 0.32.1 `/api/openapi.json` lists `GET /api/receive_webhook`
-instead of `POST /api/webhooks/inbound`. The route itself is unaffected. Scaffold 0.10.0 fixes this
-for newly generated projects; this recipe has not yet been regenerated from it.
+This recipe is `afs api new scaffold_walkthrough_app` from `azure-functions-scaffold` 0.10.0 with two
+local edits: the Python 3.11 baseline and this repository's dependency floors for `azure-functions` and
+`azure-functions-logging`. `recipe.yaml` and the CI workflow are additions the generator does not emit.
+See [Scaffold Quick Start](https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/).

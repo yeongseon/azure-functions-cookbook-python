@@ -2,6 +2,6 @@ slug: scaffold-walkthrough-app
 title: Scaffold Walkthrough App
 category: apis-and-ingress
 difficulty: Beginner
-description: Explore a generated strict-preset Azure Functions app with OpenAPI, validation, logging, and Doctor diagnostics.
+description: Explore a generated strict-preset Azure Functions app with OpenAPI, Pydantic validation, logging, and Doctor diagnostics.
 verification: unit
 docs_url: https://yeongseon.dev/azure-functions-python/cookbook/patterns/apis-and-ingress/scaffold-walkthrough-app/
