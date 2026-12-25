@@ -222,7 +222,8 @@ jobs:
         run: coverage report --include='src/*' --fail-under=95
 
       - name: Repository infrastructure tests (tooling, CI contracts, packaging)
-        run: pytest -m 'repo_infra and not (e2e or smoke or worker_registration)' --cov-append --cov-fail-under=0 --junitxml=test-results/junit-infra.xml --cov-report=xml --cov-report=term-missing tests/
+        # Same tests as before, spread over the runner's CPUs: these tests are independent.
+        run: pytest -m 'repo_infra and not (e2e or smoke or worker_registration)' -n auto --cov-append --cov-fail-under=0 --junitxml=test-results/junit-infra.xml --cov-report=xml --cov-report=term-missing tests/
 
       - name: Repository tooling coverage gate (tools, 95%)
         run: coverage report --include='tools/*' --fail-under=95

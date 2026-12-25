@@ -43,12 +43,14 @@ def _sign(payload: bytes, secret: str) -> str:
     return f"sha256={digest}"
 
 
-VALID_PAYLOAD = json.dumps({
-    "event_type": "order.completed",
-    "source": "shopify",
-    "occurred_at": "2026-04-12T12:00:00Z",
-    "data": {"order_id": "12345"},
-}).encode()
+VALID_PAYLOAD = json.dumps(
+    {
+        "event_type": "order.completed",
+        "source": "shopify",
+        "occurred_at": "2026-04-12T12:00:00Z",
+        "data": {"order_id": "12345"},
+    }
+).encode()
 
 
 class TestReceiveWebhook:
@@ -93,7 +95,6 @@ class TestReceiveWebhook:
             response = receive_webhook(request, CONTEXT)
 
         assert response.status_code == 400
-
 
     def test_returns_422_for_invalid_schema(self) -> None:
         webhook_store.clear()
@@ -191,7 +192,6 @@ class TestWebhookSignatureVerification:
         body = json.loads(response.get_body())
         assert body["error"] == "Webhook signing secret not configured"
 
-
     @pytest.mark.parametrize(
         "configured",
         ["", "   ", "replace-with-strong-random-string", "  replace-with-strong-random-string\n"],
@@ -276,4 +276,3 @@ class TestWebhookSignatureVerification:
         body = json.loads(response.get_body())
         assert body["status"] == "accepted"
         assert body["delivery_id"].startswith("dlv_")
-

@@ -39,7 +39,7 @@ resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
         { name: 'FUNCTIONS_WORKER_RUNTIME', value: 'python' }
         { name: 'AzureWebJobsStorage', value: 'DefaultEndpointsProtocol=https;AccountName=${storage.name};AccountKey=${storage.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}' }
         { name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', value: '1' }
-        { name: 'DOWNSTREAM_API_BASE_URL', value: 'https://httpstat.us' }
+        { name: 'DOWNSTREAM_API_BASE_URL', value: 'https://httpbin.org/status' }
       ]
     }
   }

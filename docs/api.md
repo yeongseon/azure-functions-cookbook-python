@@ -22,8 +22,11 @@ settings template are authoritative.
 ## Package metadata
 
 The `src/azure_functions_python_cookbook/` directory supports repository metadata
-and recipe discovery. It is not a shared application runtime. Use
-[Toolkit usage by recipe](toolkit-usage.md) to find which independently published
+and recipe discovery. It is not a shared application runtime. The generated
+`recipes.json` index includes each recipe's declared `verification` level, as
+described in [Versions, snapshots, and verification](snapshots-and-verification.md).
+
+Use [Toolkit usage by recipe](toolkit-usage.md) to find which independently published
 packages a recipe actually declares, then consult that package's own API docs.
 
 For interactions between those packages, see

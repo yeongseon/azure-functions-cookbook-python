@@ -54,13 +54,12 @@ def test_initialized_notification_requires_json_rpc_version() -> None:
     assert response["error"]["code"] == -32600
 
 
-def test_unsupported_notification_is_not_acknowledged() -> None:
+def test_unknown_notification_gets_no_response() -> None:
     response, status_code = handle_mcp_request(
         {"jsonrpc": "2.0", "method": "notifications/unsupported"}
     )
 
-    assert status_code == 404
-    assert response["error"]["code"] == -32601
+    assert (response, status_code) == (None, 202)
 
 
 def test_tools_list_returns_registered_tools() -> None:

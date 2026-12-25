@@ -68,4 +68,5 @@ func start
 ## Notes
 
 - The in-memory dictionaries are for demonstration only; production idempotency should use durable state.
+- Duplicate detection is lost on a host restart and is not shared between instances.
 - Checkpoints are managed by the Azure Functions Event Hubs extension, not by user code.
