@@ -30,6 +30,7 @@ decided by Service Bus RBAC on the queue.
 
 ```bash
 uv venv
+source .venv/bin/activate
 uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest
 ```
