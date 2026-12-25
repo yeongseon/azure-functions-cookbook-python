@@ -1,1 +1,13 @@
-{"schema_version": 1, "exceptions": []}
+{
+  "schema_version": 1,
+  "exceptions": [
+    {
+      "id": "CVE-2026-137940",
+      "package": "pillow",
+      "reason": "GHSA-rr9w-vmjp-9cg9: ImageMath divide/modulo crash, no fixed release (last affected 13.0.0). No recipe uses ImageMath. Remove when a fixed Pillow release is available.",
+      "owner": "yeongseon",
+      "added": "2026-12-25",
+      "expires": "2027-01-24"
+    }
+  ]
+}
