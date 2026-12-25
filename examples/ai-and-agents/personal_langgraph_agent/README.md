@@ -4,10 +4,20 @@ This runnable recipe executes the real `LangGraphApp` route, a compiled model â†
 model graph, and per-thread checkpoints. The checked-in settings use a deterministic,
 state-aware fake model; the graph and adapter are never faked.
 
+## Prerequisites
+
+- Python 3.11+, [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+  [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
+- [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) only for
+  [persistent Blob memory](#persistent-blob-memory)
+
+No Azure account or model key is needed for the default fake model.
+
 ## Run
 
 ```bash
 uv venv
+source .venv/bin/activate
 uv pip install --python .venv/bin/python -r requirements.txt
 cp local.settings.json.example local.settings.json
 func start
@@ -21,6 +31,17 @@ Invoke `POST /api/graphs/personal_agent/invoke`:
   "config": {"configurable": {"thread_id": "demo-thread"}}
 }
 ```
+
+From a second terminal:
+
+```bash
+curl -sS -X POST http://localhost:7071/api/graphs/personal_agent/invoke \
+  -H "Content-Type: application/json" \
+  -d '{"input":{"messages":[{"role":"human","content":"What is planned for Project Atlas?"}]},"config":{"configurable":{"thread_id":"demo-thread"}}}'
+```
+
+The last message in the response contains the sample note about Project Atlas and ends with
+`human_turns=1`. Run the same command again and it ends with `human_turns=2`.
 
 Reuse `demo-thread` for a follow-up; another ID has separate state. Thread IDs separate
 checkpoints, not authenticated users.

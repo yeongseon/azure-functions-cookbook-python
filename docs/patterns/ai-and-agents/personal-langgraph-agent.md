@@ -74,6 +74,7 @@ checkpointer, and Azure Functions adapter are real.
 ```bash
 cd examples/ai-and-agents/personal_langgraph_agent
 uv venv
+source .venv/bin/activate
 uv pip install --python .venv/bin/python -r requirements.txt
 uv pip check --python .venv/bin/python
 cp local.settings.json.example local.settings.json

@@ -197,6 +197,7 @@ Offline (no Azure, no Service Bus, no credential):
 ```bash
 cd examples/ai-and-agents/servicebus_langgraph_agent
 uv venv
+source .venv/bin/activate
 uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest
 ```
