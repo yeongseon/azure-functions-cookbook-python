@@ -52,6 +52,17 @@ sleep 2
 curl "http://localhost:7071/api/rate-limit?client_id=demo"
 ```
 
+## Expected Output
+
+Recorded with `func start` on a local host. The first five requests return `200` while `remaining_tokens` counts down. The sixth, sent
+immediately, returns `429` with `Retry-After: 1`:
+
+```json
+{"message":"Rate limit exceeded.","client_id":"demo","allowed":false,"limit":5.0,"refill_rate_per_second":1.0,"remaining_tokens":0.06,"retry_after_seconds":0.94}
+```
+
+Token counts depend on timing. After two seconds the request succeeds again.
+
 ## Notes
 
 - This sample uses one in-memory bucket for readability, so limits are per-process rather than shared.

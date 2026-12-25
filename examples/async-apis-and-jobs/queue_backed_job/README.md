@@ -45,6 +45,17 @@ The response includes `job_id` and `status_url`. Poll that URL until the job rea
 curl "http://localhost:7071/api/jobs/<job-id>"
 ```
 
+## Expected Output
+
+Recorded with `func start` on a local host. With Azurite, `POST /api/jobs` returns `202`:
+
+```json
+{"status": "accepted", "job_id": "<job-id>", "status_url": "http://localhost:7071/api/jobs/<job-id>", "queue": "job-requests"}
+```
+
+A few seconds later the status URL returns `200` with `"status": "completed"` and a `result` object
+holding `artifactUrl` and `summary`.
+
 ## Limits
 
 A message can hold 48 KiB of JSON (64 KiB after base64 encoding). Larger requests get `413` and

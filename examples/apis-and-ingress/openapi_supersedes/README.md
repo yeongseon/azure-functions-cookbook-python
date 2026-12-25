@@ -57,6 +57,14 @@ func start
 curl "http://localhost:7071/api/openapi/supersedes/greeting?name=Ada"
 ```
 
+## Expected Output
+
+Recorded with `func start` on a local host. Status `200`:
+
+```json
+{"message":"Hello, Ada!","source":"validation_response_model","precedence":"validation > return annotation"}
+```
+
 ## Inspect the OpenAPI contract
 
 From this recipe directory, after installing its dependencies:

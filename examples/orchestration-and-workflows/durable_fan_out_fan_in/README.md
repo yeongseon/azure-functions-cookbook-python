@@ -32,3 +32,12 @@ func start
 ```bash
 curl -X POST "http://localhost:7071/api/start-fanout"
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. The `POST` returns `202` with an `id` and a `statusQueryGetUri`. Open that URL; when the
+orchestration finishes it shows:
+
+```text
+"runtimeStatus": "Completed", "output": ["Processed item-1", "Processed item-2", "Processed item-3", "Processed item-4", "Processed item-5"]
+```

@@ -37,3 +37,13 @@ curl -X POST "http://localhost:7071/api/jobs/reports" \
 ```
 
 Poll the returned `statusQueryGetUri` until `runtimeStatus` becomes `Completed`.
+
+## Expected Output
+
+Recorded with `func start` on a local host. With Azurite, the `POST` returns `202` with `"status": "accepted"`, an `instanceId`, a
+`statusQueryGetUri` and `Location` and `Retry-After` headers. After the requested delay, the status URL returns:
+
+```text
+"runtimeStatus": "Completed",
+"output": {"status": "completed", "instanceId": "<instance-id>", "result": {"customerId": "cust-123", "operation": "rebuild-report", ...}}
+```

@@ -60,6 +60,16 @@ curl "http://localhost:7071/api/openapi/inference/default?name=Ada"
 curl "http://localhost:7071/api/openapi/inference/opt-out?name=Ada"
 ```
 
+## Expected Output
+
+Recorded with `func start` on a local host. Both return `200`. The responses differ only in `source`; the opt-out changes the OpenAPI
+document, not the runtime behavior.
+
+```text
+{"message":"Hello, Ada!","source":"return_annotation"}   # /default
+{"message":"Hello, Ada!","source":"inference_disabled"}  # /opt-out
+```
+
 ## Inspect the OpenAPI contract
 
 From this recipe directory, after installing its dependencies:

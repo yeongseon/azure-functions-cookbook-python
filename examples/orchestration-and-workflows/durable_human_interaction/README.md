@@ -38,3 +38,15 @@ Use the returned `instanceId` to raise approval:
 ```bash
 curl -X POST "http://localhost:7071/api/approve/<instance_id>"
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. The start request returns `202` with an `id` and a `statusQueryGetUri`. The approval request
+returns `200`:
+
+```text
+ApprovalEvent raised for instance <instance-id>.
+```
+
+The status URL then shows `"runtimeStatus": "Completed"` and `"output": "Approved"`. An unknown instance
+ID returns `404`; approving a finished instance returns `409`.

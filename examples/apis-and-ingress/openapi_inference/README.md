@@ -73,6 +73,14 @@ func start
 curl "http://localhost:7071/api/openapi/inference/greeting?name=Ada"
 ```
 
+## Expected Output
+
+Recorded with `func start` on a local host. Status `200`:
+
+```json
+{"message":"Hello, Ada!","source":"return_annotation"}
+```
+
 ## Inspect the OpenAPI contract
 
 From this recipe directory, after installing its dependencies:
