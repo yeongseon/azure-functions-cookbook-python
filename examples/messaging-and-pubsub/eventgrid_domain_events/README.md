@@ -9,6 +9,7 @@ Grid-triggered subscriber that logs the resulting events.
 
 - Python 3.11+
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
+- [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite), started before `func start`. The host keeps the Event Grid webhook's system key in `AzureWebJobsStorage`, so it does not start without it
 - An Event Grid custom topic endpoint and access key
 - Optional but recommended: an Event Grid subscription that routes the custom topic to `handle_order_domain_event`
 
