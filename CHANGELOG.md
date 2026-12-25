@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/yeongseon/azure-functions-cookbook-python/compare/v0.7.0...v0.7.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **security:** add a time-limited exception for the pillow advisory ([#730](https://github.com/yeongseon/azure-functions-cookbook-python/issues/730)) ([d59a40e](https://github.com/yeongseon/azure-functions-cookbook-python/commit/d59a40ec784f20c9bc5a470c5699692ecf1c61de)), refs [#729](https://github.com/yeongseon/azure-functions-cookbook-python/issues/729)
+
 ## [0.7.0](https://github.com/yeongseon/azure-functions-cookbook-python/compare/v0.6.0...v0.7.0) (2026-12-25)
 
 
