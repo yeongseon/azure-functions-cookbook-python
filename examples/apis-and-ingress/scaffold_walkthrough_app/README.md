@@ -133,7 +133,7 @@ Once the function app is running, open the following URLs (with the default `api
 
 ## Regeneration boundary (cookbook note)
 
-This recipe is `afs api new scaffold_walkthrough_app` from `azure-functions-scaffold` 0.10.0 with two
-local edits: the Python 3.11 baseline and this repository's dependency floors for `azure-functions` and
+This recipe is `afs api new scaffold_walkthrough_app` from `azure-functions-scaffold` 0.10.0 with three
+local edits: the unused `orjson` dependency removed (#670), the Python 3.11 baseline and the repository floors for `azure-functions` and
 `azure-functions-logging`. `recipe.yaml` and the CI workflow are additions the generator does not emit.
 See [Scaffold Quick Start](https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/).

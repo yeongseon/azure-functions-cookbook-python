@@ -263,5 +263,7 @@ output:
   and the README text) to match this repository's support range.
 - Dependency floors raised to this repository's tested floors (`azure-functions>=1.23.0`,
   `azure-functions-logging>=0.15.0`) in `pyproject.toml` and `requirements.txt`.
+- The `orjson` dependency removed from both files: the generated code does not import it, and the
+  repository's dependency policy blocks it.
 - The README adds a note on these differences.
 - Recipe-only files that the generator does not emit (`recipe.yaml`, `.github/workflows/ci.yml`).
