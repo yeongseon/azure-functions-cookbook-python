@@ -19,7 +19,9 @@ recipes and examples.
 
 ### `func` command not found
 
-Install Azure Functions Core Tools v4 and restart your terminal.
+Install Azure Functions Core Tools v4 and restart your terminal. On Windows,
+use [the PowerShell setup](installation.md#windows-powershell) to check the
+resolved Python version and install the recipe dependencies in its own venv.
 
 ### Host starts but no functions are listed
 
