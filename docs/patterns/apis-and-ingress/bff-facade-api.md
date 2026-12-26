@@ -135,6 +135,10 @@ Example:
 }
 ```
 
+## Inspect the OpenAPI contract
+
+Use the [recipe’s Python command](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/bff_facade_api#inspect-the-openapi-contract) to print the document without starting the host.
+
 ## Run Locally
 ```bash
 cd examples/apis-and-ingress/bff_facade_api

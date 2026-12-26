@@ -1,7 +1,6 @@
 # Examples
 
-Runnable Azure Functions projects that match each pattern in `docs/patterns/`.
-Every project is a self-contained function app ready for `func start`.
+A curated selection of runnable Azure Functions projects. For the full catalog, see the [recipe index](../README.md#recipes). Individual READMEs describe prerequisites and local run steps.
 
 ## APIs & Ingress
 
@@ -136,7 +135,7 @@ Every project is a self-contained function app ready for `func start`.
 | --- | --- |
 | `ai-and-agents/mcp_server_example` | MCP server on Azure Functions |
 | `ai-and-agents/langgraph_agent` | LangGraph agent with azure-functions-langgraph-python |
-| `ai-and-agents/rag_knowledge_api` | RAG API with Azure AI Search and OpenAI |
+| `ai-and-agents/rag_knowledge_api` | RAG API shape with a local retrieval stub |
 | `ai-and-agents/langgraph_rag_agent` | LangGraph RAG agent with knowledge retrieval |
 | `ai-and-agents/openai_direct_chat` | Direct Azure OpenAI chat endpoint |
 | `ai-and-agents/durable_ai_pipeline` | Durable Functions AI processing pipeline |

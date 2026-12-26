@@ -118,14 +118,8 @@ Example:
 ```
 
 ## Run Locally
-```bash
-cd examples/data-and-pipelines/sqlalchemy_rest_pagination
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
-func start
-```
+
+Follow the [recipe setup instructions](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/data-and-pipelines/sqlalchemy_rest_pagination/README.md#run) to select the driver and prepare the database before starting the host.
 
 The sample auto-creates the `items` table on startup when it connects to the local SQLite database.
 

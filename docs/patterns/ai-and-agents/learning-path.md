@@ -18,13 +18,6 @@ flowchart TD
     --> S6["6. Durable Workflow<br><i>Durable Functions</i><br>Human approval & timeout"]
     --> S7["7. Production Hardening<br><i>APIM + Managed ID</i><br>Edge security & tracing"]
 
-    style S1 fill:#e1f5fe,stroke:#0288d1
-    style S2 fill:#e8eaf6,stroke:#3f51b5
-    style S3 fill:#ede7f6,stroke:#673ab7
-    style S4 fill:#f3e5f5,stroke:#8e24aa
-    style S5 fill:#e0f2f1,stroke:#00897b
-    style S6 fill:#fbe9e7,stroke:#d84315
-    style S7 fill:#eceff1,stroke:#455a64
 ```
 
 ---
@@ -138,7 +131,7 @@ flowchart TD
 * **Reference recipes**:
   - [Azure RAG Path](azure-rag-path.md) — end-to-end composition guide.
   - [Blob RAG Ingestion](blob-rag-ingestion.md) — Event Grid blob trigger that chunks, embeds and indexes documents.
-  - [RAG Knowledge API](rag-knowledge-api.md) — vector search knowledge endpoint.
+  - [RAG Knowledge API](rag-knowledge-api.md) — local-stub RAG API shape with optional Search and OpenAI extension points.
   - [Embedding Vector Search](embedding-vector-search.md) — direct embedding generation and query.
   - [LangGraph RAG Agent](langgraph-rag-agent.md) — agent graph with search tool integration.
 

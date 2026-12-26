@@ -22,8 +22,8 @@ Python: `>=3.11,<3.15` (`requires-python` in `pyproject.toml`).
 | `azure-functions-openapi` | `>=0.30.0,<1` | `>=0.30.0` (25); `>=0.30.0,<1` (3) | `0.30.0` | `0.30.1` | no |
 | `azure-functions-validation` | `>=0.16.0,<1` | `>=0.16.0` (1); `>=0.16.0,<1` (25) | `0.16.0` | `0.16.0` | yes |
 | `azure-functions-logging` | `>=0.15.0,<1` | `>=0.15.0` (45) | `0.15.0` | `0.15.3` | no |
-| `azure-functions-db` | `>=0.8.1,<1` | `>=0.8.1` (9) | `0.8.1` | `0.8.3` | no |
-| `azure-functions-langgraph` | `>=0.12.0,<1` | `>=0.12.0` (3); `>=0.12.0,<0.13` (1); `>=0.12.0,<0.14` (1) | `0.12.0` | `0.12.2` | no |
+| `azure-functions-db` | `>=0.9.0,<1` | `>=0.8.1` (7); `>=0.9.0` (2) | `0.8.1` | `0.9.0` | no |
+| `azure-functions-langgraph` | `>=0.12.0,<1` | `>=0.12.0` (3); `>=0.12.0,<0.19` (1); `>=0.17.0,<0.19` (1) | `0.12.0` | `0.12.2` | no |
 | `azure-functions-doctor` | `>=0.22.0,<1` | `>=0.22.0` (2) | `0.22.0` | `0.23.1` | no |
 | `langgraph` | `>=1.0,<2` | `>=0.2.0` (3); `>=1.0,<2` (2) | `0.2.0` | `1.2.20` | no |
 
@@ -34,18 +34,41 @@ Python: `>=3.11,<3.15` (`requires-python` in `pyproject.toml`).
 | Tag | Python | What ran | Resolved versions | CI job | Date | Run |
 |---|---|---|---|---|---|---|
 | declared | `>=3.11,<3.15` | all manifests | root ranges above | - | - | - |
-| host-tested | 3.12 | Functions host smoke with Azurite: recipe `doctor-diagnostics` | azure-functions 1.26.0; pydantic 2.14.3; azure-functions-doctor 0.23.1 | Recipe host smoke (doctor-diagnostics) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| host-tested | 3.12 | Functions host smoke with Azurite: recipe `hello-http` | azure-functions 1.26.0 | Recipe host smoke (hello-http) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| host-tested | 3.12 | Functions host smoke with Azurite: recipe `personal-langgraph-agent` | azure-functions 1.26.0; pydantic 2.14.3; azure-functions-langgraph 0.12.2; langgraph 1.2.20 | Recipe host smoke (personal-langgraph-agent) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| host-tested | 3.12 | Functions host smoke with Azurite: recipe `queue-producer-binding` | azure-functions 1.26.0 | Recipe host smoke (queue-producer-binding) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| host-tested | 3.12 | Functions host smoke with Azurite: recipe `validated-openapi-logging` | azure-functions 1.26.0; pydantic 2.14.3; azure-functions-openapi 0.31.0; azure-functions-validation 0.16.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.0 | Recipe host smoke (validated-openapi-logging) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| installed | 3.11 | library suite on the latest compatible releases | azure-functions 1.26.0; azure-functions-durable 1.7.0; pydantic 2.14.3; azure-functions-openapi 0.31.0; azure-functions-validation 0.16.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.0; azure-functions-langgraph 0.13.0; azure-functions-doctor 0.23.1; langgraph 1.2.20 | Test (Py 3.11, latest deps) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| installed | 3.11 | library suite on the lowest declared floors (`constraints-min.txt`) | azure-functions 1.25.0; azure-functions-durable 1.7.0; pydantic 2.14.2; azure-functions-openapi 0.30.1; azure-functions-validation 0.16.0; azure-functions-logging 0.15.3; azure-functions-db 0.8.3; azure-functions-langgraph 0.12.2; azure-functions-doctor 0.23.1; langgraph 1.2.20 | Test (Py 3.11, minimum deps) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| installed | 3.12 | library suite on the latest compatible releases | azure-functions 1.26.0; azure-functions-durable 1.7.0; pydantic 2.14.3; azure-functions-openapi 0.31.0; azure-functions-validation 0.16.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.0; azure-functions-langgraph 0.13.0; azure-functions-doctor 0.23.1; langgraph 1.2.20 | Test (Py 3.12, latest deps) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| installed | 3.13 | library suite on the latest compatible releases | azure-functions 2.4.0; azure-functions-durable 1.7.0; pydantic 2.14.3; azure-functions-openapi 0.31.0; azure-functions-validation 0.16.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.0; azure-functions-langgraph 0.13.0; azure-functions-doctor 0.23.1; langgraph 1.2.20 | Test (Py 3.13, latest deps) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
-| installed | 3.14 | library suite on the latest compatible releases | azure-functions 2.4.0; azure-functions-durable 1.7.0; pydantic 2.14.3; azure-functions-openapi 0.31.0; azure-functions-validation 0.16.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.0; azure-functions-langgraph 0.13.0; azure-functions-doctor 0.23.1; langgraph 1.2.20 | Test (Py 3.14, latest deps) | 2026-11-12 | [43251395252](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/43251395252) |
+| host-tested | 3.12 | Functions host smoke with Azurite: recipe `doctor-diagnostics` | azure-functions 1.26.0; pydantic 2.14.4; azure-functions-doctor 0.23.1 | Recipe host smoke (doctor-diagnostics) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| host-tested | 3.12 | Functions host smoke with Azurite: recipe `hello-http` | azure-functions 1.26.0 | Recipe host smoke (hello-http) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| host-tested | 3.12 | Functions host smoke with Azurite: recipe `personal-langgraph-agent` | azure-functions 1.26.0; pydantic 2.14.4; azure-functions-langgraph 0.12.2; langgraph 1.2.25 | Recipe host smoke (personal-langgraph-agent) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| host-tested | 3.12 | Functions host smoke with Azurite: recipe `queue-producer-binding` | azure-functions 1.26.0 | Recipe host smoke (queue-producer-binding) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| host-tested | 3.12 | Functions host smoke with Azurite: recipe `validated-openapi-logging` | azure-functions 1.26.0; pydantic 2.14.4; azure-functions-openapi 0.32.1; azure-functions-validation 0.18.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.1 | Recipe host smoke (validated-openapi-logging) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| installed | 3.11 | library suite on the latest compatible releases | azure-functions 1.26.0; azure-functions-durable 1.7.0; pydantic 2.14.4; azure-functions-openapi 0.32.1; azure-functions-validation 0.18.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.1; azure-functions-langgraph 0.17.0; azure-functions-doctor 0.23.1; langgraph 1.2.25 | Test (Py 3.11, latest deps) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| installed | 3.11 | library suite on the lowest declared floors (`constraints-min.txt`) | azure-functions 1.25.0; azure-functions-durable 1.7.0; pydantic 2.14.2; azure-functions-openapi 0.30.1; azure-functions-validation 0.16.0; azure-functions-logging 0.15.3; azure-functions-db 0.9.0; azure-functions-langgraph 0.12.2; azure-functions-doctor 0.23.1; langgraph 1.2.20 | Test (Py 3.11, minimum deps) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| installed | 3.12 | library suite on the latest compatible releases | azure-functions 1.26.0; azure-functions-durable 1.7.0; pydantic 2.14.4; azure-functions-openapi 0.32.1; azure-functions-validation 0.18.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.1; azure-functions-langgraph 0.17.0; azure-functions-doctor 0.23.1; langgraph 1.2.25 | Test (Py 3.12, latest deps) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| installed | 3.13 | library suite on the latest compatible releases | azure-functions 2.4.0; azure-functions-durable 1.7.0; pydantic 2.14.4; azure-functions-openapi 0.32.1; azure-functions-validation 0.18.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.1; azure-functions-langgraph 0.17.0; azure-functions-doctor 0.23.1; langgraph 1.2.25 | Test (Py 3.13, latest deps) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
+| installed | 3.14 | library suite on the latest compatible releases | azure-functions 2.4.0; azure-functions-durable 1.7.0; pydantic 2.14.4; azure-functions-openapi 0.32.1; azure-functions-validation 0.18.0; azure-functions-logging 0.16.0; azure-functions-db 0.9.1; azure-functions-langgraph 0.17.0; azure-functions-doctor 0.23.1; langgraph 1.2.25 | Test (Py 3.14, latest deps) | 2026-12-08 | [48058736247](https://github.com/yeongseon/azure-functions-cookbook-python/actions/runs/48058736247) |
 
-Runs: Test and Coverage run 43251395252 at commit `3e8b445`.
+Runs: Test and Coverage run 48058736247 at commit `90c8359`.
+
+## Reproducible tested set
+
+`constraints-tested.txt` pins the published releases of the tracked packages that the `Test (Py 3.11, latest deps)` job installed and passed the library suite on (Python 3.11, 2026-12-08). These pins come from one recorded CI run; they cover only direct toolkit and runtime packages (transitive dependencies are not pinned). Python 3.11 is the tested job; where the latest release differs on another Python the file carries a `python_version` marker taken from that Python's recorded `latest deps` job. A clean-app install using these pins installs a subset of packages (see the consumption recipe below).
+
+| Pin file | Meaning | Tier |
+|---|---|---|
+| `constraints-min.txt` | lowest declared floors | `installed` |
+| `constraints-tested.txt` | latest published releases CI resolved | `installed` |
+
+Source of a set: `published` means wheels from PyPI (both files). `candidate` (pre-release or TestPyPI wheels) and `source` (sibling `main` branches, the `main` axis of `E2E Toolkit Matrix`) are never written to these files.
+
+Consume it from a clean app (the pins cover direct packages only):
+
+```bash
+python3.11 -m venv .venv && . .venv/bin/activate
+curl -fsSLO https://raw.githubusercontent.com/yeongseon/azure-functions-cookbook-python/main/constraints-tested.txt
+pip install -c constraints-tested.txt \
+  azure-functions azure-functions-openapi azure-functions-validation azure-functions-logging
+pip check
+```
+
+`azure-functions-scaffold` is a project generator that no recorded evidence run installed, so it is not pinned here.
 
 ## Not covered
 

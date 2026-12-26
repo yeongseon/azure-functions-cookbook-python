@@ -32,3 +32,12 @@ func start
 ```bash
 curl -X POST "http://localhost:7071/api/start-sequence"
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. The `POST` returns `202` with an `id` and a `statusQueryGetUri`. Open that URL; when the
+orchestration finishes it shows:
+
+```text
+"runtimeStatus": "Completed", "output": ["Hello Tokyo!", "Hello Seattle!", "Hello London!"]
+```

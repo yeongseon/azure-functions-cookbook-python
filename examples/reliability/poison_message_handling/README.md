@@ -14,7 +14,7 @@ queue and then logs the failed payload for operator follow-up.
 ## What It Demonstrates
 
 - Queue trigger processing for the `orders` queue
-- Deliberate repeated failure with `should_fail=true`
+- Deliberate repeated failure with `should_fail` set to the JSON boolean `true`
 - Automatic move to the `orders-poison` queue after `maxDequeueCount` is exhausted
 - Poison queue monitoring with logging-only alert behavior
 
@@ -51,5 +51,6 @@ Poison-message demo:
 ## Expected Output
 
 - Successful messages are logged once by `queue_processor`.
-- Failing messages are retried three times.
-- After retries are exhausted, `poison_handler` logs the payload from `orders-poison`.
+- Failing messages are delivered three times in total (`maxDequeueCount` is 3): the first attempt
+  and two retries.
+- After the third failure, `poison_handler` logs the payload from `orders-poison`.

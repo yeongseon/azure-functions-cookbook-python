@@ -203,7 +203,7 @@ durable = find_recipe(tag="durable")
 | [Managed Identity Service Bus](examples/security-and-tenancy/managed_identity_servicebus/) | 上級 | このレシピは、`connection="ServiceBusConnection"` を使用する Service Bus キュートリガーを示します。 |
 | [Managed Identity Storage](examples/security-and-tenancy/managed_identity_storage/) | 上級 | このレシピは、`connection="StorageConnection"` を使用する Azure Storage Queue トリガーを示します。その設定は接続文字列またはマネージド ID 設定のいずれかで裏付けることができます。 |
 | [Secretless Key Vault](examples/security-and-tenancy/secretless_keyvault/) | 中級 | Azure Key Vault 参照によって設定された環境変数からシークレットを読み取る HTTP トリガー Azure Function。この関数は標準的な環境アクセスと `azure_functions_logging` のみを使用します。 |
-| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | 上級 | `X-Tenant-ID` または Bearer トークンのクレームからテナントコンテキストを解決し、`azure-functions-db-python` でテナント固有のデータベースをクエリする HTTP レシピ。 |
+| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | 上級 | Bearer トークンのクレーム(`X-Tenant-ID` は信頼できるゲートウェイの背後でのみ)からテナントコンテキストを解決し、`azure-functions-db-python` でテナント固有のデータベースをクエリする HTTP レシピ。 |
 
 ### Runtime and Ops
 

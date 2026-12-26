@@ -79,12 +79,12 @@ def _stub(path: Path, name: str, log: Path, body: str = "") -> Path:
 
 @dataclass(frozen=True)
 class Project:
-    """A scratch checkout: the real Makefile, a stub Hatch and pip, stub tools as the only PATH."""
+    """A scratch checkout: the real Makefile, a stub Hatch and uv, stub tools as the only PATH."""
 
     root: Path
     tools: Path
     log: Path
-    pip_template: Path
+    hatch_template: Path
 
     def make(self, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
         environment = {"PATH": str(self.tools), "PYTHON": sys.executable, **env}
@@ -117,19 +117,25 @@ def project(tmp_path: Path) -> Project:
         f'[ -z "${{STUB_SLEEP-}}" ] || {{ {sleep} "$STUB_SLEEP"; printf "end||\\n" >> "{log}"; }}\n'
         'case "$*" in *"${STUB_FAIL:-@none@}"*) exit 1;; esac\n',
     )
+    # uv: `venv ... DIR` creates `DIR/bin`; `pip install ... hatch --python DIR/bin/python` copies
+    # the hatch template into `DIR/bin/hatch`, so bootstrap's two uv-only steps are observable.
     cp = shutil.which("cp") or "cp"
-    pip = _stub(
-        tmp_path / "pip.template",
-        "pip",
-        log,
-        f'case "$*" in *hatch*) {cp} "{hatch}" "${{0%/*}}/hatch" 2> /dev/null;; esac\n',
+    mkdir = shutil.which("mkdir") or "mkdir"
+    uv_body = (
+        "for last; do :; done\n"
+        'case "$1" in\n'
+        f'  venv) {mkdir} -p "$last/bin" ;;\n'
+        '  pip) case "$*" in *hatch*)\n'
+        '         py=; while [ $# -gt 0 ]; do [ "$1" = --python ] && py=$2; shift; done\n'
+        f'         {cp} "{hatch}" "${{py%/*}}/hatch" ;;\n'
+        "       esac ;;\n"
+        "esac\n"
     )
     (root / ".venv/bin").mkdir(parents=True)
     shutil.copy(hatch, root / ".venv/bin/hatch")
-    shutil.copy(pip, root / ".venv/bin/pip")
     for tool in PATH_TOOLS:
-        _stub(tools / tool, tool, log)
-    return Project(root, tools, log, pip)
+        _stub(tools / tool, tool, log, uv_body if tool == "uv" else "")
+    return Project(root, tools, log, hatch)
 
 
 def _missing(result: subprocess.CompletedProcess[str]) -> list[str]:
@@ -233,12 +239,17 @@ def test_test_required_runs_the_suite_once_with_the_fail_on_skip_plugin(project:
     ]
 
 
-def test_install_ci_installs_into_the_selected_interpreter_and_not_through_hatch() -> None:
-    """Offline: `install-ci` is `$(PYTHON) -m pip install -e ".[dev]"` and nothing else."""
-    assert _plan("install-ci").strip() == 'python3 -m pip install -e ".[dev]"'
-    assert (
-        _plan("install-ci", "PYTHON=python3.12").strip() == 'python3.12 -m pip install -e ".[dev]"'
-    )
+def test_install_ci_requires_uv_and_installs_into_the_selected_interpreter_not_through_hatch() -> (
+    None
+):
+    """Offline: `install-ci` requires uv, then runs `uv pip install --system --python $(PYTHON)`."""
+    lines = _plan("install-ci").strip().splitlines()
+    assert len(lines) == 2
+    assert "uv is required to run bootstrap" in lines[0]
+    assert lines[1] == '"uv" pip install --system --python "python3" -e ".[dev]"'
+
+    lines = _plan("install-ci", "PYTHON=python3.12").strip().splitlines()
+    assert lines[1] == '"uv" pip install --system --python "python3.12" -e ".[dev]"'
 
 
 def test_doctor_plan_runs_no_installer_bootstrap_or_test() -> None:
@@ -368,49 +379,47 @@ def test_routine_targets_never_call_pip_while_hatch_is_present(project: Project)
     assert project.calls("hatch") == ["run test"] * 3
 
 
-def test_missing_hatch_is_installed_once_and_pip_is_never_upgraded(project: Project) -> None:
-    """Offline: bootstrap runs one `pip install hatch` and later runs find Hatch."""
+def test_missing_hatch_is_installed_once_via_uv_and_pip_is_never_called(project: Project) -> None:
+    """Offline: bootstrap installs Hatch with one `uv pip install` call; later runs find Hatch."""
     (project.root / ".venv/bin/hatch").unlink()
 
     for _ in range(2):
         assert project.make("test").returncode == 0
 
-    assert project.calls("pip") == ["install --disable-pip-version-check --quiet hatch"]
+    assert project.calls("pip") == []
+    assert project.calls("uv") == ["pip install --quiet --python .venv/bin/python hatch"]
     assert project.calls("hatch") == ["run test"] * 2
 
 
 def test_a_directory_at_the_hatch_path_is_not_treated_as_installed(project: Project) -> None:
-    """Offline: `-x` is true for a directory, so bootstrap must still install Hatch."""
+    """Offline: `-x` is true for a directory, so bootstrap must still install Hatch via uv."""
     hatch = project.root / ".venv/bin/hatch"
     hatch.unlink()
     hatch.mkdir()
 
     assert project.make("bootstrap").returncode == 0
 
-    assert project.calls("pip") == ["install --disable-pip-version-check --quiet hatch"]
+    assert project.calls("pip") == []
+    assert project.calls("uv") == ["pip install --quiet --python .venv/bin/python hatch"]
 
 
 def test_missing_virtual_environment_is_built_by_the_selected_interpreter(
     project: Project, tmp_path: Path
 ) -> None:
-    """Offline: bootstrap creates .venv with PYTHON, installs Hatch, and a second run is silent."""
+    """Offline: bootstrap builds .venv with uv using PYTHON, installs Hatch, 2nd run is silent."""
     shutil.rmtree(project.root / ".venv")
-    mkdir = shutil.which("mkdir") or "mkdir"
-    cp = shutil.which("cp") or "cp"
-    make_venv = f'{mkdir} -p "$3/bin"; {cp} "{project.pip_template}" "$3/bin/pip"'
-    python = _stub(
-        tmp_path / "python3.11",
-        "python",
-        project.log,
-        f'case "$*" in "-m venv "*) {make_venv};; esac\n',
-    )
+    python = tmp_path / "python3.11"
+    python.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    python.chmod(0o755)
 
     first = project.make("bootstrap", PYTHON=str(python))
     second = project.make("bootstrap", PYTHON=str(python))
 
     assert first.returncode == second.returncode == 0
-    assert project.calls("python") == ["-m venv .venv"]
-    assert project.calls("pip") == ["install --disable-pip-version-check --quiet hatch"]
+    assert project.calls("uv") == [
+        f"venv --no-python-downloads --python {python} .venv",
+        "pip install --quiet --python .venv/bin/python hatch",
+    ]
     assert second.stdout == ""
 
 
@@ -506,3 +515,17 @@ def test_worker_environment_matches_the_scheduled_guard_job() -> None:
 
     assert set(env["extra-dependencies"]) == set(re.findall(r'"([\w.-]+~=[\d.]+)"', install))
     assert env["scripts"]["registration"] == guard.removeprefix("python -m ")
+
+
+def test_default_env_keeps_pip_available_under_the_uv_installer() -> None:
+    """Offline: sibling release gates (openapi/validation/logging publish.yml) check out this
+    repo, run `make install`, then run `hatch run pip install --force-reinstall --no-deps <wheel>`
+    and (for logging) `hatch run python -m pip freeze` against the default Hatch environment this
+    Makefile builds. A plain uv-installed environment has no pip (#586), so as long as the default
+    env's installer is uv, pip must stay declared as an explicit dependency, or those unmodified
+    sibling gates would start failing the moment this environment is rebuilt."""
+    default_env = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"][
+        "hatch"
+    ]["envs"]["default"]
+    assert default_env.get("installer") == "uv"
+    assert "pip" in default_env.get("extra-dependencies", [])

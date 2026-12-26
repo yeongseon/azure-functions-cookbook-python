@@ -10,19 +10,12 @@ For configuring the tools used in recipe examples, refer to the relevant Azure d
 
 ## Local Development Configuration
 
-When running recipes locally, set up `local.settings.json` at the project root:
-
-```json
-{
-  "IsEncrypted": false,
-  "Values": {
-    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
-    "FUNCTIONS_WORKER_RUNTIME": "python"
-  }
-}
-```
-
-Each recipe's README notes any additional environment variables required.
+When running recipes locally, use `local.settings.json` in the **example's
+Function App directory**, alongside its `host.json` and `function_app.py`, not
+at the cookbook repository root. Start from that example's checked-in settings
+template and follow its README for required variables and emulators. Never
+commit local secrets. See [Local Run and Direct Invoke](guides/local-run-and-direct-invoke.md)
+for the two execution paths and [Development](development.md) for contributor setup.
 
 ## Recipe-Specific Configuration
 

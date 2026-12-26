@@ -29,9 +29,10 @@ dev = [
     "azure-functions-durable>=1.2.4,<3",
     "azure-functions-langgraph>=0.12.0,<1",
     "azure-functions-logging>=0.15.0,<1",
-    "azure-functions-db>=0.8.1,<1",
+    "azure-functions-db>=0.9.0,<1",
     "azure-functions-doctor>=0.22.0,<1",
     "azure-functions-openapi>=0.30.0,<1",
+    "azure-functions-scaffold>=0.10.0,<1",
     "azure-functions-validation>=0.16.0,<1",
     "azure-identity>=1.25,<2",
     "azure-servicebus>=7.15,<8",
@@ -50,10 +51,10 @@ dev = [
     "pydantic>=2.11,<3",
     "pytest>=9.1,<10",
     "pytest-cov>=7.1,<8",
+    "pytest-xdist>=3.8,<4",
     "pyyaml>=6.0,<7",
     "requests>=2.34,<3",
     "ruff>=0.15,<1",
-    "twine>=6.2,<8",
     "types-PyYAML>=6.0,<7",
 ]
 docs = [
@@ -104,8 +105,15 @@ url = "https://upload.pypi.org/legacy/"
 url = "https://test.pypi.org/legacy/"
 
 [tool.hatch.envs.default]
+installer = "uv"
 python = "3.11"
 features = ["dev", "docs"]
+# Sibling release gates (openapi/validation/logging publish.yml) check out this repository, run
+# `make install`, then run `hatch run pip install --force-reinstall --no-deps <candidate wheel>`
+# and `hatch run python -m pip freeze` against this environment. A plain uv-installed environment
+# has no pip, so pip is kept as an explicit dependency to preserve that external contract; see
+# tests/test_makefile.py::test_default_env_keeps_pip_available_under_the_uv_installer.
+extra-dependencies = ["pip"]
 
 [tool.hatch.envs.default.scripts]
 format = "ruff format src tests"

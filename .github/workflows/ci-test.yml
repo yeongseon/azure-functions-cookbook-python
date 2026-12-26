@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
@@ -72,10 +72,17 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: py3.11-quality
+
       - name: Install package with dev extras
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+        run: uv pip install --system --python "$(command -v python)" -e ".[dev]"
 
       - name: Workflow hygiene lint (hatch-matrix)
         run: python tools/lint_hatch_matrix.py
@@ -146,6 +153,18 @@ jobs:
             pyproject.toml
             constraints-min.txt
 
+      # Only the "latest" resolution cells install with uv; "minimum" stays on pip so its
+      # constraints-min.txt / pip check evidence is unchanged (#586).
+      - name: Set up uv
+        if: matrix.resolution == 'latest'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: py${{ matrix.python-version }}-latest
+
       - name: Assert the runtime interpreter matches the matrix cell
         # Belt-and-braces: tests below run directly on this interpreter (raw
         # pytest, NOT the Python-pinned Hatch env), so 3.11-3.14 are
@@ -163,9 +182,7 @@ jobs:
 
       - name: Install latest dependencies
         if: matrix.resolution == 'latest'
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+        run: uv pip install --system --python "$(command -v python)" -e ".[dev]"
 
       - name: Install minimum dependencies from constraints
         if: matrix.resolution == 'minimum'
@@ -205,7 +222,8 @@ jobs:
         run: coverage report --include='src/*' --fail-under=95
 
       - name: Repository infrastructure tests (tooling, CI contracts, packaging)
-        run: pytest -m 'repo_infra and not (e2e or smoke or worker_registration)' --cov-append --cov-fail-under=0 --junitxml=test-results/junit-infra.xml --cov-report=xml --cov-report=term-missing tests/
+        # Same tests as before, spread over the runner's CPUs: these tests are independent.
+        run: pytest -m 'repo_infra and not (e2e or smoke or worker_registration)' -n auto --cov-append --cov-fail-under=0 --junitxml=test-results/junit-infra.xml --cov-report=xml --cov-report=term-missing tests/
 
       - name: Repository tooling coverage gate (tools, 95%)
         run: coverage report --include='tools/*' --fail-under=95
@@ -216,7 +234,19 @@ jobs:
         run: coverage report
 
       - name: Verify coverage output
-        run: ls -lh coverage.xml
+        run:           ls -lh coverage.xml
+
+      # The documented consumption recipe (docs/compatibility.md) uses pip, which, unlike uv,
+      # enforces Requires-Python upper bounds, so the tested pins can only be proven on every
+      # supported Python by resolving them with pip (#630). A fresh venv keeps the suite's
+      # environment untouched.
+      - name: Install the tested constraints with pip and check them
+        if: matrix.resolution == 'latest'
+        run: |
+          python -m venv "$RUNNER_TEMP/tested-venv"
+          "$RUNNER_TEMP/tested-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/tested-venv/bin/python" -m pip install -c constraints-tested.txt -e ".[dev]"
+          "$RUNNER_TEMP/tested-venv/bin/python" -m pip check
 
       # Runs on success and failure (and when pytest itself failed) so a red cell still leaves
       # its JUnit and coverage XML behind. These files hold test ids and line coverage only:

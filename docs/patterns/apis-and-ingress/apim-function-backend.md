@@ -46,13 +46,18 @@ The HTTP handler uses the canonical decorator order and returns a typed response
 
 ```python
 @app.route(route="catalog/{item_id}", methods=["GET"])
-@with_context
 @openapi(summary="APIM-backed function backend", tags=["Ingress"], route="/api/catalog/{item_id}", method="get")
+@with_context
 @validate_http(path=CatalogPath, response_model=CatalogResponse)
-def get_catalog_item(req: func.HttpRequest, path: CatalogPath) -> CatalogResponse:
+def get_catalog_item(req: func.HttpRequest, path: CatalogPath, context: func.Context) -> CatalogResponse:
+    ...
 ```
 
 The sample logs `routed_by`, `correlation_id`, and `cache_status` through `azure-functions-logging`, which mirrors the metadata APIM often injects during policy execution.
+
+## Inspect the OpenAPI contract
+
+Use the [recipe’s Python command](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/apim_function_backend#inspect-the-openapi-contract) to print the document without starting the host.
 
 ## Run Locally
 1. `cd examples/apis-and-ingress/apim_function_backend`
@@ -64,8 +69,24 @@ The sample logs `routed_by`, `correlation_id`, and `cache_status` through `azure
 
 ## Expected Output
 ```text
-[Information] Handled APIM backend request item_id=42 routed_by=azure-api-management correlation_id=6d9f cache_status=hit
+Handled APIM backend request
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the catalog fields are passed separately in the logger’s `extra` object. `with_context` adds `invocation_id` and `function_name`, so a line can be matched to the host's `Executing 'Functions.<name>'` line for the same invocation.
+
+## Deployed Infrastructure
+
+`main.bicep` and `main.tf` create the Function App and an **empty** API
+Management instance (Consumption tier). They do not create an API, backend,
+operation or policy, so APIM does not forward any traffic until you add them.
+The Function App stays publicly reachable with anonymous HTTP auth. APIM
+policies (JWT checks, rate limits, caching) only protect callers that go
+through APIM, so a caller can bypass them by calling the function hostname
+directly. Before relying on APIM for access control, require a function key
+that only APIM sends (change the app's `http_auth_level` to `FUNCTION` and add
+the key in an APIM backend policy) or put App Service Authentication in front
+of the function.
 
 ## Production Considerations
 - Policy ownership: keep auth, quotas, and cache behavior versioned with APIM config.

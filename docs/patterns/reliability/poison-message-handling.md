@@ -84,13 +84,15 @@ logging only.
 @app.queue_trigger(arg_name="msg", queue_name="orders", connection="AzureWebJobsStorage")
 def queue_processor(msg: func.QueueMessage) -> None:
     payload = json.loads(msg.get_body().decode("utf-8"))
-    if payload.get("should_fail"):
+    if payload.get("should_fail") is True:
         raise RuntimeError("Simulated processing failure")
 
 
 @app.queue_trigger(arg_name="msg", queue_name="orders-poison", connection="AzureWebJobsStorage")
 def poison_handler(msg: func.QueueMessage) -> None:
-    logging.error("Poison message detected id=%s payload=%s", msg.id, msg.get_body().decode("utf-8"))
+    logging.error(
+        "Poison message detected id=%s payload=%s", msg.id, msg.get_body().decode("utf-8")
+    )
 ```
 
 ## Run Locally

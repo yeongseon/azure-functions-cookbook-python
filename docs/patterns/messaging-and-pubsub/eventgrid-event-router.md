@@ -123,6 +123,7 @@ Then post a sample Event Grid payload to the local webhook endpoint:
 
 ```bash
 curl -X POST "http://localhost:7071/runtime/webhooks/EventGrid?functionName=route_events" \
+  -H "aeg-event-type: Notification" \
   -H "Content-Type: application/json" \
   -d '[{"id":"1","topic":"demo","subject":"/blobServices/default/containers/inbound-blobs/blobs/report.csv","eventType":"Microsoft.Storage.BlobCreated","eventTime":"2026-01-01T00:00:00Z","data":{"url":"https://example.blob.core.windows.net/inbound-blobs/report.csv"},"dataVersion":"1.0","metadataVersion":"1"}]'
 ```

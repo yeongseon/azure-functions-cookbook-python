@@ -20,11 +20,11 @@ except ImportError:
         return default
 
 
-from azure_functions_logging import get_logger, setup_logging, with_context
+from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context
 from azure_functions_openapi import openapi
 from azure_functions_validation import validate_http
 
-setup_logging(format="json")
+setup_logging(format="json", functions_formatter=JsonFormatter())
 logger = get_logger(__name__)
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
@@ -64,7 +64,9 @@ def get_catalog_item(
 
 @app.route(route="catalog/health", methods=["GET"])
 @with_context
-def health(req: func.HttpRequest, context: func.Context) -> func.HttpResponse:
+# The host resolves overlapping routes in function-name order, so this name must sort
+# before the "catalog/{item_id}" function ("get_catalog_item"), or "health" becomes an item id.
+def catalog_health(req: func.HttpRequest, context: func.Context) -> func.HttpResponse:
     return func.HttpResponse(
         body=json.dumps({"status": "ok", "backend": "functions"}), mimetype="application/json"
     )

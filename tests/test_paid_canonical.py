@@ -226,3 +226,63 @@ def test_canonical_imported_blueprint_is_resolved_in_module_set(tmp_path: Path) 
         "@bp.route(route='chat')\ndef chat(req): return req\n"
     )
     assert check_manifest(tmp_path).status == Status.PASS
+
+
+_IMPORT = (
+    "from azure_functions_logging import JsonFormatter, get_logger, setup_logging, with_context"
+)
+_NO_FORMATTER = "from azure_functions_logging import get_logger, setup_logging, with_context"
+_CALL = 'setup_logging(format="json", functions_formatter=JsonFormatter())'
+_LOCAL_DEF = "def JsonFormatter():\n    return None\n\n\n"
+
+
+def _json_logging_status(tmp_path: Path, source: str) -> Status:
+    import json
+
+    project = paid_recipe(tmp_path, source)
+    manifest = tmp_path / "security/recipe-security-manifest.json"
+    data = json.loads(manifest.read_text())
+    data["recipes"]["examples/demo/chat"]["routes"] = [
+        f"{route.handler}={route.auth}" for route in routes(project, tmp_path)
+    ]
+    manifest.write_text(json.dumps(data))
+    return check_manifest(tmp_path).status
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "valid",
+        "local-def-no-import",
+        "local-def-with-import",
+        "wrong-module",
+        "extra-kwargs",
+        "aliased-import",
+        "setup-logging-not-imported",
+    ],
+)
+def test_json_formatter_call_requires_the_validated_logging_imports(
+    tmp_path: Path, mutation: str
+) -> None:
+    source = (ROOT / "examples/ai-and-agents/openai_direct_chat/function_app.py").read_text()
+    assert _IMPORT in source
+    assert _CALL in source
+    if mutation == "local-def-no-import":
+        source = source.replace(_IMPORT, _NO_FORMATTER).replace(_CALL, _LOCAL_DEF + _CALL)
+    elif mutation == "local-def-with-import":
+        source = source.replace(_CALL, _LOCAL_DEF + _CALL)
+    elif mutation == "wrong-module":
+        source = source.replace(
+            _IMPORT, "from other_logging import JsonFormatter\n" + _NO_FORMATTER
+        )
+    elif mutation == "extra-kwargs":
+        source = source.replace(_CALL, _CALL[:-1] + ", level=10)")
+    elif mutation == "aliased-import":
+        source = source.replace(_IMPORT, _IMPORT.replace("JsonFormatter", "JsonFormatter as JF"))
+        source = source.replace(_CALL, 'setup_logging(format="json", functions_formatter=JF())')
+    elif mutation == "setup-logging-not-imported":
+        source = source.replace(
+            _IMPORT, "from azure_functions_logging import JsonFormatter, get_logger, with_context"
+        )
+    status = _json_logging_status(tmp_path, source)
+    assert (status == Status.PASS) == (mutation == "valid")

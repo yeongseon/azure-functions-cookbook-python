@@ -104,14 +104,8 @@ def _enrich_record(record: RawRecord) -> dict[str, str | float]:
 ```
 
 ## Run Locally
-```bash
-cd examples/data-and-pipelines/etl_enrichment
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-cp local.settings.json.example local.settings.json
-func start
-```
+
+Follow the [recipe setup instructions](https://github.com/yeongseon/azure-functions-cookbook-python/blob/main/examples/data-and-pipelines/etl_enrichment/README.md#run-locally) to select the driver and prepare the database before starting the host.
 
 Upload a blob such as `customers-2026-04-17.json` to the `raw-data` container:
 
@@ -128,6 +122,9 @@ Upload a blob such as `customers-2026-04-17.json` to the `raw-data` container:
 [Information] ETL enrichment completed blob=raw-data/customers-2026-04-17.json input_count=2 enriched_count=2
 [Information] Loaded enriched rows target_table=enriched_customers count=2
 ```
+
+!!! note "Log format under the Functions host"
+    Application log lines are JSON objects (the recipe passes `functions_formatter=JsonFormatter()` to `setup_logging`), and the `extra=` fields shown above appear inside the `extra` object. The recipe does not use `with_context`, so `invocation_id` is `null` and a line cannot be tied to one invocation from these logs alone.
 
 ## Production Considerations
 - Scaling: blob-trigger concurrency affects downstream database pressure; size connection pools accordingly.

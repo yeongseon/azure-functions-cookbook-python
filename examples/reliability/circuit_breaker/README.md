@@ -9,7 +9,8 @@ in-memory circuit breaker.
 
 - Python 3.11+
 - [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
-- Internet access to `https://httpstat.us`, or another endpoint set in `DOWNSTREAM_API_BASE_URL`
+- Internet access to `https://httpbin.org/status`, or another endpoint set in
+  `DOWNSTREAM_API_BASE_URL` that answers `<base URL>/<status code>` with that status
 
 ## Behavior
 
@@ -57,6 +58,18 @@ Wait for cooldown, then probe recovery:
 sleep 15
 curl "http://localhost:7071/api/circuit-breaker?status=200"
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. With the default threshold of 3, the requests above return:
+
+| Request | Status | `breaker.state` |
+| --- | --- | --- |
+| `?status=200` | 200 | `closed` |
+| first and second `?status=503` | 502 | `closed` |
+| third `?status=503` | 502 | `open` |
+| `?status=200` during the cooldown | 503, `"reason": "circuit open"` | `open` |
+| `?status=200` after 15 seconds | 200 | `closed` |
 
 ## Notes
 

@@ -49,6 +49,7 @@ LOCAL_SETTINGS = {
 
 FUNC_HOST_STARTUP_TIMEOUT = 90  # seconds — func start can be slow
 AZURITE_STARTUP_TIMEOUT = 15
+AZURITE_PORTS = (10000, 10001, 10002)  # blob, queue, table
 
 
 def _allocate_port() -> int:
@@ -75,6 +76,28 @@ def wait_for_port(port: int, host: str = "127.0.0.1", timeout: int = 60) -> None
         except (TimeoutError, ConnectionRefusedError, OSError):
             time.sleep(0.5)
     raise TimeoutError(f"Port {port} not ready after {timeout}s")
+
+
+def _fail_if_port_in_use(ports: tuple[int, ...], host: str = "127.0.0.1") -> None:
+    """Fail the session when something already listens on one of *ports*.
+
+    ``wait_for_port`` cannot tell the fixture's own Azurite from a developer's
+    Azurite already running there, so the tests would silently use (and write
+    to) the other instance.
+    """
+    busy = []
+    for port in ports:
+        try:
+            with socket.create_connection((host, port), timeout=1):
+                busy.append(port)
+        except OSError:
+            pass
+    if busy:
+        pytest.fail(
+            f"Port(s) {', '.join(map(str, busy))} already in use: another Azurite "
+            "(or other process) is running. The e2e fixture starts its own Azurite and "
+            "will not reuse one it did not start. Stop the other process and re-run."
+        )
 
 
 def _kill_process_group(proc: subprocess.Popen[bytes]) -> None:
@@ -147,6 +170,7 @@ def _restore_local_settings(example_dir: Path, original: bytes | None) -> None:
 @pytest.fixture(scope="session")
 def azurite() -> Generator[subprocess.Popen[bytes], None, None]:
     """Start Azurite once for the entire test session."""
+    _fail_if_port_in_use(AZURITE_PORTS)
     tmpdir = tempfile.mkdtemp(prefix="azurite_")
     proc = subprocess.Popen(
         [

@@ -29,7 +29,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 cp local.settings.json.example local.settings.json
-sqlite3 relay.db "CREATE TABLE IF NOT EXISTS outbox_dispatches (event_id TEXT PRIMARY KEY, aggregate_id TEXT NOT NULL, event_type TEXT NOT NULL, broker_name TEXT NOT NULL, dispatched_at TEXT NOT NULL, status TEXT NOT NULL);"
+python -c "import sqlite3; from pathlib import Path; sqlite3.connect('relay.db').executescript(Path('schema.sql').read_text(encoding='utf-8'))"
 func start
 ```
 
@@ -49,6 +49,8 @@ curl -X POST http://localhost:7071/api/outbox/orders \
 ## Expected behavior
 
 - the HTTP endpoint returns `202 Accepted` after the transactional batch succeeds
+- an invalid order, including a non-finite `amount`, returns `400`; invalid Cosmos DB settings
+  return `500`, and an unreachable Cosmos DB account returns `502`
 - the change feed relay ignores `order` documents and relays only `outbox` documents
 - the relay writes an audit row into `outbox_dispatches` for each published event
 - redelivering an already-processed outbox event (the Cosmos DB change feed processor

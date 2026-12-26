@@ -65,5 +65,10 @@ The queue worker later posts a callback body like:
 
 ## Notes
 
+- **Callback destinations are not restricted.** The function posts to any `http`/`https`
+  URL the caller supplies, including loopback, link-local and private addresses, so an
+  anonymous caller can use it to reach internal services (SSRF). Before deploying, require
+  authentication and enforce an allowlist of callback hosts, or block non-public addresses
+  after DNS resolution and on every redirect.
 - If the callback endpoint returns an error or is unreachable, the queue-triggered function raises and Azure Functions retries the message.
 - Consumers should treat callback delivery as at-least-once and deduplicate by `task_id`.

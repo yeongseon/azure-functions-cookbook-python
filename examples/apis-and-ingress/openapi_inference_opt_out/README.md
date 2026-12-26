@@ -7,7 +7,7 @@ Contrast default return-type inference with the per-handler
 
 ## Toolkit Coverage
 
-- `azure-functions-openapi-python` 0.27.1 or later for the inference switch
+- `azure-functions-openapi>=0.30.0,<1` (the recipe’s dependency range)
 - `azure-functions-logging-python` for structured telemetry
 
 ## How It Works
@@ -59,3 +59,28 @@ func start
 curl "http://localhost:7071/api/openapi/inference/default?name=Ada"
 curl "http://localhost:7071/api/openapi/inference/opt-out?name=Ada"
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. Both return `200`. The responses differ only in `source`; the opt-out changes the OpenAPI
+document, not the runtime behavior.
+
+```text
+{"message":"Hello, Ada!","source":"return_annotation"}   # /default
+{"message":"Hello, Ada!","source":"inference_disabled"}  # /opt-out
+```
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. For `GET /api/openapi/inference/default`, response `200` references `GreetingResponse`. For `GET /api/openapi/inference/opt-out`, response `200` has the generic schema `{"type": "object"}`.

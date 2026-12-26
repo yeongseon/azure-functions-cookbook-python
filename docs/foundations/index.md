@@ -6,59 +6,10 @@ The cookbook is a documentation-focused repository that standardizes how Azure F
 
 ## Ecosystem Overview
 
-The cookbook is part of a broader three-project ecosystem. Each project has a distinct role, and they are designed to compose together.
+--8<-- "docs/includes/toolkit-overview.md"
 
-```mermaid
-graph TD
-    DEV(["👨‍💻 Developer"])
-
-    subgraph Ecosystem["Azure Functions Python Ecosystem"]
-        CB["📚 azure-functions-cookbook-python\nRecipe catalog & examples"]
-        SC["🔧 azure-functions-scaffold-python\nafs api new · afs api add"]
-        VAL["✅ azure-functions-validation-python\n@validate_http decorator"]
-    end
-
-    PROJ["🗂️ Generated Project\nfunction_app.py\napp/functions/\ntests/"]
-
-    DEV -- "1. learn patterns" --> CB
-    CB -- "template reference" --> SC
-    DEV -- "2. afs api new my-api" --> SC
-    SC -- "3. scaffold project" --> PROJ
-    SC -- "validation pre-wired" --> VAL
-    VAL -- "runtime integration" --> PROJ
-    DEV -- "4. func start / publish" --> PROJ
-```
-
-> **Conceptual — cross-repo ecosystem.** Not a single example: `CB` = this repo (`docs/`, `examples/`), `SC` = `azure-functions-scaffold-python`, `VAL` = `azure-functions-validation-python`.
-
-### Project Roles
-
-| Project | Role | Key API |
-|---------|------|---------|
-| **cookbook** | Recipe catalog — shows *what* to build and *why* | `docs/`, `docs/patterns/`, `examples/` |
-| **scaffold** | CLI that generates projects from cookbook-aligned templates | `afs api new`, `afs api add`, `afs advanced new` |
-| **validation** | Runtime decorator that enforces HTTP input contracts | `@validate_http` |
-
-### Developer Flow
-
-```mermaid
-sequenceDiagram
-    participant Dev as Developer
-    participant CB as Cookbook
-    participant SC as Scaffold CLI
-    participant VAL as Validation
-    participant AZ as Azure Functions
-
-    Dev->>CB: browse recipes (e.g. HTTP API)
-    CB-->>Dev: example code + architecture guidance
-    Dev->>SC: afs api new my-api
-    SC-->>Dev: project generated
-    Dev->>VAL: apply @validate_http to handlers
-    Dev->>AZ: func start  /  func publish
-    AZ-->>Dev: function running
-```
-
-> **Conceptual — cross-repo flow.** Illustrates the browse → scaffold → validate → deploy journey across the three sibling repos rather than one runnable example.
+For a source-mapped request diagram and executable ordering evidence, see
+[Toolkit composition and decorator order](toolkit-composition.md).
 
 
 ## Layer Model

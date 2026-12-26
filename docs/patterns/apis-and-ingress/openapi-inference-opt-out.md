@@ -63,6 +63,10 @@ With inference enabled, the first operation contains a `200` JSON schema for
 object response, but contains no inferred `GreetingResponse` schema. To document
 another schema instead, pass an explicit `responses=` value.
 
+## Inspect the OpenAPI contract
+
+Use the [recipe’s Python command](https://github.com/yeongseon/azure-functions-cookbook-python/tree/main/examples/apis-and-ingress/openapi_inference_opt_out#inspect-the-openapi-contract) to print the document without starting the host.
+
 ## Run Locally
 
 ```bash

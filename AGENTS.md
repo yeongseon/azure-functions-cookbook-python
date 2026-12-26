@@ -54,6 +54,7 @@ Use `make security-manifest`, `make security-static`, `make security-semgrep`,
 - Runtime code must remain compatible with Python 3.11+.
 - Keep recipe examples, documentation, and tests synchronized.
 - When adding a new recipe, add a corresponding test and documentation entry.
+- Each new test covers a distinct public contract, regression, or failure mode; reuse existing fixtures and parameterization, avoid redundant combinations, and explain material suite growth with measured cost (see CONTRIBUTING.md, "Adding Tests").
 
 ### Documentation & Translations
 - English documentation (`README.md`, `docs/`) is canonical. Translated READMEs are labeled snapshots that may lag; they are refreshed at releases or important user-facing changes, and a PR is not blocked by translation drift.
@@ -77,7 +78,22 @@ Use `make security-manifest`, `make security-static`, `make security-semgrep`,
 - Only local composite actions (`uses: ./...`) may skip SHA pinning; document any exception with an inline comment at the call site.
 - Dependabot updates SHA-pinned references on the configured schedule and opens PRs when new versions are available.
 
+## PR review outcomes (common decision rules)
+
+Apply the same outcome rules to human-authored and AI-assisted PRs. Review the actual diff, linked issue, compatibility, tests, documentation, safety and risks on the **current head commit**.
+
+- **`APPROVE`** when the reviewed code has no substantive blocking finding. An optional improvement may be suggested in the approval; do not leave a clean external PR at `COMMENT` solely because of non-blocking polish. Re-evaluate if the head changes.
+- **`REQUEST_CHANGES`** for a concrete must-fix correctness, regression, test, compatibility, security, safety or policy finding. Point to the affected code and an observable failure/acceptance condition; re-review after a fix.
+- **`COMMENT`** for a question, preliminary/undecided review, or a non-decisional note. For a PR authored by the same GitHub account, GitHub self-approval is unavailable: record review findings honestly instead of manufacturing an independent approval.
+- **Approval is not CI or workflow authorization.** A code review may be approved before CI finishes, but `action_required`, pending, failed, stale, skipped required checks or a workflow awaiting an external-contributor run authorization are **not** passing CI. The workflow-run authorization is separate from a PR `APPROVE`.
+- **Merge only after all applicable gates.** Check required statuses on the final head, unresolved threads, repository-specific integration/security/independent-review requirements, protected paths and the maintainer's explicit merge decision. AI/bot output is advisory, never human approval or executed-test evidence. An approval never waives a release/publishing gate, permits admin bypass of failing checks, or authorizes automatic merging of security/workflow changes.
+
+This section standardizes review **outcomes**, not branch protection, required reviewer counts, contributor reservations, release cadence or project-specific safety gates.
+
 ## Unified PR Review and Merge Policy
+
+Agents must not request or re-request GitHub Copilot code review on pull requests,
+including after new pushes. Do not wait for a Copilot review before merging.
 
 The same standards apply to human-authored and AI-assisted changes. There is
 no required AI-specific design, code review or approval route. The review
@@ -277,5 +293,5 @@ If it is not documented, it is not a stable rule.
 - `main` requires a pull request, every required status check green, and all conversations resolved. It requires **zero approving reviews**: `yeongseon` is the only account with push access and GitHub forbids approving your own PR, so a required approval could only ever be met by an administrator bypass. The required checks are what guard `main`.
 - **Never use `gh pr merge --admin` to skip a failing or pending required check.**
 - Review is still expected, just not enforced. An AI review (`COMMENTED`) is not an approval.
-- **Dependabot:** `pip` patch/minor updates auto-merge on green CI. `github-actions` updates never auto-merge — confirm each pinned SHA matches its claimed tag (`git ls-remote --tags <repo>`, compare against the dereferenced `^{}` commit) before merging. `dependabot-automerge.yml` enforces the split.
+- **Dependabot:** `pip` patch/minor updates auto-merge on green CI. `github-actions` updates never auto-merge — confirm each pinned SHA matches its claimed tag (`git ls-remote --tags <repo>`, compare against the dereferenced `^{}` commit) before merging. `dependabot-automerge.yml` enforces the split. A `pip` update auto-merges only when it changes `pyproject.toml` alone and leaves the published requirements unchanged (runtime dependencies, extras other than `dev`/`docs`, `requires-python`, build requirements); anything else is merged by a maintainer.
 - If a second maintainer ever gets push access, raise the approval count back to 1.

@@ -59,3 +59,11 @@ curl -X DELETE "http://localhost:7071/api/jobs/<instance_id>/history"
 ```
 
 You can also call the returned Durable `statusQueryGetUri`, `terminatePostUri`, and `purgeHistoryDeleteUri` directly.
+
+## Expected Output
+
+Recorded with `func start` on a local host. With Azurite, the `POST` returns `202` with `"status": "accepted"` and an `instanceId`.
+`GET /api/jobs/<instance-id>` reports `"lifecycleState": "running"` at first and `"completed"` after the
+requested duration, with the job result in `output`. `customStatus.state` keeps its last value,
+`running`; use `lifecycleState`. Purging the finished job returns `202` with
+`"status": "purge-requested"`.

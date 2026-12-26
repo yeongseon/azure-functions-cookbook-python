@@ -12,9 +12,9 @@ This recipe demonstrates a modular Azure Functions app using `func.Blueprint`.
 
 ## What it includes
 
-- `function_app.py` registers `bp_health` and `bp_users`
-- `bp_health.py` exposes `GET /api/health`
-- `bp_users.py` exposes:
+- `function_app.py` registers `health_blueprint` and `users_blueprint`.
+- `app/functions/health.py` defines `health_blueprint` and exposes `GET /api/health`.
+- `app/functions/users.py` defines `users_blueprint` and exposes:
   - `GET /api/users`
   - `GET /api/users/{id}`
   - `POST /api/users`
@@ -41,3 +41,16 @@ curl -X POST http://localhost:7071/api/users -H "Content-Type: application/json"
   -d '{"id":"u1","name":"Ada"}'
 curl http://localhost:7071/api/users/u1
 ```
+
+## Expected Output
+
+Recorded with `func start` on a local host. In order, the example requests return:
+
+```text
+200 {"status": "healthy"}
+200 {"users": []}
+201 {"id": "u1", "name": "Ada"}
+200 {"id": "u1", "name": "Ada"}
+```
+
+An unknown ID returns `404` with `{"error": "user not found"}`.

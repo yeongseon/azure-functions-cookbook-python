@@ -80,18 +80,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Set up Node.js (for Azurite)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Set up Node.js (for Core Tools and Azurite)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "20"
 
       - name: Install Azure Functions Core Tools
         run: |
-          curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > microsoft.gpg
-          sudo mv microsoft.gpg /etc/apt/trusted.gpg.d/microsoft.gpg
-          sudo sh -c 'echo "deb [arch=amd64] https://packages.microsoft.com/repos/microsoft-ubuntu-$(lsb_release -cs)-prod $(lsb_release -cs) main" > /etc/apt/sources.list.d/dotnetdev.list'
-          sudo apt-get update
-          sudo apt-get install -y azure-functions-core-tools-4
+          npm install -g azure-functions-core-tools@4
+          func --version
 
       - name: Install Azurite
         run: npm install -g azurite
@@ -113,17 +110,28 @@ jobs:
             "azure-functions-validation @ git+https://github.com/yeongseon/azure-functions-validation-python@main" \
             "azure-functions-doctor @ git+https://github.com/yeongseon/azure-functions-doctor-python@main" \
             "azure-functions-db @ git+https://github.com/yeongseon/azure-functions-db-python@main" \
-            "azure-functions-langgraph @ git+https://github.com/yeongseon/azure-functions-langgraph-python@main"
+            "azure-functions-langgraph @ git+https://github.com/yeongseon/azure-functions-langgraph-python@main" \
+            "azure-functions-scaffold @ git+https://github.com/yeongseon/azure-functions-scaffold-python@main"
 
       # `latest` axis: deliberately installs the published releases from PyPI. This is a
       # consumer check of what the recipes advertise and is retained (docs/ci-package-downloads.md).
       - name: Install cookbook dependencies
         run: python -m pip install -e ".[dev]"
 
+      # Prints every toolkit package with its version and, on the main axis, the resolved commit,
+      # and keeps that list in the job summary so a run records exactly what it tested.
       - name: Verify the toolkit packages come from the axis under test
+        shell: bash
         env:
           AXIS: ${{ matrix.toolkit-source }}
-        run: python tools/verify_toolkit_source.py "$AXIS"
+        run: |
+          python tools/verify_toolkit_source.py "$AXIS" | tee toolkit-sources.txt
+          {
+            echo "### Toolkit packages ($AXIS axis)"
+            echo '```'
+            cat toolkit-sources.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record resolved toolkit versions
         run: |
@@ -134,6 +142,7 @@ jobs:
           python -m pytest -v --no-cov
           tests/test_openapi_endpoint_convergence.py
           tests/test_db_input_output_openapi.py
+          tests/test_endpoint_metadata_variants.py
 
       - name: Run smoke tier (toolkit warnings are failures)
         run: >-

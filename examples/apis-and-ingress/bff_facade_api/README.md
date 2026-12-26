@@ -12,6 +12,13 @@ HTTP Backend-for-Frontend facade that aggregates multiple backend service calls 
 - Fan-out to profile, orders, and recommendations backends
 - Response shaping into one frontend-friendly JSON payload
 
+## Upstream Failures
+
+The three backends are called one after another, each with its own
+`BACKEND_TIMEOUT_SECONDS` limit. A timeout returns `504`; a connection error, an
+error status or an unexpected body returns `502`. Both responses are JSON
+(`{"error": "..."}`), and no partial dashboard is returned.
+
 ## Prerequisites
 
 - Python 3.11+
@@ -86,3 +93,18 @@ curl "http://localhost:7071/api/dashboard?customer_id=cust-123&include_headers=t
   "sources": ["profile", "orders", "recommendations"]
 }
 ```
+
+## Inspect the OpenAPI contract
+
+From this recipe directory, after installing its dependencies:
+
+```bash
+python - <<'PYTHON'
+from azure_functions_openapi import get_openapi_json
+from function_app import app
+
+print(get_openapi_json(title="Cookbook recipe", version="1.0.0", app=app))
+PYTHON
+```
+
+No Functions host or OpenAPI HTTP route is needed. The `GET /api/dashboard` response `200` uses `DashboardResponse`.

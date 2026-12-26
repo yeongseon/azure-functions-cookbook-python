@@ -20,7 +20,8 @@ health post-deploy without shelling into the container.
 - `GET /api/diagnostics/summary` — reduced pass/fail summary (auth level: `FUNCTION`)
 
 The service layer reads the `AFD_TARGET_PATH` env var (default: `os.getcwd()`) so the
-scan target is configurable in production and testable in unit tests.
+scan target is configurable in production and testable in unit tests. If it is not an
+existing directory, both diagnostics routes return `500` with a configuration error.
 
 ## Run locally
 
@@ -52,3 +53,13 @@ curl "http://localhost:7071/api/diagnostics/summary?code=$FUNCTION_KEY"
 help an attacker fingerprint your app. They default to `AuthLevel.FUNCTION`. In
 production, prefer `AuthLevel.ADMIN` or gate them behind Azure Front Door / APIM with
 IP allowlists.
+
+## Expected Output
+
+Recorded with `func start` on a local host. Both routes return `200`. The summary looks like this (abridged; the results depend on the
+project being scanned):
+
+```text
+GET /api/health               {"status": "healthy"}
+GET /api/diagnostics/summary  {"overall": "pass", "sections": [{"title": "Programming Model", "category": "programming_model", "status": "pass"}, ...]}
+```

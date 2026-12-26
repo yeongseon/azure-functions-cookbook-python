@@ -13,6 +13,24 @@ Azure Functions Python Cookbook is a content-first repository that helps develop
 
 ## Information Architecture
 
+The published Patterns navigation groups recipes by reader scenario (HTTP APIs,
+Auth, Scheduled, Queue/Messaging, Blob/File, Event-driven, Durable, Database,
+Observability and Production), with additional AI, async and runtime groupings.
+These are navigation labels, not directory moves: existing page URLs and heading
+anchors remain stable. The toolkit overview is shared between the legacy
+architecture URL and Foundations; composition guidance links executable fixtures
+instead of duplicating upstream library API manuals.
+
+Layout: recipe documentation retains Material's article with sticky navigation
+and TOC ([sticky-aside](https://github.com/changeroa/StyleGallery/blob/main/patterns/split-sidebar/sticky-aside.md));
+scroll owner: document; avoid nested article scroll areas or fixed-width diagrams
+that push the page beyond a phone viewport. Primary action: choose a runnable
+recipe. Reading priorities: scenario, runnable composition, evidence limits.
+Use the existing Material light/slate palettes. The Mermaid initializer preserves
+diagram source and re-renders on palette changes; its distinct source class avoids
+competing with Material's automatic renderer. Do not hard-code light diagram fills
+or add a custom frontend dependency.
+
 The repository is organized into four layers:
 
 1. `docs/patterns/`

@@ -202,7 +202,7 @@ durable = find_recipe(tag="durable")
 | [Managed Identity Service Bus](examples/security-and-tenancy/managed_identity_servicebus/) | 高级 | 本配方展示了使用 `connection="ServiceBusConnection"` 的 Service Bus 队列触发器。 |
 | [Managed Identity Storage](examples/security-and-tenancy/managed_identity_storage/) | 高级 | 本配方展示了使用 `connection="StorageConnection"` 的 Azure Storage Queue 触发器。该设置可由连接字符串或托管标识设置来支撑。 |
 | [Secretless Key Vault](examples/security-and-tenancy/secretless_keyvault/) | 中级 | 从由 Azure Key Vault 引用填充的环境变量中读取机密的 HTTP 触发 Azure Function。该函数仅使用标准环境访问和 `azure_functions_logging`。 |
-| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | 高级 | 从 `X-Tenant-ID` 或 Bearer 令牌声明解析租户上下文、随后使用 `azure-functions-db-python` 查询特定租户数据库的 HTTP 配方。 |
+| [Tenant Isolation](examples/security-and-tenancy/tenant_isolation/) | 高级 | 从 Bearer 令牌声明(仅在受信任网关之后才使用 `X-Tenant-ID`)解析租户上下文、随后使用 `azure-functions-db-python` 查询特定租户数据库的 HTTP 配方。 |
 
 ### Runtime and Ops
 

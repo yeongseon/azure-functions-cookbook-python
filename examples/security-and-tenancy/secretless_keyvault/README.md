@@ -62,12 +62,14 @@ curl "http://localhost:7071/api/secretless-keyvault?code=<function-key>"
 ## Expected Output
 
 ```json
-{"app": "sample-upstream", "secretName": "demo-api-key", "secretLoaded": true, "source": "environment-variable", "usesSdk": false}
+{"app": "sample-upstream", "secretName": "demo-api-key", "secretLoaded": true, "referenceUnresolved": false, "source": "environment-variable", "usesSdk": false}
 ```
+
+If `UPSTREAM_API_KEY` is empty or still holds the literal `@Microsoft.KeyVault(...)` text (a reference that did not resolve), the endpoint answers `503` with `"secretLoaded": false` (and `"referenceUnresolved": true` for the literal reference).
 
 ## Notes
 
 - The function never logs the secret value.
 - Key Vault reference resolution happens at startup or config refresh time, not per request.
-- Missing or broken references appear as configuration problems, not SDK exceptions in code.
+- Missing or broken references leave the literal `@Microsoft.KeyVault(...)` text in the setting; the endpoint reports that as not loaded instead of treating it as a secret. Whether Azure keeps that text for every failure mode was not verified here.
 - For setup details, see [Key Vault references](https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references).

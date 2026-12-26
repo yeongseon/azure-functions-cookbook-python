@@ -12,6 +12,12 @@ Python v2 programming model.
 
     Reading `main` or a released snapshot? See [Versions, snapshots, and verification](snapshots-and-verification.md).
 
+Start with [Getting Started](getting-started.md), choose a scenario in **Patterns**,
+then inspect [Toolkit composition and decorator order](foundations/toolkit-composition.md)
+when adding validation, logging and persistence together. Compatibility is
+evidence-specific: [declared, installed and host-tested](compatibility.md) do not
+mean deployed Azure verification.
+
 !!! question "I have a working Function. What should I add before production?"
     Start with the [Production upgrade path](foundations/production-upgrade-path.md): a short
     decision guide that separates the baseline from upgrades you only add when needed.
@@ -140,7 +146,7 @@ For detailed decision rules, binding vs. SDK analysis, and guided learning paths
 
 - [MCP Server](patterns/ai-and-agents/mcp-server-example.md) — Model Context Protocol server example
 - [LangGraph Agent](patterns/ai-and-agents/langgraph-agent.md) — LangGraph RAG agent
-- [RAG Knowledge API](patterns/ai-and-agents/rag-knowledge-api.md) — RAG search endpoint
+- [RAG Knowledge API](patterns/ai-and-agents/rag-knowledge-api.md) — RAG API shape with a local retrieval stub
 - [LangGraph RAG Agent](patterns/ai-and-agents/langgraph-rag-agent.md) — LangGraph agent deployment
 - [Azure OpenAI Direct Chat](patterns/ai-and-agents/openai-direct-chat.md) — chat completion endpoint
 - [Durable AI Pipeline](patterns/ai-and-agents/durable-ai-pipeline.md) — multi-step AI orchestration

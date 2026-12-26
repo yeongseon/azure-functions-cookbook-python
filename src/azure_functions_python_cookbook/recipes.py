@@ -57,6 +57,7 @@ class Recipe:
             "title": self.title,
             "category": self.category,
             "description": self.description,
+            "verification": self.verification,
             "example_path": self.example_path,
             "docs_url": self.docs_url,
             "difficulty": self.difficulty,
