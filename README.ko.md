@@ -65,11 +65,12 @@ Python으로 실제 프로덕션 수준의 Azure Functions를 구축하기 위�
 | --- | --- | --- | --- |
 | **인터랙티브 API** | HTTP 트리거 | 직접 HTTP 엔드포인트 (API Management 선택 사항) | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
 | **백그라운드 작업** | Service Bus / Queue 트리거 | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
-| **FIFO 순서 보장** | Service Bus Sessions 트리거 | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
+| **동일 세션 ID 내 FIFO (전체 순서 보장 아님; 재시도에는 멱등성 필요)** | Service Bus Sessions 트리거 | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
 | **파일 업로드 처리** | Event Grid Blob 트리거 | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
 | **데이터 변경 스트림** | Cosmos DB 트리거 | Cosmos DB Change Feed | [Change Feed Processor](examples/data-and-pipelines/change_feed_processor/) |
 | **워크플로 / 승인** | Durable Functions 오케스트레이션 | Durable Task Hub | [Durable Hello Sequence](examples/orchestration-and-workflows/durable_hello_sequence/) |
-| **AI 에이전트 & RAG** | HTTP + LangGraph 어댑터 | Azure OpenAI + AI Search | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **AI 에이전트** | HTTP + LangGraph 어댑터 | Azure OpenAI와 Blob 체크포인트는 선택 사항 (기본값은 로컬 모의 모델과 메모리 내 상태) | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **RAG** | HTTP | 로컬 검색 스텁; Azure AI Search와 Azure OpenAI는 선택 사항 | [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) |
 
 전체 결정 매트릭스, 바인딩 vs SDK 분석, 5가지 학습 경로(AI/에이전트, 이벤트 기반, 데이터/파일 처리, 비동기 작업, 프로덕션 하드닝)는 [Azure-Native Execution Guide](docs/foundations/azure-native-execution.md) 및 [Pattern Chooser](docs/foundations/pattern-chooser.md)를 참고하세요.
 

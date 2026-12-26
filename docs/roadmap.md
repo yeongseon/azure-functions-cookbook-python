@@ -1,10 +1,10 @@
 # Roadmap
 
-The Azure Functions Python Cookbook is a mission-driven project aimed at providing the most comprehensive, production-ready, and well-tested collection of patterns for Azure Functions development with Python. This roadmap outlines the direction of the project and its current status.
+The Azure Functions Python Cookbook is a mission-driven project aimed at providing a comprehensive, well-tested collection of patterns with explicit production guidance for Azure Functions development with Python. This roadmap outlines the direction of the project and its current status.
 
 ## Current Status
 
-Snapshot releases are published via [GitHub Releases](https://github.com/yeongseon/azure-functions-cookbook-python/releases) rather than a fixed version string. The catalog covers 84 production-ready recipes (catalog coverage across 14 categories, not blanket production certification) spanning major Azure Functions trigger types, Durable Functions orchestration patterns, and cross-cutting concerns.
+Snapshot releases are published via [GitHub Releases](https://github.com/yeongseon/azure-functions-cookbook-python/releases) rather than a fixed version string. There are 84 catalog recipes across 14 categories (not blanket production certification) spanning major Azure Functions trigger types, Durable Functions orchestration patterns, and cross-cutting concerns.
 
 > **Verification scope:** Each recipe declares its highest CI-backed level in `recipe.yaml`—distinguishing `docs` (documentation/import only), `unit` (per-recipe pytest checks), Azurite storage integration tests where applicable, and `func-host` (representative Functions host smoke tests). No recipe is verified against a deployed Azure environment (`azure`); see [Stability and compatibility](stability-and-compatibility.md) and [Snapshots and verification](snapshots-and-verification.md).
 
@@ -88,7 +88,7 @@ The goal is discoverability and concern-driven composition: help learners choose
 To maintain focus and ensure high quality, we have explicitly defined what this project is not:
 
 - **Not a runtime library**: This is a content-first project. There is no package API to import.
-- **Not a replacement for official docs**: This cookbook complements Microsoft documentation with opinionated, production-ready patterns.
+- **Not a replacement for official docs**: This cookbook complements Microsoft documentation with opinionated patterns and explicit verification limits.
 - **No legacy support**: We exclusively focus on the Python v2 programming model and Python 3.11+.
 - **Quality over quantity**: We focus on high-impact, well-documented patterns rather than exhaustive variations.
 

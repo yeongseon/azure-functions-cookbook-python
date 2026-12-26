@@ -64,11 +64,12 @@
 | --- | --- | --- | --- |
 | **交互式 API** | HTTP 触发器 | 直接 HTTP 端点（API Management 可选） | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
 | **后台异步作业** | Service Bus / Queue 触发器 | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
-| **FIFO 严格保序** | Service Bus Sessions 触发器 | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
+| **同一会话 ID 内 FIFO（不保证全局顺序；重试需要幂等性）** | Service Bus Sessions 触发器 | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
 | **文件到达事件** | Event Grid Blob 触发器 | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
 | **数据变更流** | Cosmos DB 触发器 | Cosmos DB Change Feed | [Change Feed Processor](examples/data-and-pipelines/change_feed_processor/) |
 | **多步工作流 / 审批** | Durable Functions 编排 | Durable Task Hub | [Durable Hello Sequence](examples/orchestration-and-workflows/durable_hello_sequence/) |
-| **AI 助手与 RAG** | HTTP + LangGraph 适配器 | Azure OpenAI + AI Search | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **AI 助手** | HTTP + LangGraph 适配器 | Azure OpenAI 和 Blob 检查点可选（默认使用本地模拟模型与内存状态） | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **RAG** | HTTP | 本地检索桩；Azure AI Search 与 Azure OpenAI 可选 | [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) |
 
 有关完整决策矩阵、绑定与 SDK 对比、以及 5 条引导式学习路径（AI/智能体、事件驱动、数据/文件处理、异步作业、生产加固），请参阅 [Azure-Native Execution Guide](docs/foundations/azure-native-execution.md) 与 [Pattern Chooser](docs/foundations/pattern-chooser.md)。
 

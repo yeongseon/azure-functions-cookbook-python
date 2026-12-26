@@ -77,11 +77,12 @@ This cookbook follows a **Functions-first, Azure-native execution model**: choos
 | --- | --- | --- | --- |
 | **Interactive API** | HTTP trigger | Direct HTTP endpoint (API Management optional) | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
 | **Background Job** | Service Bus / Queue trigger | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
-| **FIFO Processing** | Service Bus Sessions trigger | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
+| **FIFO within a session ID (not global order; retries require idempotency)** | Service Bus Sessions trigger | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
 | **File Arrival** | Event Grid Blob trigger | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
 | **Data Streams** | Cosmos DB trigger | Cosmos DB Change Feed | [Change Feed Processor](examples/data-and-pipelines/change_feed_processor/) |
 | **Workflows / Approval** | Durable Functions orchestration | Durable Task Hub | [Durable Hello Sequence](examples/orchestration-and-workflows/durable_hello_sequence/) |
-| **AI Assistants & RAG** | HTTP + LangGraph adapter | Azure OpenAI + AI Search | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **AI Assistants** | HTTP + LangGraph adapter | Optional Azure OpenAI and Blob checkpoints; local fake model and in-memory state by default | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **RAG** | HTTP | Local retrieval stub; optional Azure AI Search and Azure OpenAI | [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) |
 
 For the complete decision matrix, binding vs. SDK analysis, and 5 guided learning paths (AI & Agents, Event-Driven, Data & File Processing, Async Jobs, and Production Hardening), see the [Azure-Native Execution Guide](docs/foundations/azure-native-execution.md) and [Pattern Chooser](docs/foundations/pattern-chooser.md).
 

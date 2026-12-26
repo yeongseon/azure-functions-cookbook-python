@@ -65,11 +65,12 @@ Python で実運用レベルの Azure Functions を構築するための実践�
 | --- | --- | --- | --- |
 | **インタラクティブ API** | HTTP トリガー | 直接 HTTP エンドポイント（API Management は任意） | [Hello HTTP Minimal](examples/apis-and-ingress/hello_http_minimal/) |
 | **バックグラウンド処理** | Service Bus / Queue トリガー | Service Bus / Storage Queue | [Service Bus Worker](examples/messaging-and-pubsub/servicebus_worker/) |
-| **FIFO 順序保証** | Service Bus Sessions トリガー | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
+| **同一セッション ID 内の FIFO（全体の順序は保証しない。再試行には冪等性が必要）** | Service Bus Sessions トリガー | Service Bus Sessions | [Service Bus Sessions](examples/messaging-and-pubsub/servicebus_sessions/) |
 | **ファイル到着イベント** | Event Grid Blob トリガー | Blob Storage + Event Grid | [Blob Event Grid Trigger](examples/blob-and-file-triggers/blob_eventgrid_trigger/) |
 | **データ変更ストリーム** | Cosmos DB トリガー | Cosmos DB Change Feed | [Change Feed Processor](examples/data-and-pipelines/change_feed_processor/) |
 | **ワークフロー / 承認** | Durable Functions オーケストレーション | Durable Task Hub | [Durable Hello Sequence](examples/orchestration-and-workflows/durable_hello_sequence/) |
-| **AI アシスタント & RAG** | HTTP + LangGraph アダプター | Azure OpenAI + AI Search | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **AI アシスタント** | HTTP + LangGraph アダプター | Azure OpenAI と Blob チェックポイントは任意（既定はローカルの疑似モデルとメモリ内状態） | [Personal LangGraph Agent](examples/ai-and-agents/personal_langgraph_agent/) |
+| **RAG** | HTTP | ローカル検索スタブ。Azure AI Search と Azure OpenAI は任意 | [RAG Knowledge API](examples/ai-and-agents/rag_knowledge_api/) |
 
 完全な決定マトリクス、バインディング vs SDK の比較、5つのガイド付き学習パス (AI/エージェント、イベント駆動、データ/ファイル処理、非同期ジョブ、本番運用) については、[Azure-Native Execution Guide](docs/foundations/azure-native-execution.md) および [Pattern Chooser](docs/foundations/pattern-chooser.md) を参照してください。
 
