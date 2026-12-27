@@ -481,8 +481,14 @@ jobs:
             examples/**/requirements.txt
 
       - name: Install Functions Core Tools v4 and Azurite
+        # The package downloads the CLI from a CDN in its install script; retry transient failures.
         run: |
-          npm install --global azure-functions-core-tools@4 --unsafe-perm true
+          for attempt in 1 2 3; do
+            npm install --global azure-functions-core-tools@4 --unsafe-perm true && break
+            echo "Core Tools install attempt ${attempt} failed" >&2
+            [ "${attempt}" -lt 3 ] || exit 1
+            sleep 10
+          done
           npm install --global azurite
 
       - name: Install recipe dependencies
