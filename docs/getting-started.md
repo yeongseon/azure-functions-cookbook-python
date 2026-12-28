@@ -7,6 +7,9 @@ Azure Functions examples locally.
     This repository is a cookbook. You consume it by reading patterns in
     `docs/patterns/` and running matching sample apps in `examples/`.
 
+On native Windows, follow [Windows PowerShell setup](installation.md#windows-powershell).
+For the Bash instructions below, use Linux, macOS, or WSL 2.
+
 ## 1) Clone and set up the environment
 
 ```bash

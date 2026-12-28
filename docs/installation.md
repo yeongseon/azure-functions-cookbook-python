@@ -38,9 +38,6 @@ Activate it:
 ```bash
 # macOS / Linux
 source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
 ```
 
 ## Install Development Dependencies
@@ -74,6 +71,74 @@ If you plan to run queue recipes locally, start Azurite in another terminal:
 ```bash
 azurite --queuePort 10001
 ```
+
+## Windows PowerShell
+
+Use [WSL 2](https://learn.microsoft.com/windows/wsl/install) for the POSIX
+Makefile and full contributor checks. The steps below are a native PowerShell
+path for the minimal HTTP recipe; they are not a native Windows verification
+result. In particular, the Cookbook's [recorded Host checks](compatibility.md)
+do not establish Windows x64 or ARM64 coverage.
+
+Install Git, Python 3.12, [Core Tools v4 for Windows](https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools),
+and [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite).
+Open a new terminal after installing the tools, then check what will be used:
+
+```powershell
+python --version
+func --version
+azurite --version
+```
+
+If `python` does not report 3.12, select your 3.12 installation (for example,
+`py -3.12` if the Python launcher is installed) for the venv command below.
+From the root of your clone, enter the recipe before creating its own venv:
+
+```powershell
+Set-Location .\examples\apis-and-ingress\hello_http_minimal
+python -m venv .venv
+.\.venv\Scripts\python.exe --version
+.\.venv\Scripts\python.exe -m pip install -e .
+if (-not (Test-Path .\local.settings.json)) {
+    Copy-Item .\local.settings.json.example .\local.settings.json
+}
+```
+
+Leave any existing settings file intact. For a local-only run, confirm its
+`Values` set `FUNCTIONS_WORKER_RUNTIME` to `python` and `AzureWebJobsStorage`
+to `UseDevelopmentStorage=true`. Do not use a production connection string.
+For recipe development dependencies, use `-e ".[dev]"` instead of `-e .`.
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) already installed,
+the equivalent base install is
+`uv pip install --python .\.venv\Scripts\python.exe -e .`.
+
+Start `azurite` at its default ports in a second terminal. In the recipe
+terminal, activate the venv and start Core Tools:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+func start
+```
+
+If PowerShell blocks the activation script on a managed computer, leave the
+computer's policy in place. The explicit `python.exe` commands above do not
+need activation; use the [WSL 2 recipe path](patterns/apis-and-ingress/hello-http-minimal.md)
+for the end-to-end run.
+
+After Core Tools lists `hello`, send the request from another PowerShell
+terminal. Use `Invoke-WebRequest` instead of the `curl` alias:
+
+```powershell
+$response = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:7071/api/hello?name=Ada'
+$response.StatusCode
+$response.Content
+```
+
+Expect `200` and `Hello, Ada!`. Stop both Core Tools and Azurite with Ctrl+C.
+Storage-backed recipes, such as the [queue consumer](patterns/messaging-and-pubsub/queue-consumer.md),
+need their own recipe directory, environment, and settings; do not reuse the
+HTTP recipe's venv or settings file. Errors finding tools or loading the host
+are covered in [Troubleshooting](troubleshooting.md#azure-functions-host-issues).
 
 ## Project Structure Overview
 
