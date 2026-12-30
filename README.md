@@ -113,7 +113,7 @@ durable = find_recipe(tag="durable")
 | [OpenAPI Return-Type Inference](examples/apis-and-ingress/openapi_inference/) | Intermediate | Infer the OpenAPI 200 response schema directly from a handler's return-type annotation using azure-functions-openapi. |
 | [OpenAPI Return-Type Inference Opt-Out](examples/apis-and-ingress/openapi_inference_opt_out/) | Intermediate | Opt out of inferred OpenAPI 200 response schemas per handler with infer_return_types=False. |
 | [OpenAPI Validation Supersedes Inference](examples/apis-and-ingress/openapi_supersedes/) | Intermediate | Show how a validation response_model supersedes the return-type-inferred OpenAPI 200 schema. |
-| [Scaffold Walkthrough App](examples/apis-and-ingress/scaffold_walkthrough_app/) | Beginner | Explore a generated strict-preset Azure Functions app with OpenAPI, validation, logging, and Doctor diagnostics. |
+| [Scaffold Walkthrough App](examples/apis-and-ingress/scaffold_walkthrough_app/) | Beginner | Explore a generated strict-preset Azure Functions app with OpenAPI, Pydantic validation, logging, and Doctor diagnostics. |
 | [Webhook GitHub](examples/apis-and-ingress/webhook_github/) | Intermediate | GitHub webhook receiver example with HMAC-SHA256 signature verification. |
 
 ### Scheduled and Background
@@ -364,7 +364,7 @@ The **Status** column reflects how each package is currently used in this repo: 
 | Package | Role | Status |
 |---------|------|--------|
 | [azure-functions-openapi-python](https://github.com/yeongseon/azure-functions-openapi-python) | OpenAPI spec generation and Swagger UI | Dogfooded ([28 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_openapi+path%3Aexamples&type=code)) |
-| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | Request/response validation and serialization | Dogfooded ([26 examples, one CLI-generated](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
+| [azure-functions-validation-python](https://github.com/yeongseon/azure-functions-validation-python) | Request/response validation and serialization | Dogfooded ([25 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_validation+path%3Aexamples&type=code)) |
 | [azure-functions-logging-python](https://github.com/yeongseon/azure-functions-logging-python) | Structured logging and observability | Dogfooded ([45 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_logging+path%3Aexamples&type=code)) |
 | [azure-functions-db-python](https://github.com/yeongseon/azure-functions-db-python) | SQLAlchemy-powered DB integration helpers (poll-based pseudo trigger, input/output/client injection) | Dogfooded ([9 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_db+path%3Aexamples&type=code)) |
 | [azure-functions-langgraph-python](https://github.com/yeongseon/azure-functions-langgraph-python) | LangGraph deployment adapter for Azure Functions | Dogfooded ([5 examples](https://github.com/search?q=repo%3Ayeongseon%2Fazure-functions-cookbook-python+azure_functions_langgraph+path%3Aexamples&type=code)) |

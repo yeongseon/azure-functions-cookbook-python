@@ -11,17 +11,15 @@ from app.services.webhook_service import get_webhook_secret, verify_signature, w
 
 webhooks_blueprint = func.Blueprint()  # type: ignore[no-untyped-call]
 
+# Raised for a body that is not a valid event (schema mismatch or non-string field names).
+INVALID_EVENT_ERRORS = (ValidationError, TypeError)
+
 
 # ---------------------------------------------------------------------------
 # POST /api/webhooks/inbound — receive inbound webhook events
 # ---------------------------------------------------------------------------
 
 
-@webhooks_blueprint.route(
-    route="webhooks/inbound",
-    methods=["POST"],
-    auth_level=func.AuthLevel.FUNCTION,
-)
 @openapi(
     summary="Receive inbound webhook",
     description=(
@@ -40,6 +38,11 @@ webhooks_blueprint = func.Blueprint()  # type: ignore[no-untyped-call]
         422: {"description": "Request validation error"},
     },
 )
+@webhooks_blueprint.route(
+    route="webhooks/inbound",
+    methods=["POST"],
+    auth_level=func.AuthLevel.FUNCTION,
+)
 @with_context(strict=True)
 def receive_webhook(
     req: func.HttpRequest,
@@ -56,7 +59,14 @@ def receive_webhook(
         )
 
     signature = req.headers.get("X-Signature", "")
-    if not verify_signature(req.get_body(), signature, secret):
+    payload = req.get_body()
+    if len(payload) > 1024 * 1024:
+        return func.HttpResponse(
+            body=json.dumps({"error": "Request body too large"}),
+            mimetype="application/json",
+            status_code=413,
+        )
+    if not verify_signature(payload, signature, secret):
         logging.warning("Webhook signature verification failed")
         return func.HttpResponse(
             body=json.dumps({"error": "Invalid signature"}),
@@ -75,16 +85,16 @@ def receive_webhook(
 
     try:
         event = WebhookEvent(**raw) if isinstance(raw, dict) else WebhookEvent.model_validate(raw)
-    except (ValidationError, TypeError) as exc:
+    except INVALID_EVENT_ERRORS:
         return func.HttpResponse(
-            body=json.dumps({"error": "Validation error", "detail": str(exc)}),
+            body=json.dumps({"error": "Validation error"}),
             mimetype="application/json",
             status_code=422,
         )
 
     event_type = event.event_type
     source = event.source
-    logging.info("Received webhook: event_type=%s source=%s", event_type, source)
+    logging.info("Webhook verified: body_bytes=%d", len(payload))
 
     entry = webhook_store.record(event_type, source)
     return func.HttpResponse(

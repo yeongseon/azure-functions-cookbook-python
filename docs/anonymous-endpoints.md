@@ -111,7 +111,7 @@ In the tables below, route entries are the registered **handler names** (not URL
 
 | Recipe | HTTP routes | Note |
 |---|---|---|
-| scaffold_walkthrough_app | `health=ANONYMOUS`, `receive_webhook=FUNCTION`, `openapi_json=ANONYMOUS`, `openapi_yaml=ANONYMOUS`, `swagger_ui=ANONYMOUS` | Anonymous health/docs; webhook keeps FUNCTION protection. |
+| scaffold_walkthrough_app | `health=ANONYMOUS`, `receive_webhook=FUNCTION` | Anonymous health; webhook keeps FUNCTION protection. `register_openapi_routes` also adds anonymous docs, JSON and YAML routes. |
 
 ### Public webhook with own verification
 

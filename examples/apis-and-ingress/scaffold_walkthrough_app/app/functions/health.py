@@ -10,15 +10,15 @@ from app.services.health_service import check_health
 health_blueprint = func.Blueprint()  # type: ignore[no-untyped-call]
 
 
-@health_blueprint.route(
-    route="health",
-    methods=["GET"],
-    auth_level=func.AuthLevel.ANONYMOUS,
-)
 @openapi(
     summary="Health check",
     description="Returns the current health status of the application.",
     tags=["health"],
+)
+@health_blueprint.route(
+    route="health",
+    methods=["GET"],
+    auth_level=func.AuthLevel.ANONYMOUS,
 )
 @with_context(strict=True)
 def health(
