@@ -125,7 +125,10 @@ func start
 
 ## API Documentation
 
-Once the function app is running, open the following URLs (with the default `api` route prefix; they follow `extensions.http.routePrefix` in `host.json`):
+Once the function app is running, open the following URLs with the default `api` route prefix.
+The committed Cookbook snapshot explicitly sets `route_prefix="/api"` for compatibility with the
+shared OpenAPI 0.30.0 minimum-dependency lane. If you customize the host prefix, set the matching
+explicit prefix or use a newly generated project with its automatic prefix discovery:
 
 - Swagger UI: `http://localhost:7071/api/docs`
 - OpenAPI JSON: `http://localhost:7071/api/openapi.json`
@@ -133,7 +136,7 @@ Once the function app is running, open the following URLs (with the default `api
 
 ## Regeneration boundary (cookbook note)
 
-This recipe is `afs api new scaffold_walkthrough_app` from `azure-functions-scaffold` 0.10.0 with three
+This recipe is `afs api new scaffold_walkthrough_app` from `azure-functions-scaffold` 0.10.0 with intentional
 local edits: the unused `orjson` dependency removed (#670), the Python 3.11 baseline and the repository floors for `azure-functions` and
-`azure-functions-logging`. `recipe.yaml` and the CI workflow are additions the generator does not emit.
+`azure-functions-logging`, and the explicit `/api` OpenAPI prefix described above. `recipe.yaml` and the CI workflow are additions the generator does not emit.
 See [Scaffold Quick Start](https://yeongseon.dev/azure-functions-python/cookbook/guides/scaffold-quick-start/).

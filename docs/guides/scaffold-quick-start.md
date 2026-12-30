@@ -265,5 +265,10 @@ output:
   `azure-functions-logging>=0.15.0`) in `pyproject.toml` and `requirements.txt`.
 - The `orjson` dependency removed from both files: the generated code does not import it, and the
   repository's dependency policy blocks it.
+- The committed snapshot passes `route_prefix="/api"` to `register_openapi_routes`, rather than
+  the generator's automatic `host_json` resolution, so the Cookbook's shared OpenAPI 0.30.0
+  minimum-dependency checks can load it. Its shipped `host.json` uses the default `api` prefix.
+  If customizing the host prefix, set the matching explicit prefix or use fresh output with its
+  OpenAPI 0.32.1+ dependency and automatic resolution.
 - The README adds a note on these differences.
 - Recipe-only files that the generator does not emit (`recipe.yaml`, `.github/workflows/ci.yml`).

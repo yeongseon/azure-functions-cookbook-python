@@ -101,8 +101,12 @@ def test_validate_http_response_only_documents_the_reply_without_validation_erro
 def test_scaffold_generated_app_documents_its_http_routes() -> None:
     clear_openapi_registry()
     module = load_example_module(SCAFFOLD_EXAMPLE)
-    scan_endpoint_metadata(module.app)
-    spec = json.loads(get_openapi_json())
+    # Exercise the actual registered JSON endpoint, not just the global registry.
+    handlers = {f.get_function_name(): f.get_user_function() for f in module.app.get_functions()}
+    request = func.HttpRequest("GET", "http://x/api/openapi.json", body=b"")
+    response = handlers["openapi_openapi_json"](request)
+    assert response.status_code == 200
+    spec = json.loads(response.get_body())
     paths = spec["paths"]
 
     assert {path: sorted(item) for path, item in paths.items()} == {
